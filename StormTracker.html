@@ -769,22 +769,22 @@ function creekCards() {
   $("opens").innerHTML = '<div class="ccards">' + (J.creeks || []).map(function (cr) {
     var c = (J.summary || []).filter(function (x) { return x.creek === cr.id; })[0], ss = mine[cr.id] || [];
     var raining = ss.filter(function (s) { return s.live && !rainOver(s); })[0], ended = ss.filter(function (s) { return s.live && rainOver(s); })[0];
-    var last = ss.filter(function (s) { return !s.live; })[0], cur = raining || ended || last;
     if (raining) nRain++;
-    var k = cur ? (cur.live ? "o|" : "c|") + cur.creek + "|" + cur.start : "";
+    // what is happening now only (staff, 2026-11-30: a season "reached Flood Warning" read as a warning now). Raining:
+    // the rain so far and the creek's peak so far; rain ended (the creek still being recorded): that storm; dry: just when it last rained
+    var cur = raining || ended, last = ss.filter(function (s) { return !s.live; })[0];
+    var k = cur ? "o|" + cur.creek + "|" + cur.start : last ? "c|" + last.creek + "|" + last.start : "";
     var lv = cur ? (cur.levels || []).filter(function (x) { return x.peak != null; })[0] : null;
-    var state = raining ? '<span class="chip live">raining</span>' : ended ? '<span class="chip">rain ended</span>' : '<span class="chip l0">dry</span>';
-    var when1 = !cur ? "No storms yet this season" : raining ? "Since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Ended " + when(cur.end).replace(/^\w+, /, "") :
-      "Last storm " + day(cur.start) + (day(cur.end) !== day(cur.start) ? " to " + day(cur.end) : "");
-    var x = c ? seasonCells(c) : null, top = c ? Math.max.apply(null, (c.levels || []).map(function (l) { return l.max_reached || 0; }).concat([0])) : 0;
-    // the creek's name opens its Creeks page (staff, 2026-11-30); the links at the bottom stay in the storm tracker
+    var state = raining ? '<span class="chip live">raining</span>' : ended ? '<span class="chip">rain just ended</span>' : '<span class="chip l0">no rain now</span>';
+    var sub = raining ? "Raining since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Rain ended " + when(cur.end).replace(/^\w+, /, "") :
+      last ? "Last rain " + day(last.start) + (day(last.end) !== day(last.start) ? " to " + day(last.end) : "") + " (" + inch(sTotal(last)) + " in)" : "No storms yet this season";
     return '<div class="ccard' + (raining ? " rain" : "") + '" data-href="' + esc(creekPage(cr)) + '"><div><a class="nm" href="' + esc(creekPage(cr)) + '">' + esc(cr.name) + " ›</a> " + state + "</div>" +
-      '<span class="sm">' + esc(when1) + (cr.preview_only ? " · readings only" : "") + "</span>" +
+      '<span class="sm">' + esc(sub) + (cr.preview_only ? " · readings only" : "") + "</span>" +
       (cur ? "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (raining ? " so far" : "") + " " + chip(sLevel(cur)) + "</div>" +
-        (lv ? '<span class="sm">Creek peak ' + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) + (lv.reached ? " · <b>" + LEVEL[lv.reached] + "</b>" : "") + "</span>" : "") : "") +
-      (c ? '<span class="sm ssn">Season ' + x.rainMain.replace(/<span[^]*$/, "") + " in · " + c.storms + " storm" + (c.storms === 1 ? "" : "s") +
-        (top ? " · reached " + reached(top) : " · no flood level reached") + "</span>" : "") +
-      '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Storm history ›</button>' + (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur.live ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
+        (lv ? '<span class="sm">Creek ' + (raining ? "peak so far " : "peaked at ") + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) +
+          (lv.reached ? " · " + reached(lv.reached) : lv.thresholds && lv.thresholds.length ? " · below Flood Monitoring" : "") + "</span>" : "") : "") +
+      '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Storm history ›</button>' +
+        (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
   }).join("") + "</div>";
   $("openH").textContent = nRain ? "Creeks · raining at " + nRain : "Creeks";
 }
