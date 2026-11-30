@@ -1,6 +1,6 @@
 creek,place,lat,lon,watershed,source,checked_by,checked_on
 colma,Colma Creek watershed,37.6633,-122.4409,COLMA CREEK,Center of the County watershed 'COLMA CREEK' (data/watersheds.geojson),,
-sanbruno,San Bruno Creek watershed,37.6295,-122.4265,SAN BRUNO CREEK,Center of the County watershed 'SAN BRUNO CREEK' (data/watersheds.geojson),,
+sanbruno,San Bruno Creek watershed (with El Zanjon Creek),37.6254,-122.4237,SAN BRUNO CREEK;EL ZANJON CREEK,Center of the County watersheds 'SAN BRUNO CREEK' and 'EL ZANJON CREEK' together (data/watersheds.geojson); El Zanjon is the upper creek above the First Avenue gauge,staff,2026-11-30
 belmont,Belmont Creek watershed,37.5117,-122.2922,BELMONT CREEK,Center of the County watershed 'BELMONT CREEK' (data/watersheds.geojson),,
 atherton,Atherton Creek watershed,37.4573,-122.1985,ATHERTON CREEK,Center of the County watershed 'ATHERTON CREEK' (data/watersheds.geojson),,
 sanfrancisquito,San Francisquito Creek watershed,37.3979,-122.2319,SAN FRANCISQUITO CREEK,Center of the County watershed 'SAN FRANCISQUITO CREEK' (data/watersheds.geojson),,
