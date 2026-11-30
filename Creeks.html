@@ -680,7 +680,7 @@ function sourcesHtml(c, T) {
     var e = RF.e, pe = e.p60 || e.p15 || {}, run = rrfsRun(RF);
     li.push("<b>RRFS model forecast (staff view only):</b> rain per hour out to about 3.5 days and per 15 minutes out to 18 hours from the Rapid Refresh Forecast System " +
       "(NOAA's 3-km model that replaces the HRRR), posted for San Mateo County by AQPI at CW3E (Scripps, UC San Diego). Shown here as the average of " + pe.points +
-      " grid points " + (pe.how === "inside" ? "inside the " : pe.how === "nearest" ? "nearest to the " : "in and near the ") + esc(e.watershed ? e.watershed.toLowerCase().replace(/\b\w/g, function (x) { return x.toUpperCase(); }) + " watershed" : "watershed") +
+      " grid points " + (pe.how === "inside" ? "inside the " : pe.how === "nearest" ? "nearest to the " : "in and near the ") + esc(e.watershed ? e.watershed.toLowerCase().replace(/\b\w/g, function (x) { return x.toUpperCase(); }).replace(/; /g, " and ") + (e.watershed.indexOf(";") >= 0 ? " watersheds" : " watershed") : "watershed") +
       " (latest run " + esc(run) + "). Amber shading: the average reaches the 1-year storm (Heavy) or more at the creek's main rain gauge" + (e.size && e.size.gauge ? " (" + esc(e.size.gauge) + ")" : "") +
       " over any window from 15 minutes to 6 hours, by NOAA Atlas 14. A model forecast, not a measurement; it never changes the status. Every run is kept in rrfs_log.csv to check against the gauges after storms.");
   }
