@@ -763,6 +763,29 @@ function list() {
 }
 // the creek's own page; creeks still in the staff preview (no flood levels yet) open in the staff view
 function creekPage(cr) { return "Creeks.html" + (cr && cr.preview_only ? "?preview=1" : "") + "#" + encodeURIComponent(cr ? cr.id : ""); }
+// The creek's level now and its trend (rising fast, rising, holding steady, falling), from creeks.json, the same reading
+// the Creeks page uses (staff, 2026-11-30). This is the staff view, so "rising fast" shows as the data job has it.
+var CJ = null, CJ_URL = DATA_URL.replace("storm_tracker.json", "creeks.json");
+var TREND = { fast: ["↑↑", "Rising fast"], rising: ["↑", "Rising"], steady: ["→", "Holding steady"], falling: ["↓", "Falling"] };
+function loadNow() {
+  fetch(CJ_URL + "?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { CJ = j; if (J && !$("fCreek").value) creekCards(); }).catch(function () {});
+}
+function levelNow(id) {
+  if (!CJ) return "";
+  var c = (CJ.creeks || []).concat(CJ.creeks_preview || []).filter(function (x) { return x.id === id; })[0];
+  var g = c && (c.stages || [])[0], e = g && (CJ.sensors || {})[g.key], p = e && e.latest, t = c && c.status && c.status.trend;
+  if (!g) return "";
+  // a gauge counts as reporting when the data job could read a trend from it, as on the Creeks page; gauges that report
+  // only on a change can go hours without a new reading and still be fine
+  if (!p || !(e.signals || {}).trend) return '<span class="sm">Creek level: no recent reading</span>';
+  var tm = pt(p[0]), hm = fmt(tm, { hour: "numeric", minute: "2-digit" }), dd = p[0].slice(0, 10) !== String(CJ.generated || "").slice(0, 10);
+  var tw = t && TREND[t.trend];
+  return '<span class="sm" style="color:var(--text)">Creek now <b>' + p[1].toFixed(2) + " ft</b>" +
+    (tw ? ' · <b style="' + (t.trend === "fast" ? "color:var(--lv3)" : t.trend === "rising" ? "color:var(--lv2)" : "") + '"><span aria-hidden="true">' + tw[0] + "</span> " + tw[1] + "</b>" +
+      (t.ft_per_hr != null && t.trend !== "steady" ? " (" + (t.ft_per_hr > 0 ? "+" : "") + t.ft_per_hr.toFixed(1) + " ft/hr)" : "") : "") +
+    '<span style="color:var(--muted)"> · ' + (g.reports === "on change" ? "last change " : "") + esc((dd ? day(p[0]) + " " : "") + hm) + (g.tidal ? " · tidal" : "") + "</span></span>";
+}
 function creekCards() {
   var mine = {}; allStorms().forEach(function (s) { (mine[s.creek] = mine[s.creek] || []).push(s); });
   var nRain = 0;
@@ -779,7 +802,7 @@ function creekCards() {
     var sub = raining ? "Raining since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Rain ended " + when(cur.end).replace(/^\w+, /, "") :
       last ? "Last rain " + day(last.start) + (day(last.end) !== day(last.start) ? " to " + day(last.end) : "") + " (" + inch(sTotal(last)) + " in)" : "No storms yet this season";
     return '<div class="ccard' + (raining ? " rain" : "") + '" data-href="' + esc(creekPage(cr)) + '"><div><a class="nm" href="' + esc(creekPage(cr)) + '">' + esc(cr.name) + " ›</a> " + state + "</div>" +
-      '<span class="sm">' + esc(sub) + (cr.preview_only ? " · readings only" : "") + "</span>" +
+      '<span class="sm">' + esc(sub) + (cr.preview_only ? " · readings only" : "") + "</span>" + levelNow(cr.id) +
       (cur ? "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (raining ? " so far" : "") + " " + chip(sLevel(cur)) + "</div>" +
         (lv ? '<span class="sm">Creek ' + (raining ? "peak so far " : "peaked at ") + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) +
           (lv.reached ? " · " + reached(lv.reached) : lv.thresholds && lv.thresholds.length ? " · below Flood Monitoring" : "") + "</span>" : "") : "") +
@@ -1290,11 +1313,12 @@ function load() {
 }
 load();
 loadRoads();
+loadNow();
 setTimeout(loadImpacts, 1500);
 loadAlerts();
 loadFc();
 loadBay();
-setInterval(function () { load(); loadRoads(); loadAlerts(); loadFc(); loadBay(); loadImpacts(); }, 5 * 60000);
+setInterval(function () { load(); loadRoads(); loadNow(); loadAlerts(); loadFc(); loadBay(); loadImpacts(); }, 5 * 60000);
 </script>
 </body>
 </html>
