@@ -83,6 +83,11 @@ a = R.assign(grid, points, sheds)
 check("assign: every creek gets at least 2 grid points", all(len(x["idx"]) >= 2 for x in a.values()))
 check("assign: the big watersheds use only points inside", a["sangregorio"]["how"] == "inside" and a["sangregorio"]["inside"] >= 5)
 check("assign: Butano (no watershed named) uses the nearest points", a["butano"]["how"] == "nearest")
+check("assign: San Bruno Creek takes in El Zanjon Creek, its upper watershed (staff, 2026-11-30)",
+      points["sanbruno"]["watersheds"] == ["SAN BRUNO CREEK", "EL ZANJON CREEK"])
+_g = [("A", -122.40, 37.62, [0.1]), ("B", -122.40, 37.62, [0.1]), ("C", -122.43, 37.619, [0.3])]
+_a = R.assign(_g, {"x": {"lat": 37.62, "lon": -122.41, "watersheds": []}}, sheds)["x"]
+check("assign: a grid point listed twice in AQPI's file counts once", sorted(_a["idx"]) == [0, 2])
 check("in_shape: a point far offshore is in no watershed", not any(R.in_shape(-123.5, 37.5, g) for gs in sheds.values() for g in gs))
 
 # Heavy-or-more stretches against Atlas 14 (1-year 60 min = 0.5 in, 2-year = 0.7; 1-year 15 min = 0.25 in)

@@ -156,13 +156,21 @@ def km(lat1, lon1, lat2, lon2):
 
 def assign(grid, points, sheds, min_points=MIN_POINTS):
     """{creek: {"idx": [grid row numbers], "how": "inside" | "inside+nearest" | "nearest", "inside": n}}."""
+    # AQPI's file lists a grid point once for each of its own watersheds the point falls in, so many points come two or
+    # three times (526 rows, 304 points on 2026-11-30). Each point counts once, or the average leans toward the
+    # border points (staff, 2026-11-30).
+    seen, first = set(), []
+    for i, (_, lon, lat, _) in enumerate(grid):
+        if (round(lon, 4), round(lat, 4)) not in seen:
+            seen.add((round(lon, 4), round(lat, 4)))
+            first.append(i)
     out = {}
     for cid, p in points.items():
         geoms = [g for w in p["watersheds"] for g in sheds.get(w, [])]
-        inside = [i for i, (_, lon, lat, _) in enumerate(grid) if any(in_shape(lon, lat, g) for g in geoms)]
+        inside = [i for i in first if any(in_shape(grid[i][1], grid[i][2], g) for g in geoms)]
         idx = list(inside)
         if len(idx) < min_points:
-            near = sorted((km(p["lat"], p["lon"], lat, lon), i) for i, (_, lon, lat, _) in enumerate(grid) if i not in idx)
+            near = sorted((km(p["lat"], p["lon"], grid[i][2], grid[i][1]), i) for i in first if i not in idx)
             idx += [i for _, i in near[:min_points - len(idx)]]
         out[cid] = {"idx": idx, "inside": len(inside),
                     "how": "inside" if len(inside) >= min_points else ("inside+nearest" if inside else "nearest")}
