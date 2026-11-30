@@ -127,6 +127,7 @@
   }
   .ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .ccard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .ccard { cursor: pointer; } .ccard:hover { background: var(--sel); }
   .ccard.rain { border: 1.5px solid var(--rain); }
   .ccard .nm { all: unset; cursor: pointer; font-weight: 700; color: var(--link); text-decoration: underline; text-underline-offset: 3px; font-size: 15.5px; }
   .ccard .nm:focus-visible, .ccard .lk:focus-visible { outline: 3px solid var(--rain); outline-offset: 2px; border-radius: 3px; }
@@ -663,7 +664,8 @@ function creekCard(fc) {
   var x = seasonCells(c), n = (J.open || []).filter(function (s) { return s.creek === fc; }).length;
   var tile = function (k, v) { return '<div class="stat"><div class="k">' + k + "</div>" + v + "</div>"; };
   cc.hidden = false;
-  cc.innerHTML = "<h2>" + esc(c.name) + ' <span class="sm" style="display:inline;font-weight:400">season since ' + esc(day(J.wy_start || "")) + "</span></h2>" +
+  var cr = (J.creeks || []).filter(function (x) { return x.id === fc; })[0];
+  cc.innerHTML = "<h2>" + esc(c.name) + ' <span class="sm" style="display:inline;font-weight:400">season since ' + esc(day(J.wy_start || "")) + ' · <a href="' + esc(creekPage(cr)) + '">creek page ›</a></span></h2>' +
     '<div class="stats">' +
     tile("Rain", x.rain) +
     tile("Storms", '<b class="big">' + x.storms + "</b>" + (n ? '<span class="sm">' + n + " in progress</span>" : "")) +
@@ -759,6 +761,8 @@ function list() {
       (small ? '<p class="note">' + small + " smaller storm" + (small === 1 ? "" : "s") + " at these creeks in the same days (below Heavy, no flood level) not shown; tick “Show the small storms too” to list them.</p>" : "") + "</details>";
   }).join("") : '<p class="empty">' + (gs.length ? "No notable storms yet this season; tick the box to see the small ones." : "No storms yet this season.") + "</p>";
 }
+// the creek's own page; creeks still in the staff preview (no flood levels yet) open in the staff view
+function creekPage(cr) { return "Creeks.html" + (cr && cr.preview_only ? "?preview=1" : "") + "#" + encodeURIComponent(cr ? cr.id : ""); }
 function creekCards() {
   var mine = {}; allStorms().forEach(function (s) { (mine[s.creek] = mine[s.creek] || []).push(s); });
   var nRain = 0;
@@ -773,13 +777,14 @@ function creekCards() {
     var when1 = !cur ? "No storms yet this season" : raining ? "Since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Ended " + when(cur.end).replace(/^\w+, /, "") :
       "Last storm " + day(cur.start) + (day(cur.end) !== day(cur.start) ? " to " + day(cur.end) : "");
     var x = c ? seasonCells(c) : null, top = c ? Math.max.apply(null, (c.levels || []).map(function (l) { return l.max_reached || 0; }).concat([0])) : 0;
-    return '<div class="ccard' + (raining ? " rain" : "") + '"><div><button type="button" class="nm" data-c="' + esc(cr.id) + '">' + esc(cr.name) + "</button> " + state + "</div>" +
+    // the creek's name opens its Creeks page (staff, 2026-11-30); the links at the bottom stay in the storm tracker
+    return '<div class="ccard' + (raining ? " rain" : "") + '" data-href="' + esc(creekPage(cr)) + '"><div><a class="nm" href="' + esc(creekPage(cr)) + '">' + esc(cr.name) + " ›</a> " + state + "</div>" +
       '<span class="sm">' + esc(when1) + (cr.preview_only ? " · readings only" : "") + "</span>" +
       (cur ? "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (raining ? " so far" : "") + " " + chip(sLevel(cur)) + "</div>" +
         (lv ? '<span class="sm">Creek peak ' + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) + (lv.reached ? " · <b>" + LEVEL[lv.reached] + "</b>" : "") + "</span>" : "") : "") +
       (c ? '<span class="sm ssn">Season ' + x.rainMain.replace(/<span[^]*$/, "") + " in · " + c.storms + " storm" + (c.storms === 1 ? "" : "s") +
         (top ? " · reached " + reached(top) : " · no flood level reached") + "</span>" : "") +
-      '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Season and storms ›</button>' + (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur.live ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
+      '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Storm history ›</button>' + (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur.live ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
   }).join("") + "</div>";
   $("openH").textContent = nRain ? "Creeks · raining at " + nRain : "Creeks";
 }
@@ -1144,6 +1149,9 @@ function reportHtml(s, png, dl, raw, zipUrl, base) {
     "</body></html>";
 }
 document.addEventListener("click", function (e) {
+  // a tap anywhere on a creek card (not on its links) opens the creek's page
+  var card = e.target.closest(".ccard[data-href]");
+  if (card && !e.target.closest("a, button")) { location.href = card.dataset.href; return; }
   var c = e.target.closest("[data-c]");
   if (c) { $("fCreek").value = c.dataset.c; $("fCreek").dispatchEvent(new Event("change")); return; }
   var el = e.target.closest("[data-k]"); if (el) show(el.dataset.k);
