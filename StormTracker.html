@@ -691,7 +691,7 @@ function sysHead(g) {
   var rk = Math.max.apply(null, g.storms.map(function (s) { return s.reached || 0; }));
   var rare = g.storms.filter(function (s) { return (sLevel(s) || 0) === lv; }).sort(function (a, b) { return sTotal(b) - sTotal(a); })[0];
   var st = ["likely", "ready"].filter(function (k) { return g.storms.some(function (s) { return s.status === k; }); })[0];
-  var names = function (f) { return g.storms.filter(f).map(function (s) { return s.name.replace(/ (Creek|Channel)$/, ""); }).join(", "); };
+  var names = function (f) { return g.storms.filter(f).map(function (s) { return s.name.replace(/ (Creek|Channel)$/, ""); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", "); };
   var cl = [], seen = [];
   g.storms.forEach(function (s) { var x = closuresFor(s); x.here.concat(x.near).forEach(function (c) { if (seen.indexOf(c) < 0) { seen.push(c); cl.push(c); } }); });
   var fl = cl.filter(function (c) { return c.kind === "flood"; }).length;
@@ -767,7 +767,7 @@ function glance() {
       var la = Math.max.apply(null, a.storms.map(function (s) { return sLevel(s) || 0; })), lb = Math.max.apply(null, b.storms.map(function (s) { return sLevel(s) || 0; }));
       return (lb - la) || (sTotal(b.storms[0]) - sTotal(a.storms[0])); })[0];
     var bt = big.storms.slice().sort(function (a, b) { return ((sLevel(b) || 0) - (sLevel(a) || 0)) || (sTotal(b) - sTotal(a)); })[0], m = mainOf(bt);
-    L.push("<b>This season</b> (since " + esc(day(J.wy_start || J.since || "")) + "): " + gs.length + " storms, " + nb.length + " of them notable. The biggest, " + esc(day(big.start)) +
+    L.push("<b>This season</b> (since " + esc(day(J.wy_start || J.since || "")) + "): " + gs.length + " storms" + (gs.some(function (g) { return g.live; }) ? " counting the one going now" : "") + ", " + nb.length + " of the finished ones notable. The biggest, " + esc(day(big.start)) +
       (day(big.end) !== day(big.start) ? " to " + esc(day(big.end)) : "") + ", put " + inch(sTotal(bt)) + " in at " + esc(bt.name) +
       (m && m.rarest && m.rarest.years ? " (" + WORD[sLevel(bt)] + ", about a " + yr(m.rarest.years) + " storm)" : "") + ".");
   }
