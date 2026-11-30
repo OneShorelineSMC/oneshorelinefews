@@ -111,6 +111,29 @@
   details.sys[open] > summary { margin-bottom: 6px; }
   details.sys.live { border-color: var(--rain); }
   @media (max-width: 640px) { .hx { display: none; } }   /* storm table on a phone: hours, lag and tide drop out (in the storm's graphs) */
+  /* creek cards first; At a glance and On the ground in a sidebar on a wide screen, under the cards on a phone (staff, 2026-11-30) */
+  @media (min-width: 960px) {
+    header .wrap, main { max-width: 1280px; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 14px; align-items: start; }
+    #pickCard { grid-column: 1 / -1; }
+    #col { grid-column: 1; min-width: 0; } #side { grid-column: 2; min-width: 0; } #wide { grid-column: 1 / -1; min-width: 0; }
+  }
+  @media (max-width: 959px) {
+    main { display: flex; flex-direction: column; }
+    #col, #side, #wide { display: contents; }
+    #col > *, #side > *, #wide > * { order: 6; }
+    #pickCard { order: 0; } #creekCard { order: 1; } #openCard { order: 2; } #introCard { order: 3; } #roadCard { order: 4; }
+    main.fcmode #stormsCard { order: 2; } main.fcmode #detail { order: 3; } main.fcmode #roadCard { order: 4; } main.fcmode #introCard { order: 5; }
+  }
+  .ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .ccard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .ccard.rain { border: 1.5px solid var(--rain); }
+  .ccard .nm { all: unset; cursor: pointer; font-weight: 700; color: var(--link); text-decoration: underline; text-underline-offset: 3px; font-size: 15.5px; }
+  .ccard .nm:focus-visible, .ccard .lk:focus-visible { outline: 3px solid var(--rain); outline-offset: 2px; border-radius: 3px; }
+  .ccard b.big { font-size: 22px; color: var(--ink); }
+  .ccard .acts { margin-top: auto; padding-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .ccard .lk { all: unset; cursor: pointer; color: var(--link); text-decoration: underline; font-size: 13.5px; }
+  .ccard .ssn { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); }
   ul.glance { margin: 4px 0 0; padding-left: 18px; } ul.glance li { margin: 4px 0; }
   details.ana > summary { cursor: pointer; }
   summary.rollup::-webkit-details-marker { display: none; }
@@ -133,7 +156,7 @@
   <a href="SiteMap.html"><span class="i" aria-hidden="true">🗺️</span>Map</a>
   <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
 </nav>
-<main>
+<main id="main">
   <div class="card" id="pickCard">
     <div class="pickbar"><label for="fCreek">Creek</label><select id="fCreek"><option value="">All creeks</option></select>
       <span class="sm" style="display:inline" id="pickHint">Pick a creek to see its season, its storms and its latest storm's graphs together</span></div>
@@ -141,22 +164,12 @@
 
   <div class="card" id="creekCard" hidden></div>
 
-  <div class="card" id="introCard">
-    <h2>At a glance</h2>
-    <div id="glance"><p class="note" style="margin:0">Loading…</p></div>
-    <p class="meta" id="meta"></p>
-    <div class="warn" id="warn"></div>
-  </div>
-
+  <div id="col">
   <div class="card" id="openCard" hidden>
-    <h2 id="openH">Right now</h2>
+    <h2 id="openH">Creeks</h2>
     <div id="opens"></div>
   </div>
 
-  <div class="card" id="roadCard" hidden>
-    <h2>On the ground <span class="sm" style="display:inline;font-weight:400">closures, flooding and damage · San Mateo County</span></h2>
-    <div id="roads"></div>
-  </div>
 
   <div class="card" id="seasonCard">
     <h2>Season totals by creek <span class="sm" style="display:inline;font-weight:400" id="seasonSince">since Oct 1</span></h2>
@@ -285,6 +298,23 @@
       </ul>
     </details>
   </div>
+  </div>
+
+  <aside id="side">
+  <div class="card" id="introCard">
+    <h2>At a glance</h2>
+    <div id="glance"><p class="note" style="margin:0">Loading…</p></div>
+    <p class="meta" id="meta"></p>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="card" id="roadCard" hidden>
+    <h2>On the ground <span class="sm" style="display:inline;font-weight:400">closures, flooding and damage · San Mateo County</span></h2>
+    <div id="roads"></div>
+  </div>
+  </aside>
+
+  <div id="wide"></div>
 </main>
 
 
@@ -559,27 +589,11 @@ function render() {
     " · updated " + when(J.generated).replace(/^\w+, /, "") + " · " + (J.storms || []).length + " storms closed, " + (J.open || []).length + " in progress";
   $("warn").textContent = J.since && J.wy_start && J.since > J.wy_start ? "This record started " + day(J.since) + ", so the season totals don't include rain before then. " +
     "Earlier storms can be added from the OneRain history." : "";
-  // right now: a row per creek still raining; storms whose rain has ended folded under them (staff, 2026-11-30)
-  var fc = $("fCreek").value, op = (J.open || []).filter(function (s) { return !fc || s.creek === fc; })
-    .map(function (s) { return Object.assign({ live: true }, s); });
-  op.sort(function (a, b) { return (sTotal(b) || 0) - (sTotal(a) || 0); });
-  var raining = op.filter(function (s) { return !rainOver(s); }), ended = op.filter(rainOver);
-  $("openCard").hidden = !op.length;
-  $("openH").textContent = raining.length ? "Raining now" : "Storms just ended";
-  var nowRow = function (s) {
-    var lv = (s.levels || []).filter(function (x) { return x.peak != null; })[0], over = rainOver(s), k = "o|" + s.creek + "|" + s.start;
-    return '<tr class="pick' + (SEL === k ? " on" : "") + '" data-k="' + esc(k) + '"><td><button type="button">' + esc(s.name) + "</button>" +
-      '<span class="sm">' + (over ? esc(when(s.start).replace(/^\w+, /, "")) + " to " + esc(when(s.end).replace(/^\w+, \w+ \d+, /, "")) : "since " + esc(when(s.start).replace(/^\w+, /, ""))) + "</span></td>" +
-      "<td class='n'><b>" + inch(sTotal(s)) + "</b>" + (sAt(s) ? '<span class="sm">' + esc(mainOf(s).label) + "</span>" : "") + "</td><td>" + chip(sLevel(s)) + "</td>" +
-      "<td>" + (lv ? '<span class="nw"><b>' + lv.peak.toFixed(2) + " ft</b> " + esc(when(lv.peak_at).replace(/^\w+, \w+ \d+, /, "")) + "</span>" + (lv.reached ? " " + reached(lv.reached) : "") : "–") + peaksShort(s) + "</td>" +
-      "<td>" + (s.tide && s.tide.peak != null ? '<span class="nw">' + ft2(s.tide.peak) + " ft</span>" + '<span class="sm">' + (s.tide.above_mhhw != null ? sgn(s.tide.above_mhhw) + " vs avg high" : "") + " · " + esc(TIDE_NAMES[s.tide.station] || "") + "</span>" : "–") + "</td></tr>";
-  };
-  var nowHead = "<thead><tr><th>Creek</th><th class='n'>Rain<span class='sm'>in</span></th><th>How rare</th><th>Creek peak</th><th>Tide<span class='sm'>highest, ft NAVD88</span></th></tr></thead>";
-  $("opens").innerHTML = (raining.length ? '<div class="tablewrap" tabindex="0" role="region" aria-label="Storms in progress (scrolls sideways)"><table>' + nowHead + "<tbody>" + raining.map(nowRow).join("") + "</tbody></table></div>" : "") +
-    (ended.length ? "<details" + (raining.length ? "" : " open") + " style='margin-top:8px'><summary style='cursor:pointer;font-weight:600;color:var(--ink)'>" + (raining.length ? "Just ended: " : "") + ended.length + " creek" + (ended.length === 1 ? "" : "s") +
-      '</summary><p class="note" style="margin-top:2px">The rain is over; each stays open until its creek\'s response is recorded (' + esc(STORM_HRS()) + " after the rain), then moves to the season list. New rain starts a new storm.</p>" +
-      '<div class="tablewrap" tabindex="0" role="region" aria-label="Storms just ended (scrolls sideways)"><table>' + nowHead + "<tbody>" + ended.map(nowRow).join("") + "</tbody></table></div></details>" : "") +
-    '<p class="note">Tap a creek for its graphs.</p>';
+  // a card per creek, in the same order every time: what it's doing now (or its last storm) and its season;
+  // most people come here for one creek (staff, 2026-11-30)
+  var fc = $("fCreek").value;
+  $("openCard").hidden = !!fc;
+  if (!fc) creekCards();
   glance();
   // season by creek
   if (J.wy_start) $("seasonSince").textContent = "since " + day(J.wy_start);
@@ -634,12 +648,14 @@ function seasonCells(c) {
 function creekCard(fc) {
   var cc = $("creekCard"), c = fc && (J.summary || []).filter(function (x) { return x.creek === fc; })[0];
   // all creeks: what's happening now, then the season's storms and totals, then the analysis (staff, 2026-11-30: for people who visit now and then)
-  var order = fc ? ["pickCard", "creekCard", "stormsCard", "detail", "openCard", "roadCard", "introCard", "seasonCard", "anaHead", "alertCard", "bayCard", "fcCard", "howCard"]
-                 : ["pickCard", "introCard", "openCard", "roadCard", "stormsCard", "detail", "seasonCard", "anaHead", "alertCard", "bayCard", "fcCard", "howCard"];
-  var main = $("pickCard").parentNode;
-  order.forEach(function (id) { main.insertBefore($(id), null); });
-  var rest = [].slice.call(main.children).filter(function (el) { return order.indexOf(el.id) < 0; });
-  rest.forEach(function (el) { main.appendChild(el); });   // How this works and anything else stay at the end
+  // (At a glance and On the ground sit in the sidebar, or under the creek cards on a phone)
+  var order = fc ? ["creekCard", "stormsCard", "detail", "openCard", "seasonCard", "anaHead", "alertCard", "bayCard", "fcCard", "howCard"]
+                 : ["creekCard", "openCard", "stormsCard", "detail", "seasonCard", "anaHead", "alertCard", "bayCard", "fcCard", "howCard"];
+  // beside the sidebar: the creek cards (all creeks) or the creek's season, storms and graphs (one creek); the rest runs
+  // the full width under both (on a wide screen)
+  var col = $("col"), wide = $("wide"), beside = fc ? ["creekCard", "stormsCard", "detail"] : ["openCard"];
+  order.forEach(function (id) { if ($(id)) (beside.indexOf(id) >= 0 ? col : wide).appendChild($(id)); });
+  $("main").classList.toggle("fcmode", !!fc);
   $("seasonCard").hidden = !!fc;
   $("stormsTitle").textContent = fc && c ? c.name + ": storms this season" : "Storms this season";
   $("stormsLede").textContent = fc ? "Newest first. Tap a storm for its graphs." : "Newest first. Each storm is one weather system across the creeks; open it for each creek, and tap a creek for its graphs.";
@@ -742,6 +758,30 @@ function list() {
     return '<details class="sys' + (g.live ? " live" : "") + '" data-g="' + esc(g.key) + '"' + (OPEN[g.key] ? " open" : "") + "><summary>" + sysHead(g) + "</summary>" + stormTable(rows, true) +
       (small ? '<p class="note">' + small + " smaller storm" + (small === 1 ? "" : "s") + " at these creeks in the same days (below Heavy, no flood level) not shown; tick “Show the small storms too” to list them.</p>" : "") + "</details>";
   }).join("") : '<p class="empty">' + (gs.length ? "No notable storms yet this season; tick the box to see the small ones." : "No storms yet this season.") + "</p>";
+}
+function creekCards() {
+  var mine = {}; allStorms().forEach(function (s) { (mine[s.creek] = mine[s.creek] || []).push(s); });
+  var nRain = 0;
+  $("opens").innerHTML = '<div class="ccards">' + (J.creeks || []).map(function (cr) {
+    var c = (J.summary || []).filter(function (x) { return x.creek === cr.id; })[0], ss = mine[cr.id] || [];
+    var raining = ss.filter(function (s) { return s.live && !rainOver(s); })[0], ended = ss.filter(function (s) { return s.live && rainOver(s); })[0];
+    var last = ss.filter(function (s) { return !s.live; })[0], cur = raining || ended || last;
+    if (raining) nRain++;
+    var k = cur ? (cur.live ? "o|" : "c|") + cur.creek + "|" + cur.start : "";
+    var lv = cur ? (cur.levels || []).filter(function (x) { return x.peak != null; })[0] : null;
+    var state = raining ? '<span class="chip live">raining</span>' : ended ? '<span class="chip">rain ended</span>' : '<span class="chip l0">dry</span>';
+    var when1 = !cur ? "No storms yet this season" : raining ? "Since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Ended " + when(cur.end).replace(/^\w+, /, "") :
+      "Last storm " + day(cur.start) + (day(cur.end) !== day(cur.start) ? " to " + day(cur.end) : "");
+    var x = c ? seasonCells(c) : null, top = c ? Math.max.apply(null, (c.levels || []).map(function (l) { return l.max_reached || 0; }).concat([0])) : 0;
+    return '<div class="ccard' + (raining ? " rain" : "") + '"><div><button type="button" class="nm" data-c="' + esc(cr.id) + '">' + esc(cr.name) + "</button> " + state + "</div>" +
+      '<span class="sm">' + esc(when1) + (cr.preview_only ? " · readings only" : "") + "</span>" +
+      (cur ? "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (raining ? " so far" : "") + " " + chip(sLevel(cur)) + "</div>" +
+        (lv ? '<span class="sm">Creek peak ' + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) + (lv.reached ? " · <b>" + LEVEL[lv.reached] + "</b>" : "") + "</span>" : "") : "") +
+      (c ? '<span class="sm ssn">Season ' + x.rainMain.replace(/<span[^]*$/, "") + " in · " + c.storms + " storm" + (c.storms === 1 ? "" : "s") +
+        (top ? " · reached " + reached(top) : " · no flood level reached") + "</span>" : "") +
+      '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Season and storms ›</button>' + (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur.live ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
+  }).join("") + "</div>";
+  $("openH").textContent = nRain ? "Creeks · raining at " + nRain : "Creeks";
 }
 // At a glance: a few lines written from the data, for people who visit now and then (staff, 2026-11-30)
 function glance() {
@@ -1104,6 +1144,8 @@ function reportHtml(s, png, dl, raw, zipUrl, base) {
     "</body></html>";
 }
 document.addEventListener("click", function (e) {
+  var c = e.target.closest("[data-c]");
+  if (c) { $("fCreek").value = c.dataset.c; $("fCreek").dispatchEvent(new Event("change")); return; }
   var el = e.target.closest("[data-k]"); if (el) show(el.dataset.k);
 });
 try { $("fAll").checked = localStorage.getItem("st_all") === "1"; } catch (e) {}
@@ -1114,7 +1156,7 @@ $("fCreek").addEventListener("change", function () {
   var fc = $("fCreek").value;
   try { history.replaceState(null, "", fc ? "#creek=" + fc : location.pathname + location.search); } catch (e) {}
   render();
-  if (fc) { latestOf(fc); window.scrollTo({ top: 0 }); } else { $("detail").hidden = true; SEL = null; list(); }
+  if (fc) { latestOf(fc); window.scrollTo({ top: 0 }); } else { $("detail").hidden = true; SEL = null; list(); window.scrollTo({ top: 0 }); }
 });
 // ---- Review of the rain and rising-fast alerts (alert_review.json from scripts/alert_review.py; staff, 2026-11-20)
 var ALERTS_URL = DATA_URL.replace("storm_tracker.json", "alert_review.json");
