@@ -35,6 +35,8 @@ from zoneinfo import ZoneInfo
 BASE = "https://contrail.onerain.com"
 TZ = ZoneInfo("America/Los_Angeles")
 HOURS = 50
+LOOKBACK_DAYS = 14        # a gauge with nothing in the last HOURS: how far back to look for its last reading
+LOOKBACK_EVERY_MIN = 60   # and how often to look (one more graph page per quiet gauge)
 MAX_BYTES = 20_000_000
 GAUGES_CSV = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lookups", "sfcjpa_gauges.csv")
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; OneShoreline-FEWS/1.0; +https://github.com/OneShorelineSMC/oneshorelinefews)",
@@ -218,7 +220,19 @@ def update(previous, now, fetch_session=None, user=None, password=None, gauges=N
                                end.replace(tzinfo=TZ).astimezone(dt.timezone.utc))
             # nothing from the future: the graph runs 30 minutes past now, and a reading there isn't one
             pts = [point(u, v) for u, v in ser if now - dt.timedelta(hours=HOURS) <= u <= now + dt.timedelta(minutes=5)]
-            entry.update(points=pts, latest=pts[-1] if pts else old.get("latest"), fetched=now.strftime("%Y-%m-%dT%H:%MZ"), error=None)
+            latest, looked = pts[-1] if pts else old.get("latest"), old.get("looked_back")
+            # a kept "latest" from the future isn't a reading (the level-line bug before 2026-11-30)
+            if latest and latest[2] > (now + dt.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%MZ"):
+                latest, looked = None, None
+            if not pts and (not looked or looked < (now - dt.timedelta(minutes=LOOKBACK_EVERY_MIN)).strftime("%Y-%m-%dT%H:%MZ")):
+                # quiet for the whole window: find when it last reported, so the page can say "last report Nov 28"
+                ls = (now - dt.timedelta(days=LOOKBACK_DAYS)).astimezone(TZ).replace(tzinfo=None)
+                old_ser = [(u, v) for u, v in parse_series(s.request(graph_url(g, ls, end)), ls.replace(tzinfo=TZ).astimezone(dt.timezone.utc),
+                                                               end.replace(tzinfo=TZ).astimezone(dt.timezone.utc)) if u <= now + dt.timedelta(minutes=5)]
+                latest, looked = (point(*old_ser[-1]) if old_ser else None), now.strftime("%Y-%m-%dT%H:%MZ")
+            entry.update(points=pts, latest=latest, fetched=now.strftime("%Y-%m-%dT%H:%MZ"), error=None)
+            if not pts:
+                entry["looked_back"] = looked
             read_ok += 1
         except Exception as e:  # noqa: BLE001
             msg = f"{type(e).__name__}: {e}"[:200]
@@ -230,9 +244,35 @@ def update(previous, now, fetch_session=None, user=None, password=None, gauges=N
             "gauges": out, "read": read_ok, "problems": problems}
 
 
+STORM_CFS = 200
+
+
+def storm_now(creeks_path, sfcjpa_path):
+    try:
+        with open(creeks_path) as f:
+            cj = json.load(f)
+        c = [x for x in (cj.get("creeks") or []) + (cj.get("creeks_preview") or []) if x.get("id") == "sanfrancisquito"]
+        st = (c[0].get("status") or {}) if c else {}
+        if (st.get("rain") or {}).get("now") or (st.get("rain") or {}).get("level") or (st.get("trend") or {}).get("trend") in ("rising", "fast"):
+            return True
+    except (OSError, ValueError, TypeError, IndexError):
+        pass
+    try:
+        with open(sfcjpa_path) as f:
+            q = [g for g in json.load(f).get("gauges") or [] if g.get("key") == "stanford_flow"]
+        return bool(q and q[0].get("latest") and q[0]["latest"][1] > STORM_CFS)
+    except (OSError, ValueError, TypeError, IndexError):
+        return False
+
+
 def main(argv):
     path = argv[1]
     min_age = float(argv[argv.index("--min-age") + 1]) if "--min-age" in argv else 0
+    # in a storm, read every run (staff, 2026-11-30): --storm-min-age applies while creeks.json (--creeks) has rain at
+    # San Francisquito now, a rain level, or its creek rising; or Stanford's last flow here was over STORM_CFS
+    if "--storm-min-age" in argv and storm_now(argv[argv.index("--creeks") + 1] if "--creeks" in argv else None, path):
+        min_age = float(argv[argv.index("--storm-min-age") + 1])
+        print(f"sfcjpa: storm at San Francisquito; reading every {min_age:g}+ min")
     previous = {}
     try:
         with open(path) as f:

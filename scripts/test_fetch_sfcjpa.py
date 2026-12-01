@@ -139,5 +139,39 @@ check("series parser: only level lines (gauge not reporting) = no readings", F.p
 check("series parser: a real flat series inside the range is kept",
       [v for _, v in F.parse_series("[[%d,3.0],[%d,3.0]]" % (_u(2, 0), _u(3, 0)), _s, _e)] == [3.0, 3.0])
 
+# a gauge quiet for the whole window: its last reading found further back, once an hour; a "latest" from the future dropped
+class QuietSession(FakeSession):
+    def request(self, url, data=None):
+        r = FakeSession.request(self, url, data)
+        if data is not None or not self.signed or "/graph/" not in url:
+            return r
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        st = dt.datetime.strptime(q["data_start"][0], "%Y-%m-%d %H:%M:%S")
+        if (NOW.astimezone(F.TZ).replace(tzinfo=None) - st).days >= 10:   # the two-week look back
+            t = int((NOW - dt.timedelta(days=3)).timestamp() * 1000)
+            return "<script>var plotdata = [{data:[[%d,0.4],[%d,0.5]]}];</script>" % (t - 900000, t)
+        return "<script>var plotdata = [{data:[]}];</script>"
+_q = QuietSession()
+_bad = {"gauges": [{"key": "pope_chaucer", "latest": ["2026-01-05 13:35", 24.0, "2026-01-05T21:35Z"], "points": []}]}
+rq = F.update(_bad, NOW, _q, "viewer", "pw", G[:1], lambda m: None)
+gq = rq["gauges"][0]
+check("quiet gauge: no readings, the last one found 3 days back, the future 'latest' (24.0) gone",
+      gq["points"] == [] and gq["latest"][1] == 0.5 and gq["latest"][2] < "2026-01-03" and gq["looked_back"] == "2026-01-05T21:00Z")
+_n = len(_q.urls)
+rq2 = F.update(rq, NOW + dt.timedelta(minutes=10), _q, "viewer", "pw", G[:1], lambda m: None)
+check("quiet gauge: not looked back again within the hour; its last reading kept", rq2["gauges"][0]["latest"][1] == 0.5 and
+      sum(1 for u in _q.urls[_n:] if "/graph/" in u) == 1)
+
+# reading every run in a storm
+with tempfile.TemporaryDirectory() as _d:
+    _c, _sf = os.path.join(_d, "c.json"), os.path.join(_d, "s.json")
+    json.dump({"creeks_preview": [{"id": "sanfrancisquito", "status": {"rain": {"now": True}}}]}, open(_c, "w"))
+    _wet = F.storm_now(_c, _sf)
+    json.dump({"creeks_preview": [{"id": "sanfrancisquito", "status": {"rain": {"now": False, "level": 0}, "trend": {"trend": "steady"}}}]}, open(_c, "w"))
+    _dry = F.storm_now(_c, _sf)
+    json.dump({"gauges": [{"key": "stanford_flow", "latest": ["x", 450.0, "x"]}]}, open(_sf, "w"))
+    _flow = F.storm_now(_c, _sf)
+check("storm cadence: rain now at San Francisquito, or Stanford over 200 cfs; not when dry and low", _wet and not _dry and _flow)
+
 print("\n" + ("All passed" if not fails else f"{len(fails)} failed"))
 sys.exit(1 if fails else 0)
