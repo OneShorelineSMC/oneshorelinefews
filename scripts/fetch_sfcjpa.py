@@ -224,7 +224,8 @@ def update(previous, now, fetch_session=None, user=None, password=None, gauges=N
             # a kept "latest" from the future isn't a reading (the level-line bug before 2026-11-30)
             if latest and latest[2] > (now + dt.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%MZ"):
                 latest, looked = None, None
-            if not pts and (not looked or looked < (now - dt.timedelta(minutes=LOOKBACK_EVERY_MIN)).strftime("%Y-%m-%dT%H:%MZ")):
+            # (stage and tide only: the upper-creek flows report only over 100 cfs, so their quiet is normal)
+            if not pts and g["kind"] in ("stage", "tide") and (not looked or looked < (now - dt.timedelta(minutes=LOOKBACK_EVERY_MIN)).strftime("%Y-%m-%dT%H:%MZ")):
                 # quiet for the whole window: find when it last reported, so the page can say "last report Nov 28"
                 ls = (now - dt.timedelta(days=LOOKBACK_DAYS)).astimezone(TZ).replace(tzinfo=None)
                 old_ser = [(u, v) for u, v in parse_series(s.request(graph_url(g, ls, end)), ls.replace(tzinfo=TZ).astimezone(dt.timezone.utc),
