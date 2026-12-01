@@ -222,7 +222,9 @@ function renderStatus() {
   $("stTodo").innerHTML = td ? "<b>What to do:</b> " + esc(td) : "";
   $("locs").innerHTML = ks.map(function (x) {
     var p = last(x.k), r = rise1h(x.k), fast = x.lv !== "offline" && r != null && r >= FAST_FT;
-    var extra = x.lv === "offline" ? (p ? "Last report " + dayClock(ms(p)) : "No readings") : p[1].toFixed(2) + " ft · " + nextLevel(x.k).replace(/ \(.*?\)/, "").replace(/, [\d.]+ ft$/, "");
+    // a gauge quiet for the whole window still has its last report, from the reader's two-week look back
+    var lp = p || (g(x.k) || {}).latest;
+    var extra = x.lv === "offline" ? (lp ? "Last report " + new Date(ms(lp)).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "No report in the last 2 weeks") : p[1].toFixed(2) + " ft · " + nextLevel(x.k).replace(/ \(.*?\)/, "").replace(/, [\d.]+ ft$/, "");
     return '<a class="loc k-' + x.lv + '" href="#g-' + x.k + '"><b>' + esc(g(x.k) ? g(x.k).label : x.k) + '</b><span class="w">' + esc(word(x.lv)) + (fast ? " · rising fast" : "") + '</span><span class="x">' + esc(extra) + "</span></a>";
   }).join("");
   say();
@@ -418,7 +420,12 @@ function row(key, name, sub, valHtml, right, extra, graph) {
   return '<div class="st" id="g-' + key + '"><div><div class="nm">' + esc(name) + '</div><div class="sub">' + esc(sub) + "</div></div>" +
     '<div class="val">' + valHtml + right + "</div>" + (extra ? '<div class="full gap">' + extra + "</div>" : "") + '<div class="full">' + graph + "</div></div>";
 }
-function stale(key) { var p = last(key); return p && quiet(key) ? ' <span class="chip k-offline">Last report ' + esc(ago(ms(p))) + "</span>" : !p ? ' <span class="chip k-offline">No readings</span>' : ""; }
+function stale(key) {
+  var p = last(key), l = !p && (g(key) || {}).latest;   // nothing in the last 2 days: the reader's look back has the last report
+  return p && quiet(key) ? ' <span class="chip k-offline">Last report ' + esc(ago(ms(p))) + "</span>" :
+    l ? ' <span class="chip k-offline">Last report ' + esc(new Date(ms(l)).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + "</span>" :
+    !p ? ' <span class="chip k-offline">No report in the last 2 weeks</span>' : "";
+}
 function renderFlow() {
   QUEUE = [];
   var h = "", rain = hillsRain();
