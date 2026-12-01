@@ -127,5 +127,17 @@ gs2, p2 = F.read_gauges(tf.name)
 check("sfcjpa_gauges.csv: bad keys, kinds and levels refused with the row; http camera dropped", [g["key"] for g in gs2] == ["ok", "e"] and len(p2) == 4 and gs2[1]["camera"] == "")
 check("series parser: ignores non-numbers", F.parse_series('[[1767600000000,"x"],[1767600900000,2.5]]') and len(F.parse_series('x [[1767600000000,1],[1767600900000,null]] y')) == 1)
 
+# a graph page with Contrail's level lines before the readings (staff, 2026-11-30: the road-level line was read as the creek)
+import datetime as _dt
+_u = lambda h, m: int(_dt.datetime(2026, 11, 30, h, m, tzinfo=_dt.timezone.utc).timestamp() * 1000)   # noqa: E731
+_s, _e = _dt.datetime(2026, 11, 28, 1, 35, tzinfo=_dt.timezone.utc), _dt.datetime(2026, 12, 1, 4, 5, tzinfo=_dt.timezone.utc)
+_lines = "".join("[[%d,%s],[%d,%s]] " % (int(_s.timestamp() * 1000), v, int(_e.timestamp() * 1000), v) for v in (28, 20, 16))
+_page = "var a=" + _lines + " data: [[%d,4.1],[%d,4.2],[%d,4.15]]" % (_u(2, 0), _u(2, 15), _u(2, 30))
+_r = F.parse_series(_page, _s, _e)
+check("series parser: level lines (flat, range start to end) left out; the readings kept", [v for _, v in _r] == [4.1, 4.2, 4.15])
+check("series parser: only level lines (gauge not reporting) = no readings", F.parse_series("var a=" + _lines, _s, _e) == [])
+check("series parser: a real flat series inside the range is kept",
+      [v for _, v in F.parse_series("[[%d,3.0],[%d,3.0]]" % (_u(2, 0), _u(3, 0)), _s, _e)] == [3.0, 3.0])
+
 print("\n" + ("All passed" if not fails else f"{len(fails)} failed"))
 sys.exit(1 if fails else 0)

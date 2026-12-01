@@ -163,16 +163,32 @@ def graph_url(g, start, end):
         "data_start": start.strftime("%Y-%m-%d %H:%M:%S"), "data_end": end.strftime("%Y-%m-%d %H:%M:%S")})
 
 
-def parse_series(page):
-    """The first [[ms, value], ...] series on a graph page: [(UTC datetime, value)], oldest first, numbers only."""
-    m = SERIES_RX.search(page)
-    if not m:
-        return []
-    out = []
-    for t, v in json.loads(m.group(0)):
-        if isinstance(v, (int, float)) and abs(v) < 1e6:
-            out.append((dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc), float(v)))
-    return sorted(out)
+def parse_series(page, start=None, end=None):
+    """The gauge's readings on a graph page: [(UTC datetime, value)], oldest first, numbers only.
+
+    A graph page can carry more than one [[ms, value], ...] series. For the three lower-creek gauges, which have alarm
+    levels on Contrail, the first ones are the level lines: two points, at the start and the end of the asked-for range,
+    at the level's value. Taking the first series read the road-level line as the creek (Waverley 28.0 ft, Pope-Chaucer
+    24.0, West Bayshore 15.5, all "Flooding likely", with the creek low; staff, 2026-11-30). So a flat series that runs
+    from the range's start to its end is a level line and left out, and of the rest the longest is the gauge's."""
+    def flat_line(ser):
+        if len(ser) > 3 or len({v for _, v in ser}) != 1:
+            return False
+        if start is None or end is None:
+            return len(ser) == 2
+        near = lambda a, b: abs((a - b).total_seconds()) <= 15 * 60   # noqa: E731
+        return near(ser[0][0], start) and near(ser[-1][0], end)
+    found = []
+    for m in SERIES_RX.finditer(page):
+        try:
+            raw = json.loads(m.group(0))
+        except ValueError:
+            continue
+        ser = sorted((dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc), float(v)) for t, v in raw
+                     if isinstance(t, (int, float)) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6)
+        if ser and not flat_line(ser):
+            found.append(ser)
+    return max(found, key=len) if found else []
 
 
 def point(u, v):
@@ -198,8 +214,10 @@ def update(previous, now, fetch_session=None, user=None, password=None, gauges=N
         try:
             if not signed:
                 raise RuntimeError("not signed in")
-            ser = parse_series(s.request(graph_url(g, start, end)))
-            pts = [point(u, v) for u, v in ser if u >= now - dt.timedelta(hours=HOURS)]
+            ser = parse_series(s.request(graph_url(g, start, end)), start.replace(tzinfo=TZ).astimezone(dt.timezone.utc),
+                               end.replace(tzinfo=TZ).astimezone(dt.timezone.utc))
+            # nothing from the future: the graph runs 30 minutes past now, and a reading there isn't one
+            pts = [point(u, v) for u, v in ser if now - dt.timedelta(hours=HOURS) <= u <= now + dt.timedelta(minutes=5)]
             entry.update(points=pts, latest=pts[-1] if pts else old.get("latest"), fetched=now.strftime("%Y-%m-%dT%H:%MZ"), error=None)
             read_ok += 1
         except Exception as e:  # noqa: BLE001
