@@ -203,7 +203,12 @@ function renderStatus() {
     st.className = "status s-offline";
     var q = last("stanford_flow");
     head = "Palo Alto gauges not reporting";
-    why = "SFCJPA's three gauges in Palo Alto and East Palo Alto haven't reported in the last " + QUIET_MIN + " minutes." +
+    // say how long: the newest last report of the three (from the readings, or the reader's two-week look back)
+    var lastAny = LOWER.map(function (k) { var x = g(k) || {}, p = last(k) || x.latest; return p ? ms(p) : 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0);
+    why = "SFCJPA's three gauges in Palo Alto and East Palo Alto " + (!lastAny ? "haven't reported in the last 2 weeks." :
+      Date.now() - lastAny < 6 * 3600000 ? "haven't reported since " + clock(lastAny) + "." :
+      "haven't reported since " + new Date(lastAny).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ".") +
+      " This page can't show the creek in Palo Alto until they're back; check SFCJPA or the City of Palo Alto creek cameras." +
       (q && !quiet("stanford_flow") ? " Upstream at Stanford: " + Math.round(q[1]).toLocaleString() + " cfs, " + ago(ms(q)) + "." : "");
   } else if (worst.lv === "normal") {
     st.className = "status s-normal";
