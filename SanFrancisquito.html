@@ -440,14 +440,17 @@ function renderFlow() {
       "<b>" + r1.toFixed(2) + "</b> <small>in, last hour</small>", "", d24.toFixed(2) + " in in the last 24 hours · " + d48.toFixed(2) + " in in 48 hours", rainGraph(rain));
     h += '<div class="link">Runs off into the upper creeks</div>';
   }
-  var up = last("flow_upper");
-  if (up) {
-    var parts = [["Searsville", "flow_searsville"], ["Bear", "flow_bear"], ["Los Trancos", "flow_lostrancos"]].map(function (p) { var y = last(p[1]); return p[0] + " " + (y ? Math.round(y[1]) : "–"); });
-    h += row("flow_upper", "Upper creeks", "Searsville Lake, Bear Creek and Los Trancos Creek, combined flow (SFCJPA)",
-      "<b>" + Math.round(up[1]).toLocaleString() + "</b> <small>cfs</small>", '<span class="trend">' + trendText("flow_upper", 25) + "</span>" + stale("flow_upper"),
-      parts.join(" · ") + " cfs. Flows under 100 cfs are reported as 50.", lineGraph("flow_upper", "Upper creeks, combined flow · cfs", "cfs", 120));
-    h += '<div class="link">Joins the creek above Stanford</div>';
-  }
+  // Bear Creek, Searsville and Los Trancos report flow only when it's over 100 cfs (SFCJPA; staff, 2026-11-30), so a gauge
+  // with no recent report is under 100 cfs, not out
+  var up = last("flow_upper"), upOn = up && !quiet("flow_upper");
+  var parts = [["Searsville", "flow_searsville"], ["Bear", "flow_bear"], ["Los Trancos", "flow_lostrancos"]].map(function (p) {
+    var y = last(p[1]); return p[0] + " " + (y && !quiet(p[1]) ? Math.round(y[1]).toLocaleString() + " cfs" : "under 100 cfs"); });
+  h += row("flow_upper", "Upper creeks", "Searsville Lake, Bear Creek and Los Trancos Creek, combined flow (SFCJPA)",
+    upOn ? "<b>" + Math.round(up[1]).toLocaleString() + "</b> <small>cfs</small>" : "<b>Under 100</b> <small>cfs</small>",
+    upOn ? '<span class="trend">' + trendText("flow_upper", 25) + "</span>" : "",
+    parts.join(" · ") + ". These gauges report only when the flow is over 100 cfs, so no recent report means under 100 cfs.",
+    up ? lineGraph("flow_upper", "Upper creeks, combined flow · cfs", "cfs", 120) : "");
+  h += '<div class="link">Joins the creek above Stanford</div>';
   // Stanford: the water level (stage) graphed, with FEWS's level for this gauge (OneRain's Flood Monitoring, 11 ft in
   // thresholds.csv) dashed; flow is the second number (staff, 2026-11-17). The 11 / 12 / 12.8 ft levels are far above
   // anything this year (Jan 2026 peak 4.83 ft at 1,070 cfs): to confirm their datum with SFCJPA / OneRain.
