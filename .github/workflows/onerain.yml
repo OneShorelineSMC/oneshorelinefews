@@ -114,7 +114,7 @@ jobs:
         timeout-minutes: 2
         run: python scripts/road_closures.py out/road_closures.json --min-age 9
 
-      - name: San Francisquito Creek from SFCJPA (preview page; scripts/fetch_sfcjpa.py, every 10 minutes)
+      - name: San Francisquito Creek from SFCJPA (preview page; scripts/fetch_sfcjpa.py, every 10 minutes, every run in a storm)
         # SFCJPA's own OneRain site (contrail.onerain.com): the three Palo Alto gauges, the Mayfield Slough tide, the upper-creek
         # flows and rain, for SanFrancisquito.html. Signs in with SFCJPA's published viewer login, kept as secrets; skipped
         # until they're set. A problem here never stops the creek data; the last readings are kept.
@@ -125,7 +125,7 @@ jobs:
           CONTRAIL_USER: ${{ vars.CONTRAIL_USER || secrets.CONTRAIL_USER }}
           CONTRAIL_PASSWORD: ${{ vars.CONTRAIL_PASSWORD || secrets.CONTRAIL_PASSWORD }}
         run: |
-          if [ -n "$CONTRAIL_USER" ]; then python scripts/fetch_sfcjpa.py out/sfcjpa.json --min-age 9; else echo "CONTRAIL_USER not set; skipped"; fi
+          if [ -n "$CONTRAIL_USER" ]; then python scripts/fetch_sfcjpa.py out/sfcjpa.json --min-age 9 --storm-min-age 4 --creeks out/creeks.json; else echo "CONTRAIL_USER not set; skipped"; fi
 
       - name: Download all sites for the map (every 15 minutes)
         # A problem here never stops the creek data from being published.
