@@ -132,8 +132,10 @@ try:
     d = json.load(open(out))
     sb = d["creeks"]["sanbruno"]
     check("output: inches, both products, steps listed", d["units"] == "in" and set(d["products"]) == {"60", "15"} and len(d["products"]["15"]["steps"]) == 72)
-    check("output: San Bruno's wettest hour is the one ending 17 UTC", sb["peak60"]["end"] == "2026-11-20T17:00Z" and sb["peak60"]["in"] >= 0.1)
-    check("output: next 6 hours = 3 rainy hours", 0.29 < sb["totals"]["6"] < 1.3)
+    # the 15-minute run (15 UTC) is newer than the hourly one (12 UTC), so its 18 hours come first: only 0.1 in, at 16:30;
+    # the hourly run's 0.4 in hour at 17 UTC on the 20th is replaced, and its next one (the 21st) is the wettest hour
+    check("output: totals from the newest run (the 15-minute run's 0.1 in in the next 6 hours)", sb["totals"]["6"] == 0.1 and sb["totals_from"] == "15+60")
+    check("output: San Bruno's wettest hour is the hourly run's after the 15-minute run ends", sb["peak60"]["end"] == "2026-11-21T17:00Z" and sb["peak60"]["in"] >= 0.1)
     check("output: wettest 15 minutes", sb["peak15"] == {"in": 0.1, "end": "2026-11-20T16:30Z"})
     if creeks_file.get("sensors"):
         check("output: heavy stretches listed for each creek with Atlas 14", isinstance(sb.get("heavy"), list))
@@ -175,6 +177,19 @@ try:
     check("a run over 30 hours old isn't used", any("30 hours" in p for p in json.load(open(out))["problems"]))
 finally:
     shutil.rmtree(tmp)
+
+# totals from the newest run: a newer 15-minute run's hours first, then the older hourly run (staff, 2026-12-03)
+_U = R.UTC
+_t0 = dt.datetime(2026, 12, 3, 15, 0, tzinfo=_U)
+_q = [_t0 + dt.timedelta(minutes=15 * i) for i in range(1, 13)]           # 3 hours of 15-minute steps
+_qv = [0.0, 0.0, 0.0, 0.0, 0.13, 0.09, 0.21, 0.18, 0.01, 0.0, 0.0, 0.0]    # a burst in the second hour: 0.61 in
+_h = [_t0 + dt.timedelta(hours=i) for i in range(1, 7)]
+_hv = [0.05, 0.1, 0.05, 0.2, 0.0, 0.0]
+_prod = {"15": (_t0 - dt.timedelta(hours=3), _q, []), "60": (_t0 - dt.timedelta(hours=9), _h, [])}
+_hs, _vs, _m = R.hourly_best(_prod, {15: (_q, _qv), 60: (_h, _hv)})
+check("newest run: the 15-minute run's 3 hours, then the hourly run's hours after them", _m == "15+60" and _vs == [0.0, 0.61, 0.01, 0.2, 0.0, 0.0])
+_prod2 = {"15": (_t0 - dt.timedelta(hours=9), _q, []), "60": (_t0 - dt.timedelta(hours=3), _h, [])}
+check("newest run: the hourly run alone when it's the newer one", R.hourly_best(_prod2, {15: (_q, _qv), 60: (_h, _hv)})[2] == "hourly")
 
 print("\nAll passed" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

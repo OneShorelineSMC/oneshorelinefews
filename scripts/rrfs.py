@@ -283,6 +283,35 @@ def creek_freq(c, sensors):
     return {int(m): {float(a): d for a, d in v.items()} for m, v in (freq.get("minutes") or {}).items()}, g
 
 
+def hourly_best(products, by_step):
+    """One hourly series from the newest forecast (staff, 2026-12-03: an orange rating from the 4 AM 15-minute run sat
+    beside 6 / 24 / 72-hour totals from the 10 PM hourly run, which had no burst). When the 15-minute run is newer than
+    the hourly one, its whole hours are used as far as it reaches, and the hourly run's hours after that.
+    Returns (steps, values, made_of) where made_of says which runs were used."""
+    h = by_step.get(60)
+    q = by_step.get(15)
+    if not q or "15" not in products or ("60" in products and products["15"][0] <= products["60"][0]):
+        return (h[0], h[1], "hourly") if h else (None, None, None)
+    q_steps, q_vals = q
+    hours, vals = [], []
+    for j, t in enumerate(q_steps):
+        if t.minute != 0 or j < 3:
+            continue
+        span, v = q_steps[j - 3:j + 1], q_vals[j - 3:j + 1]
+        if span[-1] - span[0] != dt.timedelta(minutes=45) or any(x is None for x in v):
+            continue
+        hours.append(t)
+        vals.append(round(sum(v), 3))
+    if not hours:
+        return (h[0], h[1], "hourly") if h else (None, None, None)
+    if h:
+        for t, v in zip(*h):
+            if t > hours[-1]:
+                hours.append(t)
+                vals.append(v)
+    return hours, vals, "15+60" if h else "15"
+
+
 def forecast_area(e, products, point, sheds, now):
     """Fills e with one area's forecast (a creek's watershed, or an ungauged watershed): per product the average and the
     wettest grid point per step and the points used ("p60" / "p15"), the wettest hour and 15 minutes, and the totals for
@@ -301,8 +330,20 @@ def forecast_area(e, products, point, sheds, now):
         pk = window_max(steps, avg, sm, sm, now)
         if pk:
             e["peak" + key] = {"in": round(pk[0], 2), "end": iso(pk[1])}
-        if key == "60":
-            e["totals"] = {str(h): round(total(steps, avg, now, now + dt.timedelta(hours=h)), 2) for h in (6, 24, 72)}
+    # totals, the wettest hour and the 3- and 6-hour ratings from the newest run (hourly_best); the hourly graph keeps
+    # the hourly run as it is
+    hs, hv, made = hourly_best(products, by_step)
+    if hs:
+        e["totals"] = {str(h): round(total(hs, hv, now, now + dt.timedelta(hours=h)), 2) for h in (6, 24, 72)}
+        e["totals_from"] = made
+        pk = window_max(hs, hv, 60, 60, now)
+        if pk:
+            e["peak60"] = {"in": round(pk[0], 2), "end": iso(pk[1])}
+        for m in SIZE_MIN:
+            if m > 60:
+                windows[m] = window_max(hs, hv, 60, m, now)
+        by_step = dict(by_step)
+        by_step[60] = (hs, hv)
     return windows, by_step
 
 
