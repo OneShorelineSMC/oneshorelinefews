@@ -250,7 +250,9 @@ function render() {
   var P = D.products || {}, C = D.creeks || {}, ids = Object.keys(C);
   $("runs").innerHTML = ["60", "15"].filter(function (k) { return P[k]; }).map(function (k) {
     return (k === "60" ? "Hourly forecast" : "15-minute forecast") + ": run " + esc(when(P[k].run)) + ", to " + esc(when(P[k].steps[P[k].steps.length - 1]));
-  }).join(" · ") + " · checked " + esc(when(D.generated_utc));
+  }).join(" · ") + " · checked " + esc(when(D.generated_utc)) +
+    // totals, wettest hour and ratings come from the newest run (scripts/rrfs.py hourly_best; staff, 2026-12-03)
+    (ids.some(function (id) { return /^15/.test(C[id].totals_from || ""); }) ? "<br>Totals, wettest hour and ratings use the newer 15-minute run as far as it reaches, then the hourly run; the hourly graphs show the hourly run as it is." : "");
   $("warn").textContent = (D.problems || []).length ? "Problems on the last check: " + D.problems.join("; ") : "";
   // summary table
   $("sum").innerHTML = "<tr><th>Creek</th><th>Grid points</th><th class='n'>6 hr</th><th class='n'>24 hr</th><th class='n'>3 days</th><th>Wettest hour</th><th>Wettest 15 min</th><th>Forecast Heavy or more</th></tr>" +
