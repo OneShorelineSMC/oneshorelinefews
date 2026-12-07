@@ -43,7 +43,11 @@
     // gauge pages (Gauge.html): storm or normal view
     STORM_MODE: [0, 0, 2], STORM_RAIN_3H_IN: [0.1, 0.01, 2], STORM_RAIN_24H_IN: [0.5, 0.01, 10], STORM_DRY_HOURS: [6, 1, 48],
     // storm tracker (scripts/storm_tracker.py, same ranges): what counts as a storm at a creek
-    STORM_MIN_IN: [0.1, 0.01, 2], STORM_WET_IN: [0.01, 0.01, 0.2], STORM_RESPONSE_HOURS: [12, 0, 48]
+    STORM_MIN_IN: [0.1, 0.01, 2], STORM_WET_IN: [0.01, 0.01, 0.2], STORM_RESPONSE_HOURS: [12, 0, 48],
+    // Creeks page Next 3 days box (1 = everyone, 0 = staff view only)
+    OUTLOOK_PUBLIC: [0, 0, 1],
+    // storm tracker road closures (scripts/road_closures.py reads these; listed here so the pages accept them)
+    ROAD_TIDE_FT: [1.0, 0, 5], ROAD_RAIN_IN: [0.25, 0.01, 5], ROAD_RAIN_HOURS: [12, 1, 72]
   };
   var TIDES = {
     "9414523": { id: "9414523", name: "Redwood City", mhhw: 7.02 },
