@@ -551,10 +551,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261207a"></script>
-<script src="tide_season.js?v=20261207a"></script>
-<script src="severity.js?v=20261207a"></script>
-<script src="hero.js?v=20261207a"></script>
+<script src="lookups.js?v=20261209a"></script>
+<script src="tide_season.js?v=20261209a"></script>
+<script src="severity.js?v=20261209a"></script>
+<script src="hero.js?v=20261209a"></script>
 <script>
 var STAFF = /[?&]preview=1\b/.test(location.search);   // staff view (staff.html links Tides.html?preview=1)
 /* ---------- helpers (NOAA and OneRain give local clock times; kept as plain clock times) ---------- */
@@ -566,7 +566,7 @@ function nowLocal() {
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
 }
 function ymd(ms) { var d = new Date(ms); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"); }
-function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+function fmt(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
 function fTime(ms) { return fmt(ms, { hour: "numeric", minute: "2-digit" }); }
 function fDate(ms) { return fmt(ms, { month: "short", day: "numeric" }); }
 function agoText(ms) { var m = Math.round(ms / 60000); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " hr ago" : Math.round(m / 1440) + " days ago"; }
@@ -610,7 +610,7 @@ function unwrap(t) { return String(t || "").replace(/-\s*\n\s*(?=[a-z])/g, "-").
 /* ---------- Waves (Coastside only, staff 2026-11-10): buoy readings and the NWS marine forecast (waves.json) ---------- */
 var WV = null, WV_FAILED = false;
 function loadWaves() { HERO.loadWaves(function (w) { if (w) { WV = w; WV_FAILED = false; } else if (!WV) WV_FAILED = true; renderHero(); renderWaves(); }); }
-function pacific(iso, o) { return new Date(iso).toLocaleString("en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); }
+function pacific(iso, o) { return new Date(iso).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); }
 function isoZ(t) { return String(t).replace(/Z$/, ":00Z").replace(/:00:00Z$/, ":00Z"); }
 // Pacific clock time as the page's local-as-UTC milliseconds (same clock as nowLocal())
 function toLocalMs(iso) {
@@ -646,7 +646,7 @@ function renderRunup(w) {
   if (!STAFF || !ru || !ru.beaches || !ru.beaches.length) { box.classList.add("hide"); return; }
   box.classList.remove("hide");
   var B = ru.beaches, sel = B.filter(function (b) { return b.id === RU_SEL; })[0] || B[0]; RU_SEL = sel.id;
-  var dname = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }); };
+  var dname = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString(window.FEWS_LOC || "en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }); };
   var tm = function (t) { return pacific(isoZ(t), { hour: "numeric", minute: "2-digit" }); };
   var h = '<p class="lbl">Rough estimate, not a forecast to share: still water at NOAA San Francisco (9414290) plus wave runup reached by 2% of waves ' +
     "(Stockdon et al. 2006, the method of the USGS/NOAA Total Water Level forecast, which doesn’t cover this coast). Waves: " + esc(sel.wave_source) +
@@ -655,7 +655,7 @@ function renderRunup(w) {
   h += '<div class="wvch"><canvas id="chRunup" role="img" aria-label="Estimated water reach at ' + esc(sel.name) + '"></canvas></div>';
   h += '<div class="tw"><table><thead><tr><th>Peak</th><th>Water</th><th>+ Runup</th><th>= Reach</th><th>Waves</th></tr></thead><tbody>' +
     sel.peaks.map(function (p) { var ov = sel.flag_ft != null && p.twl >= sel.flag_ft;
-      return "<tr><td>" + esc(new Date(p.date + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }) + " " + +p.date.slice(8)) + ", " + esc(tm(p.t).replace(":00", "")) + "</td><td>" + p.tide.toFixed(1) + "</td><td>" + p.runup.toFixed(1) + '</td><td class="' + (ov ? "ov" : "") + '">' + p.twl.toFixed(1) + "</td><td>" + Math.round(p.h_ft) + "′ " + p.s + "s</td></tr>"; }).join("") + "</tbody></table></div>";
+      return "<tr><td>" + esc(new Date(p.date + "T12:00:00Z").toLocaleDateString(window.FEWS_LOC || "en-US", { timeZone: "UTC", weekday: "short" }) + " " + +p.date.slice(8)) + ", " + esc(tm(p.t).replace(":00", "")) + "</td><td>" + p.tide.toFixed(1) + "</td><td>" + p.runup.toFixed(1) + '</td><td class="' + (ov ? "ov" : "") + '">' + p.twl.toFixed(1) + "</td><td>" + Math.round(p.h_ft) + "′ " + p.s + "s</td></tr>"; }).join("") + "</tbody></table></div>";
   h += '<p class="lbl">' + (sel.flag_ft != null ? "Red = at or above " + sel.flag_ft.toFixed(1) + " ft (" + esc(sel.flag_what || "the height set for this beach") + ")." : "No height that matters set for this beach yet (flag_ft_navd88 in lookups/runup_beaches.csv).") + "</p>";
   var hist = (ru.history || {})[sel.id] || {}, days = Object.keys(hist).sort().reverse().filter(function (d) { return hist[d].fc1 != null && hist[d].hind != null; }).slice(0, 14);
   h += "<h3>Checking it</h3>" + (days.length ? '<div class="tw"><table><thead><tr><th>Day</th><th>Day before</th><th>From buoy</th><th>Miss</th></tr></thead><tbody>' + days.map(function (d) { var x = hist[d], m = x.fc1 - x.hind;
@@ -1173,7 +1173,7 @@ function render() {
       box.innerHTML = "<details><summary><b>National Weather Service forecasters on " + (COAST ? "tides and surf" : "tides") + ":</b> " + esc(afd[0]) + "</summary>" +
         afd.slice(1).map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") +
         '<div class="when">From the National Weather Service San Francisco Bay Area office’s forecast discussion, issued ' +
-        esc(new Date(AFD.issued).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" })) + ".</div></details>";
+        esc(new Date(AFD.issued).toLocaleString(window.FEWS_LOC || "en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" })) + ".</div></details>";
     } else if (afd) { box.style.display = ""; box.className = "afd ok"; box.textContent = COAST ? LK.text("tide_afd_none_coast") : "National Weather Service forecasters aren’t mentioning high tides or coastal flooding."; }
     else box.style.display = "none";
 
@@ -1524,7 +1524,7 @@ function tsToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 function tsAdd(iso, n) { return new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10); }
-function tsFmt(iso, o) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+function tsFmt(iso, o) { return new Date(iso + "T12:00:00Z").toLocaleDateString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
 function tsDay(iso) { return tsFmt(iso, { weekday: "short" }) + " " + tsFmt(iso, { month: "short", day: "numeric" }); }
 var TSN = COAST ? window.TIDE_SEASON_COAST : ALA ? window.TIDE_SEASON_ALA : window.TIDE_SEASON;   // Monterey, Alameda or Redwood City high tides and calendar
 // ---- This season so far, from the tide tracker (written hourly by the data job). Shown only when its numbers are in.
@@ -1743,7 +1743,7 @@ function renderCalendar() {
   // staff view's "For the technically minded"
   var op = $("outlp");
   if (so) {
-    var tot0 = so.scen ? so.scen.mid : so.days.length, mon0 = new Date((so.scen ? so.scen.to : so.to) + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+    var tot0 = so.scen ? so.scen.mid : so.days.length, mon0 = new Date((so.scen ? so.scen.to : so.to) + "T12:00:00Z").toLocaleDateString(window.FEWS_LOC || "en-US", { month: "long", timeZone: "UTC" });
     op.textContent = LK.text(so.scen && so.scen.high > so.scen.mid ? "tide_outlook_plain_range" : "tide_outlook_plain", { n: tot0, high: so.scen ? so.scen.high : tot0, to: mon0, water: SIDE.water });
   }
   op.classList.toggle("hide", !so);
@@ -1764,7 +1764,7 @@ function renderCalendar() {
         : "no day reaches the flood level") + ". An outlook from past years, not a forecast.";
     // the range of paths (staff, 2026-11-10): days at the flood level through the end of the calendar in each
     if (so.scen) {
-      var sc = so.scen, mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
+      var sc = so.scen, mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString(window.FEWS_LOC || "en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
       ot.innerHTML += " " + esc(LK.text("tide_scen_line", { mid: sc.mid, low: sc.low, high: sc.high, to: mon(sc.to),
         hw: sc.highWinters.map(function (y) { return y + "–" + String(y + 1).slice(2); }).join(" and "), lw: sc.lowWinters.map(function (y) { return y + "–" + String(y + 1).slice(2); }).join(" and ") })) +
         (sc.highFirst.length && sc.high > sc.mid ? " " + esc(LK.text("tide_scen_high_first", { dates: sc.highFirst.map(function (d) { return tsDay(d); }).join(", ") })) : "");

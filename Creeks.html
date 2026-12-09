@@ -393,10 +393,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261207a"></script>
-<script src="severity.js?v=20261207a"></script>
-<script src="creek_status.js?v=20261207a"></script>
-<script src="hero.js?v=20261207a"></script>
+<script src="lookups.js?v=20261209a"></script>
+<script src="severity.js?v=20261209a"></script>
+<script src="creek_status.js?v=20261209a"></script>
+<script src="hero.js?v=20261209a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Creeks, gauges and flood thresholds come from the data file (lookups/creeks.csv, creek_gauges.csv, thresholds.csv).
@@ -430,7 +430,7 @@ function nowLocal() {
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
 }
 function ymd(ms) { var d = new Date(ms); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"); }
-function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+function fmt(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
 // A reading's time on the graphs: from its UTC time when the data has it (creeks.json's third field), shown on today's
 // Pacific clock, so the hour repeated when clocks fall back (Nov 1) doesn't fold the line back on itself (2026-11-02)
 function ptime(p) {

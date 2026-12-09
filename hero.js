@@ -24,12 +24,12 @@
       .forEach(function (x) { p[x.type] = +x.value; });
     return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
   }
-  function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+  function fmt(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
   function fTime(ms) { return fmt(ms, { hour: "numeric", minute: "2-digit" }); }
   function dayStart(ms) { var d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
   function ymd(ms) { var d = new Date(ms); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"); }
   function untilText(iso) {
-    return iso ? "until " + new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "until further notice";
+    return iso ? "until " + new Date(iso).toLocaleString(window.FEWS_LOC || "en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "until further notice";
   }
   function nwsUntil(p) { return untilText(p.ends || p.expires); }
   // an ISO time (NWS) as Pacific clock time in the page's local-as-UTC milliseconds (the same clock as nowLocal)

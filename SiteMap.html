@@ -201,7 +201,7 @@
 </div>
 
 
-<script src="lookups.js?v=20261207a"></script>
+<script src="lookups.js?v=20261209a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Published every 15 minutes by the GitHub Action (.github/workflows/onerain.yml, scripts/fetch_sites.py)
@@ -256,7 +256,7 @@ function fClock(ms) {
 function fWhen(ms) {
   var today = Math.floor(nowLocal() / 864e5), day = Math.floor(ms / 864e5);
   if (day === today) return fClock(ms);
-  return new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) + ", " + fClock(ms);
+  return new Date(ms).toLocaleDateString(window.FEWS_LOC || "en-US", { timeZone: "UTC", month: "short", day: "numeric" }) + ", " + fClock(ms);
 }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function num(v, unit) {

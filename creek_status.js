@@ -30,7 +30,7 @@
       .forEach(function (x) { p[x.type] = +x.value; });
     return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
   }
-  function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+  function fmt(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
   function clock(s) { return s ? fmt(parse(s), { hour: "numeric", minute: "2-digit" }) : ""; }
   function dated(s) { return s ? fmt(parse(s), { weekday: "short", month: "short", day: "numeric" }) + ", " + clock(s) : ""; }
   // Public creeks and staff-preview creeks (preview_only = yes in creeks.csv; only this preview shows them)
@@ -159,7 +159,7 @@
   /* NWS rain forecast (data job: scripts/nws_forecast.py). Shown on creek cards when FORECAST_PUBLIC = 1 (staff view
      always) and at least FORECAST_SHOW_IN inches are expected in the next 3 days; never on the kiosk; never changes a status. */
   function utcMs(s) { return s ? Date.parse(s) : NaN; }   // "2026-10-18T20:00Z"
-  function pac(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); }
+  function pac(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); }
   function pacTime(ms) { return pac(ms, { hour: "numeric", minute: "2-digit" }); }
   function fc(c) {
     var f = c.forecast;

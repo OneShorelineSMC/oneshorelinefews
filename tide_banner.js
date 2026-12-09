@@ -71,7 +71,7 @@
     var n = Math.round((Date.UTC(new Date(hw.t).getUTCFullYear(), new Date(hw.t).getUTCMonth(), new Date(hw.t).getUTCDate()) -
       Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate())) / 86400000);
     var day = n === 0 ? "Today" : n === 1 ? "Tomorrow" :
-      new Date(hw.t).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+      new Date(hw.t).toLocaleDateString(window.FEWS_LOC || "en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
     // Short for the public: what, when, what to do. The heights are one tap away on Bayside Tides.
     b.innerHTML = '<span class="ti" aria-hidden="true">⚠</span><span class="tx"><b>' + esc(LK.text("tide_head_red")) +
       " along the Bay shoreline</b>" + '<span class="sub">' + esc(day) + " about " + esc(T.clock(hw.t)) +

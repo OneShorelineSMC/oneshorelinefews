@@ -47,7 +47,9 @@
     // Creeks page Next 3 days box (1 = everyone, 0 = staff view only)
     OUTLOOK_PUBLIC: [0, 0, 1],
     // storm tracker road closures (scripts/road_closures.py reads these; listed here so the pages accept them)
-    ROAD_TIDE_FT: [1.0, 0, 5], ROAD_RAIN_IN: [0.25, 0.01, 5], ROAD_RAIN_HOURS: [12, 1, 72]
+    ROAD_TIDE_FT: [1.0, 0, 5], ROAD_RAIN_IN: [0.25, 0.01, 5], ROAD_RAIN_HOURS: [12, 1, 72],
+    // the Español button on the public pages (1 = everyone sees it, 0 = only by link, ?lang=es; see "Spanish" below)
+    SPANISH_PUBLIC: [0, 0, 1]
   };
   var TIDES = {
     "9414523": { id: "9414523", name: "Redwood City", mhhw: 7.02 },
@@ -537,13 +539,173 @@
   function load() {
     var files = {}, failed = [];
     function one(key, name) { return get(name).then(function (rows) { files[key] = rows; }, function () { failed.push(name); }); }
-    return Promise.all([one("settings", "settings.csv"), one("tides", "tide_stations.csv"), one("text", "display_text.csv")]).then(function () {
+    var all = [one("settings", "settings.csv"), one("tides", "tide_stations.csv"), one("text", "display_text.csv")];
+    if (LANG === "es") all.push(get("spanish.csv").then(function (rows) { files.es = rows; }, function () { files.es = null; }));
+    return Promise.all(all).then(function () {
       apply(files);
       if (failed.length) L.problems.unshift("couldn't read " + failed.join(", ") + " (using built-in values)");
       L.loaded = !failed.length;
+      if (files.es) setSpanish(files.es);
       fill();
       handlers.forEach(function (fn) { try { fn(); } catch (e) { if (window.console) console.error(e); } });
+      langSwitch();
+      startSpanish();
     });
+  }
+
+  /* Spanish (staff, 2026-12-09). The public pages (PUBLIC_PAGES) can show in Spanish: ?lang=es (remembered on this
+     browser; ?lang=en goes back), or the Español button in the header once SPANISH_PUBLIC is 1 in settings.csv.
+     The wording comes from lookups/spanish.csv, one English phrase per row with its Spanish: whenever the page shows
+     text that matches a row, it shows the Spanish instead. A row whose English has {n} (a number or time) or another
+     {name} matches any value there, e.g. "{creek} is rising fast" (the value itself is translated too if it has a row).
+     Only rows with checked_by filled in (reviewed) are used; ?draft=1 shows the unreviewed DeepL drafts too, for the
+     reviewer. Anything without a row stays in English, so a missing or unreviewed line never breaks the page. Dates and
+     times use Spanish formatting (window.FEWS_LOC, which the pages pass to toLocaleString). Text drawn on graphs goes
+     through the same table. ?harvest=1 lists what had no row in window.FEWS_MISSES (scripts/spanish_harvest.js).
+     The rows come from scripts/spanish_harvest.js and DeepL drafts from scripts/translate_spanish.py; lookups/README.md
+     "Spanish" has the steps. */
+  var PUBLIC_PAGES = /^(index\.html|Creeks\.html|Tides\.html|SiteMap\.html|Gauge\.html)?$/;
+  var langPage = PUBLIC_PAGES.test(location.pathname.split("/").pop());
+  function keep(kind, k, v) { try { window[kind].setItem(k, v); } catch (e) {} }
+  function kept(kind, k) { try { return window[kind].getItem(k); } catch (e) { return null; } }
+  var qLang = (/[?&]lang=(es|en)\b/.exec(location.search) || [])[1];
+  if (qLang && langPage) keep("localStorage", "fews_lang", qLang);
+  var LANG = langPage && (qLang || kept("localStorage", "fews_lang")) === "es" ? "es" : "en";
+  if (/[?&]draft=1\b/.test(location.search)) keep("sessionStorage", "fews_draft", "1");
+  var DRAFT = /[?&]draft=1\b/.test(location.search) || kept("sessionStorage", "fews_draft") === "1";
+  var HARVEST = /[?&]harvest=1\b/.test(location.search);
+  window.FEWS_LOC = LANG === "es" ? "es-US" : "en-US";
+  var ES = { exact: {}, pats: [], outs: {}, ready: false };
+  if (LANG === "es") {
+    document.documentElement.lang = "es";
+    // hide the English for a moment while the Spanish loads (at most 2.5 s)
+    document.documentElement.classList.add("fews-es-wait");
+    var hideSt = document.createElement("style");
+    hideSt.textContent = "html.fews-es-wait body{visibility:hidden}";
+    (document.head || document.documentElement).appendChild(hideSt);
+    setTimeout(function () { document.documentElement.classList.remove("fews-es-wait"); }, 2500);
+  }
+  if (HARVEST) { window.FEWS_MISSES = {}; window.FEWS_HITS = {}; }
+  function norm(s) { return String(s).replace(/\s+/g, " ").trim(); }
+  function setSpanish(rows) {
+    var exact = {}, pats = [], outs = {};
+    rows.forEach(function (r) {
+      var en = norm(r.english || ""), es = norm(r.spanish || "");
+      if (!en || !es || (!DRAFT && !r.checked_by)) return;
+      outs[es] = 1;
+      if (!/\{\w+\}/.test(en)) { exact[en] = es; return; }
+      // too loose to tell what it matches: under 3 letters of its own ("{n} ft" is fine: only numbers fill it)
+      if (en.replace(/\{\w+\}/g, "").replace(/[^A-Za-z]/g, "").length < (/\{(?!n\d*\})\w+\}/.test(en) ? 3 : 1)) return;
+      var names = [], rx = "^" + en.split(/(\{\w+\})/).map(function (part) {
+        var m = /^\{(\w+)\}$/.exec(part);
+        if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        names.push(m[1]);
+        return /^n\d*$/.test(m[1]) ? "(-?\\d[\\d.,:]*)" : "(.+?)";
+      }).join("") + "$";
+      try { pats.push({ rx: new RegExp(rx), names: names, es: es, en: en, lit: en.replace(/\{\w+\}/g, "").length }); } catch (e) {}
+    });
+    pats.sort(function (a, b) { return b.lit - a.lit; });   // the most specific pattern first
+    ES.exact = exact; ES.pats = pats; ES.outs = outs; ES.ready = true;
+  }
+  function miss(t, where) {
+    if (!HARVEST || !/[A-Za-z]{2}/.test(t)) return;
+    var m = window.FEWS_MISSES[t] || (window.FEWS_MISSES[t] = { n: 0, where: where || "" });
+    m.n++;
+  }
+  function tr(s, where) {
+    if (LANG !== "es" || s == null) return s;
+    var t = norm(s);
+    if (!t || !/[A-Za-z]/.test(t) || t in ES.outs) return s;
+    var out = null;
+    if (t in ES.exact) { out = ES.exact[t]; if (HARVEST) window.FEWS_HITS[t] = 1; }
+    else for (var i = 0; i < ES.pats.length && out == null; i++) {
+      var p = ES.pats[i], m = p.rx.exec(t);
+      if (!m) continue;
+      var vals = {};
+      p.names.forEach(function (n, j) { vals[n] = m[j + 1] in ES.exact ? ES.exact[m[j + 1]] : m[j + 1]; });
+      out = p.es.replace(/\{(\w+)\}/g, function (x, n) { return n in vals ? vals[n] : x; });
+      if (HARVEST) window.FEWS_HITS[p.en] = 1;
+      ES.outs[out] = 1;
+    }
+    if (out == null) { miss(t, where); return s; }
+    var str = String(s);
+    return /^\s*/.exec(str)[0] + out + /\s*$/.exec(str)[0];   // keep the spacing around it
+  }
+  var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+  var ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  function noTr(el) { return el.closest && el.closest('[translate="no"],.notranslate'); }
+  function where(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentNode) if (e.id) return "#" + e.id;
+    return el && el.nodeName ? el.nodeName.toLowerCase() : "";
+  }
+  function trAttrs(el) {
+    if (!el.getAttribute || noTr(el)) return;
+    ATTRS.forEach(function (a) {
+      var v = el.getAttribute(a);
+      if (v && /[A-Za-z]/.test(v)) { var t = tr(v, where(el) + " @" + a); if (t !== v) el.setAttribute(a, t); }
+    });
+    if (el.nodeName === "INPUT" && /^(button|submit|reset)$/i.test(el.type) && el.value) { var t = tr(el.value, where(el)); if (t !== el.value) el.value = t; }
+  }
+  function trNode(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode, v = n.nodeValue;
+      if (!p || SKIP[p.nodeName] || !/[A-Za-z]/.test(v) || noTr(p)) return;
+      var t = tr(v, where(p));
+      if (t !== v) n.nodeValue = t;
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    if (n.getAttribute("translate") === "no" || (n.classList && n.classList.contains("notranslate"))) return;
+    trAttrs(n);
+    for (var c = n.firstChild; c; c = c.nextSibling) trNode(c);
+  }
+  var observing = false;
+  function startSpanish() {
+    if (LANG !== "es") return;
+    trNode(document.documentElement);
+    document.documentElement.classList.remove("fews-es-wait");
+    if (observing || !window.MutationObserver) return;
+    observing = true;
+    new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        if (m.type === "characterData") trNode(m.target);
+        else if (m.type === "attributes") trAttrs(m.target);
+        else Array.prototype.forEach.call(m.addedNodes, trNode);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS.concat(["value"]) });
+    // text drawn on graphs (Chart.js and the pages' own level labels): the same table, measured in Spanish too
+    var C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (C && !C.__fewsEs) {
+      C.__fewsEs = true;
+      ["fillText", "strokeText", "measureText"].forEach(function (f) {
+        var orig = C[f];
+        C[f] = function (text) {
+          var a = Array.prototype.slice.call(arguments);
+          if (typeof text === "string") a[0] = tr(text, "graph");
+          return orig.apply(this, a);
+        };
+      });
+    }
+  }
+  function langSwitch() {   // Español / English in the page header
+    if (!langPage || window.self !== window.top && /[?&]embed=1\b/.test(location.search)) return;
+    var show = LANG === "es" || L.num("SPANISH_PUBLIC") === 1, el = document.getElementById("fewsLang");
+    if (!show) { if (el) el.parentNode.removeChild(el); return; }
+    var wrap = document.querySelector("header .wrap") || document.querySelector("header .hrow") || document.querySelector("body > header");
+    if (el || !wrap) return;
+    var to = LANG === "es" ? "en" : "es", a = document.createElement("a");
+    a.id = "fewsLang"; a.className = "notranslate"; a.setAttribute("translate", "no"); a.lang = to;
+    a.innerHTML = to === "es" ? '<span class="l">Español</span><span class="s">ES</span>' : '<span class="l">English</span><span class="s">EN</span>';
+    a.setAttribute("aria-label", to === "es" ? "Ver en español" : "View in English");
+    var q = location.search.replace(/([?&])(lang|draft|harvest)=[^&]*/g, "$1").replace(/[?&]+$/, "").replace(/^\?&+/, "?").replace(/&&+/g, "&");
+    a.href = location.pathname + (q ? q + "&" : "?") + "lang=" + to + location.hash;
+    var st = document.createElement("style");
+    st.textContent = "#fewsLang{flex:none;margin-left:10px;color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);" +
+      "border-radius:999px;padding:3px 10px;white-space:nowrap}#fewsLang:hover{background:rgba(255,255,255,.15)}" +
+      "#fewsLang .s{display:none}@media(max-width:520px){#fewsLang{margin-left:6px;padding:3px 7px}#fewsLang .l{display:none}#fewsLang .s{display:inline}}" +
+      "@media(max-width:420px){#fewsLang{margin-left:auto}}";
+    document.head.appendChild(st);
+    wrap.appendChild(a);
   }
 
   /* NOAA's 2-day projection (ofs_water_level), corrected by its recent record at each gauge (staff, 2026-11-10;
@@ -726,6 +888,8 @@
     tel: function () { var d = L.text("contact_phone").replace(/\D/g, ""); return d.length === 10 ? "tel:+1" + d : d.length === 11 && d[0] === "1" ? "tel:+" + d : "tel:+16508448310"; },
     onChange: function (fn) { handlers.push(fn); },
     csv: get,   // any lookups/*.csv as rows (e.g. creek_facts.csv for the Creeks page city picker)
+    lang: function () { return LANG; },   // "es" or "en" (see "Spanish" above)
+    tr: function (s) { return tr(s, "script"); },   // a phrase in the page's language (for text that isn't on the page, e.g. alerts)
     fill: fill,
     ready: null
   };

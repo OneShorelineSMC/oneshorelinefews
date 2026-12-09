@@ -284,10 +284,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261207a"></script>
-<script src="severity.js?v=20261207a"></script>
-<script src="creek_status.js?v=20261207a"></script>
-<script src="hero.js?v=20261207a"></script>
+<script src="lookups.js?v=20261209a"></script>
+<script src="severity.js?v=20261209a"></script>
+<script src="creek_status.js?v=20261209a"></script>
+<script src="hero.js?v=20261209a"></script>
 <script>
 // The home page with the creek status layer (public since Oct 16: STATUS_PUBLIC in settings.csv; ?preview=1 = staff view).
 // Redesign (staff, 2026-10-26): one alert at the top (National Weather Service, the Bay tide and the creeks together),
@@ -345,7 +345,7 @@ function ptime(p) {
   if (isNaN(u)) return parseLocal(p[0]);
   return u - Math.round((Date.now() - nowLocal()) / 9e5) * 9e5;
 }
-function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
+function fmt(ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "UTC" }, o)); }
 function fTime(ms) { return fmt(ms, { hour: "numeric", minute: "2-digit" }); }
 function agoText(ms) { var m = Math.round(ms / 60000); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " hr ago" : Math.round(m / 1440) + " days ago"; }
 // "PDT" in summer, "PST" in winter: the Pacific time zone the page shows every time in
@@ -362,7 +362,7 @@ function getJSON(url, accept) {
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
 }
 function untilText(iso) {
-  return iso ? "until " + new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "until further notice";
+  return iso ? "until " + new Date(iso).toLocaleString(window.FEWS_LOC || "en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "until further notice";
 }
 function unwrap(t) { return String(t || "").replace(/-\s*\n\s*(?=[a-z])/g, "-").replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim(); }
 function labelCase(s) { return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); }
@@ -450,7 +450,7 @@ function rainRow() {
   var d1 = Math.max.apply(null, fs.map(function (f) { return f.next24 || 0; }));
   var pk = fs.filter(function (f) { return f.peak_in && f.peak_start; }).sort(function (a, b) { return b.peak_in - a.peak_in; })[0];
   var amt = function (x) { return x < 0.005 ? "0" : x < 0.1 ? x.toFixed(2) : x.toFixed(1); };
-  var pac = function (ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); };
+  var pac = function (ms, o) { return new Date(ms).toLocaleString(window.FEWS_LOC || "en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); };
   // how big a storm the forecast would be (nws_forecast.py "size": Atlas 14 at each creek's main rain gauge); the rarest creek
   var sz = (C.data.creeks || []).concat(C.data.creeks_preview || []).filter(function (c) { return c.forecast && c.forecast.size && fs.indexOf(c.forecast) >= 0; })
     .map(function (c) { return { c: c, z: c.forecast.size }; })
