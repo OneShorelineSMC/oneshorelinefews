@@ -21,6 +21,8 @@ pilarcitos,pil_stage_111626182,stage,Below Pilarcitos Lake Spillway,Pilarcitos C
 pilarcitos,pil_rain_pld,rain,Pilarcitos Dam,,upper watershed,PLD,20,90029e8e-c186-4ef5-9547-35ad364fa802,2,14c80532-b1c9-4cf5-af32-41a4497ef030,,,,Top of watershed · To check: check they open the Rain Increment sensor,,,,,
 pilarcitos,pil_stage_11162619,stage,Above Stone Dam,Pilarcitos Creek above Stone Dam,,,,,,,interval,no,0.25,No flood levels set yet,,11162619,usgs,,
 pilarcitos,pil_stage_11162620,stage,Below Stone Dam,Pilarcitos Creek below Stone Dam,,,,,,,interval,no,off,No flood levels set yet,,11162620,usgs,,
+pilarcitos,pil_stage_41301,stage,Highway 92,Pilarcitos Creek near Highway 92,,41301,49,cd0539bc-47ab-4f1f-960c-e32274a77904,3,5f253cec-9daa-437f-86c0-df7656376810,on change,no,,New OneShoreline gauge (Dec 2026) · No flood levels set yet · To check: how often it reports (set as on change until there is a week of record),,,,,
+pilarcitos,pil_rain_41301,rain,Highway 92,,middle watershed,41301,49,cd0539bc-47ab-4f1f-960c-e32274a77904,5,fc5bf619-6048-4903-b8ed-929add3200d7,,,,New OneShoreline gauge (Dec 2026),,,,,
 pilarcitos,pil_stage_11162630,stage,Half Moon Bay,Pilarcitos Creek at Half Moon Bay,,,,,,,interval,no,0.5,,,11162630,usgs,,
 sanmateo,smc_stage_11162753,stage,Below Crystal Springs Reservoir,San Mateo Creek Below Crystal Springs Reservoir,,,,,,,interval,,0.5,To check: Confirm whether this gauge reads the tide; Flow below Crystal Springs dam; reservoir level is USGS 11162750 (spill at 294.6 ft),,11162753,usgs,,
 sangregorio,sg_stage_11162570,stage,San Gregorio,San Gregorio Creek at San Gregorio,,,,,,,interval,no,1.0,,,11162570,usgs,,
