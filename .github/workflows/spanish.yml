@@ -1,0 +1,67 @@
+name: Spanish phrases
+
+# The Spanish version of the public pages (lookups.js, "Spanish"; lookups/README.md "Spanish" has the steps).
+# Run by hand from the Actions tab: "Run workflow". It
+#   1. opens every public page on the live site in Spanish mode, with the live data and again as a made-up storm, and
+#      collects every phrase that has no row in lookups/spanish.csv yet (scripts/spanish_harvest.js)
+#   2. adds those phrases, and any new lines in display_text.csv, as new rows (scripts/spanish_phrases.py); rows that
+#      already have Spanish are never changed
+#   3. fills the new rows with DeepL drafts, if the DEEPL_API_KEY repository secret is set (scripts/translate_spanish.py)
+# and saves the updated spanish.csv for download (the run's page, "Artifacts", spanish-csv). Nothing is committed: give
+# the new rows to the reviewer, then upload spanish.csv to lookups/ as usual. Drafts show only with ?draft=1 until a
+# row's checked_by is filled in.
+on:
+  workflow_dispatch:
+    inputs:
+      harvest:
+        description: "Collect new phrases from the live pages"
+        type: boolean
+        default: true
+      translate:
+        description: "Add DeepL drafts for rows without Spanish (needs the DEEPL_API_KEY secret)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  spanish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Data branch files (for the place names kept in English)
+        run: |
+          mkdir -p out
+          git fetch -q --depth 1 origin data
+          for f in creeks.json sites.json; do git show FETCH_HEAD:$f > out/$f 2>/dev/null || true; done
+      - name: Collect phrases from the live pages
+        if: ${{ inputs.harvest }}
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node scripts/spanish_harvest.js https://oneshorelinesmc.github.io/oneshorelinefews/ out/harvest.json lookups/spanish.csv
+          python scripts/spanish_phrases.py lookups/spanish.csv --misses out/harvest.json --data out
+      - name: New display_text lines only
+        if: ${{ !inputs.harvest }}
+        run: python scripts/spanish_phrases.py lookups/spanish.csv
+      - name: DeepL drafts
+        if: ${{ inputs.translate }}
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+        run: python scripts/translate_spanish.py lookups/spanish.csv
+      - name: Save spanish.csv for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: spanish-csv
+          path: |
+            lookups/spanish.csv
+            out/harvest.json
+          if-no-files-found: warn
