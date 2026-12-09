@@ -13,6 +13,8 @@ folder as a plain table (CSV). You don't need to touch any page code to change t
 | `tide_stations.csv` | NOAA tide stations: MHHW (ft NAVD88) and the MLLW-to-NAVD88 difference | pages directly, and the data job | pages: within about 10 min |
 | `settings.csv` | Numbers behind the page logic: the rapidly-rising rule, when a gauge counts as offline or data as delayed, when the NOAA forecast is used, when "higher than predicted" is called out, flood reports (`REPORTS_*`) | pages directly (`REPORTS_*` also the data job) | within about 10 min (the kiosk re-reads every 30 min) |
 | `display_text.csv` | Wording: disclaimer, 911 line, SMC Alert note, tide explanations, status words on the creek cards, contact details and links, the Report page and flood report labels (`report_*`, `url_report_form`: blank = reporting not open) | pages directly | within about 10 min (kiosk: 30 min) |
+| `spanish.csv` | **The Spanish wording of the public pages**: one English phrase per row and its Spanish, with who checked it. Only rows with `checked_by` filled in show to the public. See "Spanish" below | pages directly (with `?lang=es`) | within about 10 min |
+| `spanish_glossary.csv` | Fixed Spanish terms DeepL must use: NWS alert names, the status words, names kept in English | `scripts/translate_spanish.py` (DeepL drafts) | next DeepL run |
 | `rain_frequency.csv` | Rain depths (in) for the 1-, 2- and 5-year storms at each rain gauge and duration (15 min – 48 hr), from NOAA Atlas 14, with the level they set (1 Heavy · 2 Very heavy · 3 Severe) and 10/25/100-year values for reference | data job (creek status layer, staff preview) | next data run |
 | `creek_facts.csv` | Each creek's cities and communities, where it drains, and a short description, for the fact sheets | fact sheets only | next fact-sheet rebuild |
 | `gauge_facts.csv` | Each creek gauge's record, reporting pattern, history and known issues, for the fact sheets | fact sheets only | next fact-sheet rebuild |
@@ -112,6 +114,39 @@ levels the data job reads from BCDC: `station` (NOAA id) · `return_years` (1, 2
 · `level` (1 Heavy, 2 Very heavy, 3 Severe; blank = reference only; **edit this column to change the cutoffs**) · `name` ·
 `value_in` · `lat` / `lon` (where NOAA's estimate is for) · `source` · `notes`. Regenerate the depths with the
 **Atlas 14 pull** workflow (`scripts/fetch_atlas14.py`) rather than editing them by hand.
+
+## Spanish (staff, 2026-12-09)
+
+The public pages (home, Creeks, Tides, Map and the gauge pages) can show in Spanish. The same pages, not a copy:
+with Spanish on, any English phrase that has a reviewed row in `spanish.csv` shows its Spanish instead. Anything
+without a reviewed row stays in English, so a missing line never breaks a page. Dates and times switch to Spanish
+formatting on their own. Text that comes from outside FEWS as it is (the wording inside NWS alerts, city and Caltrans
+posts) stays in English.
+
+**Seeing it.** Add `?lang=es` to a page address (`?lang=en` goes back; the browser remembers the choice). Add
+`&draft=1` to also see the unreviewed DeepL drafts (reviewers; it stays on for that browser tab). The **Español**
+button in the header shows for everyone only once `SPANISH_PUBLIC` in `settings.csv` is 1.
+
+**The columns of `spanish.csv`.**
+- `english`: the phrase as the page shows it. `{n}` stands for any number or time ("{n} min ago" covers "12 min ago"),
+  `{time}` and `{date}` for a time or date, `{name}` for a place or creek name, and the `{...}` blanks from
+  `display_text.csv` keep their names. Don't edit this column: a changed English phrase is a new row.
+- `spanish`: the Spanish, with the same `{...}` blanks, in any order Spanish needs ("hace {n} min").
+- `priority`: 1 = status words, what to do, warnings, 911 (review first); 2 = shown often; 3 = the rest.
+- `where`: which page (and part of it) shows it; `note`: the `display_text.csv` key, an example, or a **`check:`**
+  line when the DeepL draft didn't use a glossary term or lost a blank.
+- `checked_by`, `checked_on`: **fill these in when the Spanish is right.** Only then does the row show to the public.
+- `last_seen`: the last time a page was seen showing the phrase. A row not seen for months can be deleted.
+
+**Adding and translating rows.** Run the **Spanish phrases** Action (Actions tab, "Run workflow"). It opens every
+public page in Spanish mode, with the live data and again as a made-up storm, adds every phrase that has no row yet
+(and new lines in `display_text.csv`), fills new rows with DeepL drafts if the `DEEPL_API_KEY` repository secret is
+set (a DeepL API Free key is enough), and saves the updated `spanish.csv` under the run's **Artifacts**. Rows that
+already have Spanish are never changed. Upload it here after the reviewer has been through it, or as it is: drafts
+stay hidden from the public until they're checked. Without an API key: `python scripts/translate_spanish.py
+lookups/spanish.csv --export to_deepl.txt`, translate that file at deepl.com/translator/files, then `--import` it.
+
+**Editing in Excel.** Save as **CSV UTF-8**, or the accents break.
 
 ## Not in these files (still in page code)
 

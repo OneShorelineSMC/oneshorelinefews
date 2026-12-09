@@ -1,0 +1,923 @@
+﻿english,spanish,priority,where,note,checked_by,checked_on,last_seen
+"In an emergency, call 911.",,1,"home page (top line), Creeks page, Tides page, sensor map, kiosk About and Disclaimer",display_text e911,,,2026-12-09
+This site shows conditions; no one is watching it to send help.,,1,"home page (top line, after the 911 sentence)",display_text e911_note,,,2026-12-09
+"Sign up for SMC Alert to get emergency alerts for San Mateo County by text, email or phone.",,1,home page (Get alerts card),display_text smc_alert_intro,,,2026-12-09
+"This site does not send alerts. SMC Alert messages are sent by San Mateo County officials and are not set off by the creek, rain or tide readings shown here, so a high reading on this site does not mean an alert has gone out.",,1,home page (Get alerts card),display_text smc_alert_note,,,2026-12-09
+Normal,,1,creek cards and tiles (all pages),display_text status_normal,,,2026-12-09
+Rain trigger,,1,home page and Creeks page creek cards,display_text status_rain_trigger,,,2026-12-09
+Flooding likely (rain),,1,kiosk creek cards,display_text status_rain_trigger_long,,,2026-12-09
+Offline,,1,home page and Creeks page creek cards,display_text status_offline,,,2026-12-09
+Gauge offline,,1,kiosk creek cards,display_text status_offline_long,,,2026-12-09
+Data delayed,,1,home page and kiosk creek cards,display_text status_delayed,,,2026-12-09
+Delayed,,1,Creeks page tiles,display_text status_delayed_short,,,2026-12-09
+Flooding likely,,1,"creek cards, summary, banner",display_text verdict_likely,,,2026-12-09
+Move away from the creek and low areas now. Follow instructions from local officials.,,1,creek cards (What to do),display_text verdict_likely_todo,,,2026-12-09
+Be ready,,1,"creek cards, summary",display_text verdict_ready,,,2026-12-09
+Stay away from the creek. Be ready to move to higher ground if local officials tell you to.,,1,creek cards (What to do),display_text verdict_ready_todo,,,2026-12-09
+Stay alert,,1,"creek cards, summary",display_text verdict_alert,,,2026-12-09
+"Avoid creek banks, low spots and flooded streets. Check back often.",,1,creek cards (What to do),display_text verdict_alert_todo,,,2026-12-09
+No alerts,,1,"creek cards, summary",display_text verdict_none,,,2026-12-09
+Nothing unusual right now. Conditions can change quickly during storms.,,1,creek cards (What to do),display_text verdict_none_todo,,,2026-12-09
+Check local conditions and official alerts.,,1,creek cards when offline/delayed,display_text verdict_nodata_todo,,,2026-12-09
+The creek is at its Flood Warning level.,,1,creek cards (reason line),display_text why_warning,,,2026-12-09
+The creek is at its Flood Watch level.,,1,creek cards (reason line),display_text why_watch,,,2026-12-09
+The creek is higher than usual.,,1,creek cards (reason line),display_text why_monitoring,,,2026-12-09
+"The creek is normal now, but {rain} rain could make it rise quickly.",,1,creek cards (reason line),display_text why_normal_rain,,,2026-12-09
+The creek is rising fast.,,1,creek cards (reason line),display_text why_rising_fast,,,2026-12-09
+{Rain} rain in this creek's area.,,1,creek cards (reason line),display_text why_rain,,,2026-12-09
+Our rain gauge for this creek hasn’t reported since {time}.,,1,creek cards (reason line),display_text why_stale,,,2026-12-09
+Crystal Springs Reservoir holds back much of this water.,,1,San Mateo Creek card,display_text why_sanmateo,,,2026-12-09
+Heavy,,1,rain chip (1 bar),display_text rain_heavy,,,2026-12-09
+Very heavy,,1,rain chip (2 bars),display_text rain_vheavy,,,2026-12-09
+Intense,,1,rain chip (3 bars),display_text rain_severe,,,2026-12-09
+Rising fast,,1,creek level row,display_text trend_fast,,,2026-12-09
+Rising,,1,creek level row,display_text trend_rising,,,2026-12-09
+Holding steady,,1,creek level row,display_text trend_steady,,,2026-12-09
+Falling,,1,creek level row,display_text trend_falling,,,2026-12-09
+Flood level*,,1,"Tides page and kiosk day boxes and calendar (after the NOAA projection, the estimate TIDE_LIKELY_MARGIN_FT or more above the flood level, within TIDE_LIKELY_DAYS)",display_text tide_likely_day,,,2026-12-09
+"Orange fill, dashed edge: flood level* (the estimate is {margin} ft or more above it, next {days} days)",,1,Tides page and kiosk calendar key,display_text tide_likely_cal_key,,,2026-12-09
+at the flood level,,1,"Tides page, the folded This season line (Bayside)",display_text tide_stats_fold_flood,,,2026-12-09
+Days at or above the flood level ({ft}),,1,"Tides page season box, third tile (Redwood City)",display_text tide_stats_flood,,,2026-12-09
+Rain has reached this creek's flooding trigger.,,1,creek cards (reason line),display_text why_trigger,,,2026-12-09
+Rain and a high tide have reached this creek's flooding trigger.,,1,creek cards (reason line),display_text why_trigger_tide,,,2026-12-09
+"The creek gauge isn't reporting, so this status comes from the rain.",,1,creek cards (reason line),display_text why_gauge_offline,,,2026-12-09
+Not reporting,,1,creek status cards and kiosk tiles (status layer) when the creek gauge is offline,display_text verdict_offline,,,2026-12-09
+Gauge out of service,,1,Creek status when its only creek gauge is out of service (and the rain gives no alert),display_text verdict_out_of_service,,,2026-12-09
+The creek gauge at {gauge} is out of service.,,1,Creek status reason; staff's note from gauge_outages.csv follows it,display_text why_out_of_service,,,2026-12-09
+Not updated since {time},,1,creek status cards and kiosk tiles (status layer) when the data file is late,display_text verdict_delayed,,,2026-12-09
+Raining,,1,rain chip below Heavy when rain fell in the last hour (RAIN_NOW_MIN),display_text rain_now,,,2026-12-09
+Get emergency alerts: SMC Alert,,1,home page button,display_text smc_alert_button,,,2026-12-09
+This site shows conditions; it doesn’t send alerts.,,1,"home page, under the SMC Alert button",display_text smc_alert_short,,,2026-12-09
+near the Bay shoreline and in low-lying areas along tidally connected creeks,,1,Bay tide cards and the headline (hero.js): where a tide at the flood level floods,display_text tide_flood_where,,,2026-12-09
+near the Bay shoreline and tidal creeks,,1,"shoreline kiosk Bayside Tides headline (one line, time first)",display_text tide_flood_where_short,,,2026-12-09
+Flood Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flood Watch,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flood Advisory,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flood Statement,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flash Flood Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flash Flood Watch,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Flash Flood Statement,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Coastal Flood Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Coastal Flood Watch,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Coastal Flood Advisory,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Coastal Flood Statement,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+High Surf Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+High Surf Advisory,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Beach Hazards Statement,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Hydrologic Outlook,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Special Weather Statement,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Wind Advisory,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+High Wind Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+High Wind Watch,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Severe Thunderstorm Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Tornado Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Tsunami Warning,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Tsunami Advisory,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+Tsunami Watch,,1,alert cards (NWS alert name),NWS alert name: use the NWS Spanish name (spanish_glossary.csv),,,2026-12-09
+"Data provided for informational purposes only; OneShoreline is not liable for data errors or mis-interpretation of data by users of this site. Thresholds shown are approximate and will be updated as more information about the hydrologic response of the watershed is gleaned from the monitoring data. Actual flood conditions may vary based on channel blockages, sensor errors, or other complications.",,2,"home page footer, Creeks page About tab, kiosk Disclaimer tab",display_text disclaimer,,,2026-12-09
+For informational purposes only; thresholds are approximate.,,2,"Creeks page (under the graphs), Tides page (small print)",display_text disclaimer_short,,,2026-12-09
+For informational purposes only; data are provisional and thresholds are approximate.,,2,sensor map (site panel and list),display_text disclaimer_short_map,,,2026-12-09
+"Storms, onshore wind, heavy runoff and El Niño conditions can all raise the Bay above the tide table.",,2,"home page (Bay tides card, only when the Bay is running higher than predicted)",display_text tide_causes,,,2026-12-09
+"“Average high tide” is Mean Higher High Water (MHHW): the average of each day’s highest tide at the NOAA tide gauge in {station}, {mhhw} ft NAVD88. Tides above it reach farther onto low shorelines, marshes and trails. Based on NOAA tide measurements, the NOAA projection (about 2 days ahead) and the tide table.",,2,"home page (Bay tides card, small print)",display_text mhhw_definition_home,,,2026-12-09
+"MHHW (Mean Higher High Water) is the average height of the highest tide each day. Tides above it reach farther up shorelines, marshes and low-lying areas than usual.",,2,Tides page (explainer),display_text mhhw_definition,,,2026-12-09
+"NOAA projection: NOAA’s computer model of San Francisco Bay, about 2 days ahead. It adds storms, wind and ocean conditions to the tide table. Guidance, not an official forecast; follow National Weather Service advisories.",,2,"Tides page (explainer), kiosk Bay Tides tap screen",display_text noaa_forecast_note,,,2026-12-09
+"The tide table is the normal tide from the moon and sun, worked out years ahead by NOAA. It doesn't include storm surge, wind or runoff.",,2,"Tides page (small print), kiosk Bay Tides tap screen",display_text predicted_tide_note,,,2026-12-09
+"Tide table and NOAA projection. The tide table is the normal tide from the moon and sun, worked out years ahead. The NOAA projection adds storms, wind, runoff and ocean conditions such as El Niño, from NOAA’s model, about 2 days ahead.",,2,"About text on the kiosk, Creeks and Tides pages (first sentence in bold)",display_text tide_words,,,2026-12-09
+Tide table,,2,"graph legends and lines (Tides page, Creeks page, kiosk)",display_text lbl_tide_table,,,2026-12-09
+NOAA projection,,2,"graph legends and lines (Tides page, Creeks page, kiosk)",display_text lbl_expected,,,2026-12-09
+When the ocean at NOAA’s Monterey tide gauge (the nearest open-coast gauge with live readings) is expected to rise above MHHW in the next 7 days. Waves are not included.,,2,"Coastside Tides page, top line",display_text coast_intro,,,2026-12-09
+"When the Bay at NOAA’s Alameda tide gauge, the gauge FEWS uses for Colma Creek (San Bruno Creek uses a blend of the San Francisco, Alameda and Redwood City gauges), is expected to rise above MHHW in the next 7 days.",,2,"Tides page with ?side=ala (Alameda), top line",display_text ala_intro,,,2026-12-09
+"NOAA projection: NOAA’s computer model of the ocean off the coast, about 2 days ahead. It adds storms, wind and ocean conditions to the tide table, but not waves, which can push water much farther up a beach. Guidance, not an official forecast; follow National Weather Service advisories.",,2,Coastside Tides page (NOAA West Coast model),display_text noaa_forecast_note_coast,,,2026-12-09
+"Here a “King Tide” is a day when the tide table at Monterey reaches the 1-year tide (provisional): a tide so high the ocean reaches it only about once a year on average. These come when the sun and moon line up, mostly in November, December and January. They’re worked out years ahead, so they don’t include storms, waves or ocean conditions. The colors show how high each day’s highest tide reaches at Monterey.",,2,Coastside Tides calendar (top),display_text king_tide_intro_coast,,,2026-12-09
+"Around high tide, expect water higher up beaches and around coastal trails, creek mouths and harbors. Waves can reach farther than usual: stay off rocks and jetties and never turn your back on the ocean.",,2,"Coastside Tides King Tide card, kiosk Coastside Tides King Tide tap screen",display_text king_tide_what_coast,,,2026-12-09
+"Heights at NOAA’s Monterey tide gauge (9413450), {units}: the tide table for each day, and for the next 2 days the NOAA projection, which adds storms and ocean conditions but not waves. Yellow = above the average high tide: higher than usual. No coastside flood level has been set yet. For reference, the 1-year tide here (a tide the ocean reaches about once a year on average) is {king} (provisional).",,2,"Coastside Tides calendar (bottom), kiosk Coastside Tides tap screen",display_text tide_cal_source_coast,,,2026-12-09
+"National Weather Service forecasters aren’t mentioning high tides, high surf or coastal flooding.",,2,"Coastside Tides page and kiosk tab, NWS row",display_text tide_afd_none_coast,,,2026-12-09
+"Here a “King Tide” is a day when the tide table reaches the 1-year tide at Redwood City: a tide so high the Bay reaches it only about once a year on average. These come when the sun and moon line up, mostly in November, December and January. They’re worked out years ahead, so they don’t include storms or ocean conditions: a King Tide on a calm day may only wet low paths, while a storm or an El Niño winter can push an ordinary high tide higher. The colors show how high each day’s highest tide reaches at Redwood City.",,2,Tides page calendar (top),display_text king_tide_intro,,,2026-12-09
+"Around high tide, expect water on low shoreline paths, marshes and some low roads and parking lots near the Bay. Never drive or walk through floodwater.",,2,"Tides page King Tide card and calendar, kiosk King Tide tap screen",display_text king_tide_what,,,2026-12-09
+King Tide (1-year tide),,2,"calendar key, day labels (Tides page, kiosk)",display_text tide_day_king,,,2026-12-09
+OneShoreline,,2,"home page, Creeks page About, kiosk About",display_text contact_org,,,2026-12-09
+San Mateo County Flood and Sea Level Rise Resiliency District,,2,"Creeks page About, kiosk About",display_text contact_district,,,2026-12-09
+oneshoreline.org,,2,"home page, Creeks page About, kiosk About",display_text contact_website,,,2026-12-09
+"1700 S. El Camino Real, Suite 502",,2,"home page, Creeks page About, kiosk About",display_text contact_address_1,,,2026-12-09
+"San Mateo, CA 94402",,2,"home page, Creeks page About, kiosk About",display_text contact_address_2,,,2026-12-09
+View creek details,,2,"Creek cards: the link to a creek's own page (Creeks page, home page)",display_text card_more,,,2026-12-09
+View details for {creek},,2,Creek cards: what screen readers say for that link,display_text card_more_aria,,,2026-12-09
+Creek levels are normal at OneShoreline’s monitoring locations.,,2,"Creeks page summary, when no creek has an alert",display_text summary_normal_line,,,2026-12-09
+Creek levels are normal at OneShoreline’s other monitoring locations.,,2,"Creeks page summary, when some creeks aren’t reporting or a gauge is out of service",display_text summary_normal_other,,,2026-12-09
+No recent readings from {creeks}.,,2,Creeks page summary,display_text summary_nodata,,,2026-12-09
+Creek gauge out of service: {creeks}.,,2,Creeks page summary (lookups/gauge_outages.csv),display_text summary_out,,,2026-12-09
+"Flooding can still happen in places without creek monitoring, including streets and low-lying areas.",,2,Creeks page summary and How to read this page,display_text summary_caveat,,,2026-12-09
+Creek readings as of {time},,2,Creeks page summary,display_text summary_asof,,,2026-12-09
+New to this page? Learn how creek alerts work and what to do when levels rise.,,2,Creeks page summary: opens How to read this page,display_text howto_link,,,2026-12-09
+Alerts for each creek,,2,"How to read this page, heading",display_text howto_alerts_h,,,2026-12-09
+Creek levels,,2,"How to read this page, heading",display_text howto_levels_h,,,2026-12-09
+Each creek has levels set by OneShoreline and is measured at one or more creek monitoring locations. A creek’s details page lists its levels in feet.,,2,How to read this page,display_text howto_levels,,,2026-12-09
+Below the creek’s first alert level.,,2,How to read this page: Normal,display_text howto_lv_normal,,,2026-12-09
+Monitoring,,2,How to read this page: level name,display_text lv_monitoring,,,2026-12-09
+Watch,,2,How to read this page: level name,display_text lv_watch,,,2026-12-09
+Warning,,2,How to read this page: level name,display_text lv_warning,,,2026-12-09
+"Rising, falling or holding steady",,2,"How to read this page, heading",display_text howto_trend_h,,,2026-12-09
+Which way the creek level is moving in its latest readings. Rising fast means it is climbing quickly.,,2,How to read this page,display_text howto_trend,,,2026-12-09
+Rainfall,,2,"How to read this page, heading",display_text howto_rain_h,,,2026-12-09
+OneShoreline and the National Weather Service,,2,"How to read this page, heading",display_text howto_nws_h,,,2026-12-09
+Monitoring location,,2,Creek card (no alert): label,display_text brief_location,,,2026-12-09
+Creek level,,2,Creek card (no alert): label,display_text brief_level,,,2026-12-09
++{n} more gauges,,2,"Creeks page, one-row creek (creeks with more than one level gauge)",display_text brief_more_gauges,,,2026-12-09
+None recorded,,2,Creek cards: rainfall when no rain has fallen recently (the kiosk keeps rain_none),display_text rain_none_card,,,2026-12-09
+Creeks with flood levels,,2,"Creeks page heading over every creek's card (with the order buttons: most serious first, north to south, A-Z)",display_text quiet_title,,,2026-12-09
+Creeks with no alerts ({n}),,2,Creeks page: the folded list below creeks with an alert,display_text quiet_some,,,2026-12-09
+Streets and low areas elsewhere in {city} can flood too.,,2,City finder,display_text city_coverage,,,2026-12-09
+Show all monitored creeks,,2,City finder: clears the city,display_text city_all,,,2026-12-09
+Rising tide: water near the Bay drains slowly until about {time}.,,2,tidal creek cards at Stay alert or higher,display_text tide_rising_line,,,2026-12-09
+Flooding likely at {creeks}.,,2,top summary,display_text summary_likely,,,2026-12-09
+Be ready near {creeks}.,,2,top summary,display_text summary_ready,,,2026-12-09
+Stay alert near {creeks}.,,2,top summary (3 or fewer),display_text summary_alert,,,2026-12-09
+Stay alert near {n} other creeks.,,2,top summary (more than 3),display_text summary_alert_many,,,2026-12-09
+No creek flood alerts at monitored locations,,2,top summary,display_text summary_none,,,2026-12-09
+No creek flood alerts at monitored locations near {area},,2,top summary with an area chosen,display_text summary_none_area,,,2026-12-09
+Find flood information for your city,,2,Creeks page: the city picker's heading,display_text city_title,,,2026-12-09
+Choose a city or community,,2,Creeks page: first line of the city list,display_text city_choose,,,2026-12-09
+Creeks OneShoreline monitors in or near {city},,2,Creeks page: heading of the picked city's creeks,display_text city_creeks,,,2026-12-09
+No alerts at OneShoreline’s creek monitoring locations near {city} right now.,,2,"Creeks page: picked city, no creek at a status",display_text city_none,,,2026-12-09
+Another place in San Mateo County,,2,Creeks page: last line of the city list,display_text city_other,,,2026-12-09
+OneShoreline doesn’t monitor a creek there yet. Follow National Weather Service alerts and watch for flooding where you are.,,2,Creeks page: shown for 'Another place',display_text city_other_note,,,2026-12-09
+"Flooding is likely at {creeks}. If you are in danger, call 911.",,2,red banner,display_text banner_likely,,,2026-12-09
+At flood level,,2,home page creek lines (staff preview),display_text home_reason_warning,,,2026-12-09
+Close to flood level,,2,home page creek lines (staff preview),display_text home_reason_watch,,,2026-12-09
+Higher than usual,,2,home page creek lines (staff preview),display_text home_reason_monitoring,,,2026-12-09
+and rising fast,,2,home page creek lines (staff preview),display_text home_reason_and_fast,,,2026-12-09
+and rising,,2,home page creek lines (staff preview),display_text home_reason_and_rising,,,2026-12-09
+"Normal for now, but rain could raise it quickly",,2,home page creek lines (staff preview),display_text home_reason_normal_rain,,,2026-12-09
+enough rain to cause flooding,,2,home page creek lines (staff preview),display_text home_reason_trigger,,,2026-12-09
+"enough rain, with a high tide, to cause flooding",,2,home page creek lines (staff preview),display_text home_reason_trigger_tide,,,2026-12-09
+"creek gauge not working, so this is based on rain",,2,home page creek lines (staff preview),display_text home_reason_offline,,,2026-12-09
+No alerts at OneShoreline’s creek gauges right now,,2,home page (no creek at a status),display_text home_none,,,2026-12-09
+{creeks} gauge not reporting,,2,"home page, after 'No creek alerts right now' when a creek's gauge is down",display_text home_none_offline,,,2026-12-09
+Conditions can change quickly in a storm; watch for National Weather Service alerts and flooding where you are.,,2,"home page, under the no-alerts headline",display_text home_none_note,,,2026-12-09
+Creek alerts come from creek gauges and rain: they warn when a creek rises enough to flood downstream. They don’t show high-tide flooding in low-lying areas along tidally connected creeks.,,2,"home page and Creeks page, bottom of the creek alerts card",display_text home_creek_scope,,,2026-12-09
+See Bay tides ›,,2,"home page and Creeks page, link after home_creek_scope",display_text home_creek_scope_link,,,2026-12-09
+"OneRain has this gauge’s full record, every raw reading, data downloads and the alarm settings. This page shows the last two days, for decisions during a storm.",,2,"Gauge page, under the OneRain link",display_text gauge_more_onerain,,,2026-12-09
+"USGS has this gauge’s full record, flow as well as level, and data downloads. This page shows the last two days.",,2,"Gauge page (USGS gauges), under the USGS link",display_text gauge_more_usgs,,,2026-12-09
+creek gauge not working,,2,home page (staff preview),display_text home_gauge_down,,,2026-12-09
+Not sure which creek is near you? See the map,,2,home page (staff preview),display_text home_map_link,,,2026-12-09
+Updated {time}. Creek levels measured by OneShoreline. Also follow the National Weather Service alerts.,,2,home page (staff preview),display_text home_updated,,,2026-12-09
+See if your area has an evacuation order,,2,button under the summary (Flooding likely / Be ready),display_text evac_button,,,2026-12-09
+King Tide,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_day_king_short,,,2026-12-09
+Higher than an average high tide,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_day_amber,,,2026-12-09
+High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks (tide table or NOAA projection),,2,Tides page calendar key,display_text tide_day_red,,,2026-12-09
+Dotted outline: NOAA projection (next 2 days),,2,Tides page calendar key,display_text tide_day_expected,,,2026-12-09
+KING TIDE,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_king_chip,,,2026-12-09
+HIGH WATER,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_red_chip,,,2026-12-09
+higher than an average high tide,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_level_amber,,,2026-12-09
+high enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_level_red,,,2026-12-09
+"Stay away from the shoreline, marshes and low roads near the Bay around high tide. Never drive or walk through floodwater.",,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_red_what,,,2026-12-09
+That’s high enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks ({ft} or more at the Redwood City tide gauge).,,2,home page Bay tides box (red),display_text tide_red_home,,,2026-12-09
+"That’s below the flood level ({ft}, provisional) at the Redwood City tide gauge.",,2,home page Bay tides box (blue),display_text tide_below_red_home,,,2026-12-09
+Higher than usual tide,,2,"Tides page and kiosk Bay Tides headline (blue, information: above MHHW)",display_text tide_head_info,,,2026-12-09
+High water,,2,Tides page and kiosk Bay Tides headline (red: at or above TIDE_RED_FT_RWC),display_text tide_head_red,,,2026-12-09
+"now, until {time}",,2,"Tides page and kiosk Bay Tides headline, when a higher tide is happening",display_text tide_head_now,,,2026-12-09
+below the flood level ({ft}; provisional),,2,Tides page and kiosk Bay Tides headline,display_text tide_head_below_red,,,2026-12-09
+at or above the flood level ({ft}; provisional),,2,Tides page and kiosk Bay Tides headline,display_text tide_head_at_red,,,2026-12-09
+below the flood level ({ft}),,2,kiosk Bay Tides headline (one line),display_text tide_head_below_red_short,,,2026-12-09
+at or above the flood level ({ft}),,2,kiosk Bay Tides headline (one line),display_text tide_head_at_red_short,,,2026-12-09
+MHHW (Mean Higher High Water) is the average height of the higher of each day’s two high tides. A tide above MHHW is higher than usual; it doesn’t necessarily mean flooding.,,2,Tides page and kiosk Bay Tides (What is MHHW?),display_text mhhw_info,,,2026-12-09
+Flood level: {ft},,2,Tides page and kiosk day cards ('Flood level 8.5 ft reached'),display_text tide_red_key,,,2026-12-09
+"Flood level, {ft} (provisional)",,2,Tides page and kiosk Bay Tides graph (red dash-dot line and key),display_text tide_red_line,,,2026-12-09
+"Bay shoreline overtopping, {ft} (provisional)",,2,Creeks page and kiosk Creeks tab tide graph (red dash-dot line and key),display_text tide_red_line_creek,,,2026-12-09
+San Bruno blended,,2,"Creeks page, kiosk Live conditions and Creeks tab, Rain forecast page (San Bruno Creek's tide: graph titles, tide tile)",display_text sb_tide_name,,,2026-12-09
+"Blended tide: no NOAA gauge sits at San Bruno, so this is NOAA’s San Francisco, Alameda and Redwood City gauges weighted by distance, the same way San Bruno’s tide flood threshold was set.",,2,"Creeks page (San Bruno sources note), kiosk San Bruno About and details",display_text sb_tide_note,,,2026-12-09
+"Flood-risk tide, {ft}",,2,Creeks page and kiosk tide graphs for San Bruno (dash-dot line and key),display_text sb_tide_threshold,,,2026-12-09
+"King Tide (1-year tide), {ft}",,2,Tides page graph (purple dashed line and key; only when a King Tide day is in view),display_text tide_king_ref,,,2026-12-09
+NOAA projects {ft},,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_expected_ft,,,2026-12-09
+{ft} in the tide table,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_table_ft,,,2026-12-09
+tide table,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_table_word,,,2026-12-09
+"King Tide {day}: {ft} around {time}, reaching the 1-year tide",,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_king_line,,,2026-12-09
+"Next King Tide: {day}, {ft} around {time}",,2,"Tides page, under the headline when the next King Tide is 7 to 60 days away",display_text tide_next_king,,,2026-12-09
+NOAA projects about {diff} ft higher than the tide table,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_weather_higher,,,2026-12-09
+Tide table + recent offset,,2,graph tooltips (Tides page),display_text lbl_offset,,,2026-12-09
+"Tide table + {ft} ft ({water} at high tide, past {days} days)",,2,Tides page graph key,display_text tide_offset_key,,,2026-12-09
+"After the NOAA projection ends, the estimate (≈, the gray dotted line) is the tide table plus how much higher the {water} has run at high tide over the past {days} days: {ft} ft on average, easing back toward what is usual for the season over the coming weeks. It isn’t a forecast, and storms can add more.",,2,"Tides page (Times above MHHW, About these numbers), kiosk look-ahead",display_text tide_offset_note,,,2026-12-09
+≈ {ft} if the {water} stays high,,2,Tides page day list (days after the NOAA projection),display_text tide_offset_day,,,2026-12-09
+could reach the flood level: about {ft} if the {water} stays as high as it has been running (an estimate),,2,"Tides page and kiosk calendar (screen readers, tapped day)",display_text tide_offset_cal,,,2026-12-09
+Dashed orange ring: possible flood level* (only just over it or more than a week out),,2,Tides page and kiosk calendar key,display_text tide_offset_cal_key,,,2026-12-09
+Solid orange ring: close to the flood level (within {ft} ft); not a flooding call,,2,Tides page calendar key,display_text tide_near_key,,,2026-12-09
+Close to the flood level (within {ft} ft):,,2,"Tides page, above the flood-level list",display_text tide_near_line,,,2026-12-09
+Close to the flood level: about {ft},,2,"Tides page calendar (screen readers, tapped day)",display_text tide_near_day,,,2026-12-09
+"Through {to}, about {n} more days could reach the flood level. An outlook from past winters, not a forecast.",,2,"Tides page, under the calendar",display_text tide_outlook_plain,,,2026-12-09
+"Through {to}, about {n} more days could reach the flood level, and up to {high} if the {water} keeps rising as it has. An outlook from past winters, not a forecast.",,2,"Tides page, under the calendar",display_text tide_outlook_plain_range,,,2026-12-09
+"Flood-level days through {to}: {mid} in the middle path, {low} to {high} across the range (low like {lw}, high like {hw}, when the Bay kept rising all winter). Three plausible paths, not probabilities; this winter is already above anything on record.",,2,"Tides page, outlook line under the calendar",display_text tide_scen_line,,,2026-12-09
+In the high path the first would be {dates}.,,2,"Tides page, outlook line under the calendar",display_text tide_scen_high_first,,,2026-12-09
+Right now the {water} is running above even the high path ({obs} ft against {high} ft; middle {mid} ft).,,2,"Tides page, outlook line under the calendar",display_text tide_scen_now_above,,,2026-12-09
+Right now the {water} is running closest to the high path ({obs} ft against {high} ft; middle {mid} ft).,,2,"Tides page, outlook line under the calendar",display_text tide_scen_now_high,,,2026-12-09
+Right now the {water} is running closest to the middle path ({obs} ft against {mid} ft).,,2,"Tides page, outlook line under the calendar",display_text tide_scen_now_mid,,,2026-12-09
+Right now the {water} is running closest to the low path ({obs} ft; middle {mid} ft).,,2,"Tides page, outlook line under the calendar",display_text tide_scen_now_low,,,2026-12-09
+Right now the {water} is running below even the low path ({obs} ft; middle {mid} ft).,,2,"Tides page, outlook line under the calendar",display_text tide_scen_now_below,,,2026-12-09
+"Over the past {n} days, NOAA’s projection here ran about {ft} ft {dir} than the gauge measured at high tide, so this page {fix} it by that much.",,2,"Tides page, What the words and lines mean",display_text tide_proj_adjusted,,,2026-12-09
+"Over the past {n} days, NOAA’s projection here ran about {ft} ft {dir} than the gauge measured, more than {max} ft off, so this page leaves it out and uses the tide table plus the recent offset.",,2,"Tides page, What the words and lines mean",display_text tide_proj_skipped,,,2026-12-09
+"Possible flood-level tides {days} if the {water} stays about {off} ft higher than the tide table, its average at high tide over the past two weeks.",,2,Tides page and kiosk headline: days after the NOAA projection whose tide table plus the recent offset reaches the flood level,display_text tide_maybe_head,,,2026-12-09
+"If the {water} stays as high as it is now (about {off} ft above the tide table at high tide, not easing), flood-level tides could start {date}{n}.",,2,"Tides page, Tides that could reach the flood level (above the list)",display_text tide_steady_start,,,2026-12-09
+Possible flood level*,,2,"Tides page and kiosk day boxes, tide table screen (after the NOAA projection; tide table plus the recent offset)",display_text tide_maybe_day,,,2026-12-09
+If the {water} stays {off} ft higher than the tide table (its average at high tide over the past two weeks): {list},,2,"kiosk Bayside/Coastside Tides, its own line under 'Later' (tap the tides for the look-ahead screen)",display_text tide_offset_later,,,2026-12-09
+"It assumes the {water} stays that high. It isn’t a forecast, and storms can add more.",,2,kiosk look-ahead (after the offset sentence),display_text tide_offset_assume,,,2026-12-09
+"Low spots along San Mateo County’s Bay shoreline where very high tides can come over the edge, and whether the tides in the coming days and weeks are high enough to reach them.",,2,"Shoreline page, under the title",display_text shore_intro,,,2026-12-09
+The list of low spots isn’t ready yet.,,2,"Shoreline page, before the list exists",display_text shore_no_list,,,2026-12-09
+The map of low spots will appear here once the list is built.,,2,"Shoreline page, before the map file exists",display_text shore_no_map,,,2026-12-09
+Next 2 days: the Bay isn’t expected to reach these low spots,,2,Shoreline page headline,display_text shore_head_ok,,,2026-12-09
+Next 2 days: the Bay may reach {n} low spot{s} on this map,,2,Shoreline page headline,display_text shore_head_reach,,,2026-12-09
+"Highest tide: {day}, {ft} at Redwood City ({src}). The lowest spots on this map start at {low}.",,2,Shoreline page headline,display_text shore_head_top,,,2026-12-09
+Next time the tide table reaches any of them: {day} ({n} spot{s}).,,2,"Shoreline page headline, second line",display_text shore_head_later_table,,,2026-12-09
+"If the Bay stays {off} ft higher than the tide table at high tide, as it has over the past two weeks: {day} could reach {n} spot{s}.",,2,"Shoreline page headline, second line",display_text shore_head_later_ifhigh,,,2026-12-09
+"None of these spots is in reach in the next month, even if the Bay stays as high as it has been.",,2,"Shoreline page headline, second line",display_text shore_head_none_month,,,2026-12-09
+"No other spots on this map are in reach in the next month, even if the Bay stays as high as it has been.",,2,"Shoreline page headline, second line (when some spots are in reach in the next 2 days)",display_text shore_head_none_more,,,2026-12-09
+"Low spots, lowest first",,2,Shoreline page list,display_text shore_list_title,,,2026-12-09
+Reached when the tide at Redwood City is {ft},,2,Shoreline page list headings,display_text shore_group,,,2026-12-09
+Water can come over the shoreline here when the tide at Redwood City is {ft}.,,2,Shoreline page map popup,display_text shore_spot_level,,,2026-12-09
+"Next 2 days: {day}, NOAA projects {ft}",,2,Shoreline page list and map popup,display_text shore_when_projected,,,2026-12-09
+"Next: {day}, tide table {ft}",,2,Shoreline page list and map popup,display_text shore_when_table,,,2026-12-09
+"If the Bay stays {off} ft higher than the tide table: {day}, {ft}",,2,Shoreline page list and map popup,display_text shore_when_ifhigh,,,2026-12-09
+Not in the next month,,2,Shoreline page list and map popup,display_text shore_not_month,,,2026-12-09
+May be reached in the next 2 days,,2,Shoreline page map key,display_text shore_key_soon,,,2026-12-09
+Reached later this month (tide table),,2,Shoreline page map key,display_text shore_key_later,,,2026-12-09
+Only if the Bay stays as high as over the past two weeks,,2,Shoreline page map key,display_text shore_key_high,,,2026-12-09
+"Low spot, not in reach this month",,2,Shoreline page map key,display_text shore_key_none,,,2026-12-09
+"These are places where the San Francisco Bay Conservation and Development Commission (BCDC) mapped water coming over the shoreline when the Bay is 1, 2 or 3 feet above an average high tide (MHHW). They are the low parts of the shoreline, not a list of every place that can flood.",,2,"Shoreline page, About this map",display_text shore_about_what,,,2026-12-09
+"Each spot’s level is turned into a tide height at NOAA’s Redwood City gauge: the average high tide there plus 1, 2 or 3 feet. The page compares that with the tide table, NOAA’s projection for the next 2 days, and after that the tide table plus how much higher than the tide table the Bay has been running.",,2,"Shoreline page, About this map",display_text shore_about_levels,,,2026-12-09
+"The maps show still water: waves, wind and rain runoff can add more. They use ground heights from 2010–11, so newer levees or fill may not show. The average high tide differs a little around the Bay, so heights are approximate, mostly on the northern shoreline. Nothing here says a particular home or street will flood.",,2,"Shoreline page, About this map",display_text shore_about_limits,,,2026-12-09
+"Over the past two weeks the Bay has run about {off} ft higher than the tide table at high tide, on average (over {days} days, at Redwood City). Spots marked “only if the Bay stays high” assume it keeps doing that; it isn’t a forecast.",,2,"Shoreline page, About this map",display_text shore_about_offset,,,2026-12-09
+Draft: OneShoreline staff are still checking this list of spots and their names.,,2,"Shoreline page, About this map (while the list is the draft)",display_text shore_about_draft,,,2026-12-09
+"Next 2 days: the Bay may reach open land at {n} low spot{s}, but no buildings or streets",,2,Shoreline page headline (only open land in reach),display_text shore_head_open,,,2026-12-09
+{n} building{s},,2,Shoreline page list and map popup: what is in a spot,display_text shore_exp_buildings,,,2026-12-09
+{mi} mi of streets,,2,Shoreline page list and map popup,display_text shore_exp_streets,,,2026-12-09
+a short stretch of street,,2,Shoreline page list and map popup (under 0.1 mi),display_text shore_exp_street_short,,,2026-12-09
+Open land: no buildings or streets,,2,Shoreline page list and map popup (developed = no),display_text shore_exp_open,,,2026-12-09
+Open land (no buildings or streets),,2,Shoreline page map key,display_text shore_key_open,,,2026-12-09
+"Marsh, mudflats and ponds (normally wet)",,2,Shoreline page map key,display_text shore_key_wet,,,2026-12-09
+Buildings and streets in a low spot (zoom in),,2,Shoreline page map key,display_text shore_key_bld,,,2026-12-09
+Critical facility (BCDC RSAP),,2,Shoreline page map key,display_text shore_key_critical,,,2026-12-09
+"Highway, rail or transit (BCDC RSAP)",,2,Shoreline page map key,display_text shore_key_transport,,,2026-12-09
+FEMA 100-year flood zone,,2,"Shoreline page map: switch and key (FEMA National Flood Hazard Layer, special flood hazard area)",display_text shore_fema_100,,,2026-12-09
+FEMA 500-year flood zone,,2,"Shoreline page map: switch and key (FEMA National Flood Hazard Layer, 0.2% annual chance zone)",display_text shore_fema_500,,,2026-12-09
+"Marsh, mudflats, ponds and open water are left out of the low spots: they are normally wet at high tide (SFEI Baylands Habitat Map 2020). Each spot lists the buildings and streets in it (San Mateo County GIS) and any critical facilities, highways, rail or transit in it (BCDC’s Regional Shoreline Adaptation Plan data). A spot with none of these is shown faintly as open land, such as a park or field.",,2,"Shoreline page, About this map",display_text shore_about_exposure,,,2026-12-09
+NOAA projects about {diff} ft lower than the tide table,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_weather_lower,,,2026-12-09
+Coming high tides,,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_cal_title,,,2026-12-09
+This season at {gauge},,2,"Tides page, above the calendar: the season-so-far box",display_text tide_stats_title,,,2026-12-09
+Highest so far {ft} · {n} days {level},,2,"Tides page, the folded This season line",display_text tide_stats_fold,,,2026-12-09
+at the 1-year tide,,2,"Tides page, the folded This season line (Coastside)",display_text tide_stats_fold_oneyear,,,2026-12-09
+"Since {from}, the start of the water year, from NOAA’s measured water level.",,2,"Tides page season box, under the title",display_text tide_stats_since,,,2026-12-09
+Highest water so far,,2,"Tides page season box, first tile",display_text tide_stats_max,,,2026-12-09
+Days at or above an average high tide ({ft}),,2,"Tides page season box, second tile",display_text tide_stats_mhhw,,,2026-12-09
+Days at or above the 1-year tide ({ft}),,2,"Tides page season box, third tile (Coastside: no flood level set)",display_text tide_stats_oneyear,,,2026-12-09
+typical by this date: {v},,2,"Tides page season box, under each number",display_text tide_stats_typical,,,2026-12-09
+"This past week the {water} ran about {ft} ft above the tide table, from wind, storms and ocean conditions. The calendar’s coming days allow for some of this.",,2,Tides page season box,display_text tide_stats_running_above,,,2026-12-09
+This past week the {water} ran about {ft} ft below the tide table.,,2,Tides page season box,display_text tide_stats_running_below,,,2026-12-09
+This past week the {water} ran close to the tide table.,,2,Tides page season box,display_text tide_stats_running_near,,,2026-12-09
+"The year’s highest tides usually come in December and January (winter King Tides, often with storms), and again in June and July (summer King Tides).",,2,Tides page season box,display_text tide_stats_when,,,2026-12-09
+El Niño conditions this year. In past El Niño winters the {water} has tended to run higher than usual.,,2,"Tides page season box, shown when NOAA’s latest El Niño index is +0.5 or more",display_text tide_stats_nino,,,2026-12-09
+Tap any day to see its highest tide and time.,,2,Tides page calendar (above the months),display_text tide_cal_tap,,,2026-12-09
+highest tide {ft} at {time} (tide table),,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_cal_day,,,2026-12-09
+"Heights at NOAA’s Redwood City tide gauge (9414523), {units}: the tide table for each day, and for the next 2 days the NOAA projection, which adds storms and ocean conditions. Yellow = above the average high tide: higher than usual, not flooding. Orange with “!” = {red} or more, OneShoreline’s provisional level for flooding near the Bay shoreline and in low-lying areas along tidally connected creeks. For reference, the 1-year tide here (a tide the Bay reaches about once a year on average; SF Bay Tidal Datums and Extreme Tides Study, 2016) is {king}.",,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_cal_source,,,2026-12-09
+"More creeks · data only, not monitored for flooding",,2,"Creeks page, heading above the readings-only creeks",display_text more_creeks_title,,,2026-12-09
+"Readings from gauges on other San Mateo County creeks. Only Colma, San Bruno, Belmont and Atherton have a flood status here, so these show readings alone. Tap a creek for its graphs.",,2,"Creeks page, under that heading",display_text more_creeks_intro,,,2026-12-09
+Data only · not monitored for flooding,,2,"Creeks page, kiosk: label on each creek without flood levels (staff 2026-11-18)",display_text more_creeks_badge,,,2026-12-09
+"This creek has no flood status on this dashboard, so these are readings only. A higher or rising level doesn't by itself mean flooding. In an emergency, call 911.",,2,"Creeks page, a readings-only creek's own view (under the graphs)",display_text more_creeks_note,,,2026-12-09
+Flood levels not set yet,,2,creek status cards: heading of the box where the level bar would be (creeks without thresholds); compact cards: footer,display_text no_flood_level_title,,,2026-12-09
+Methodology under review,,2,"creek status cards, home page creek lines, kiosk board (every creek except the four dashboard creeks)",display_text method_review,,,2026-12-09
+Under review,,2,kiosk creek board (narrow rows),display_text method_review_short,,,2026-12-09
+"OneShoreline is still setting flood levels for these creeks. Until then, their status is based on rain in the hills above and how fast the creek is rising.",,2,Creeks page (staff preview): one note above the cards,display_text no_flood_level_many,,,2026-12-09
+"OneShoreline is still setting flood levels for this creek. Until then, its status is based on rain in the hills above and how fast the creek is rising, shown below.",,2,creek status cards: box where the level bar would be (creeks without thresholds),display_text no_flood_level,,,2026-12-09
+Rain gauges may miss storms here,,2,creek card footer (coverage gaps),display_text limited_rain,,,2026-12-09
+This page shows creek conditions measured by OneShoreline. It is separate from National Weather Service alerts; follow whichever is more serious.,,2,How to read this page,display_text nws_separate,,,2026-12-09
+No rain,,2,rain chip when no rain fell in the last hour (RAIN_NOW_MIN),display_text rain_none,,,2026-12-09
+Out of service,,2,"Creek gauge staff have taken out of service (lookups/gauge_outages.csv): tiles, cards, kiosk",display_text gauge_out,,,2026-12-09
+Since {time},,2,under the status on cards and kiosk tiles,display_text since_line,,,2026-12-09
+before that: {status},,2,"under the status, after since_line",display_text was_line,,,2026-12-09
+See the numbers,,2,card section with gauge readings,display_text numbers_title,,,2026-12-09
+What the alerts and creek levels mean,,2,collapsible panel above the creek cards,display_text howto_title,,,2026-12-09
+Flooding likely: move away from the creek and low areas now.,,2,How to read this page,display_text howto_likely,,,2026-12-09
+Be ready: the creek could flood. Be ready to move to higher ground.,,2,How to read this page,display_text howto_ready,,,2026-12-09
+Stay alert: conditions are getting worse. Avoid creek banks and check back often.,,2,How to read this page,display_text howto_alert,,,2026-12-09
+No alerts: nothing unusual right now. Conditions can change quickly in a storm.,,2,How to read this page,display_text howto_none,,,2026-12-09
+"On a creek with an alert, the bar shows where the creek is between its normal level and its flood level, measured at a creek monitoring location. The marker is the latest reading.",,2,How to read this page,display_text howto_band,,,2026-12-09
+"Rain is compared with how often that much rain falls at the same gauge: Heavy (about once a year), Very heavy (about once every two years), Intense (about once every five years).",,2,How to read this page,display_text howto_rain,,,2026-12-09
+Changed in the last hour,,2,top of the staff table,display_text changed_title,,,2026-12-09
+"Rain levels: Heavy = at least a 1-year storm for some duration at that gauge, Very heavy = 2-year, Intense = 5-year (NOAA Atlas 14). Storm size and chance in any year are for the heaviest window. Supporting = a hillside gauge that counts toward the creek's rain level but isn't in its rain tables. Trigger = a rain (and tide) rule in thresholds.csv.",,2,under the staff table,display_text staff_legend,,,2026-12-09
+Creek level at {place},,2,"creek status cards, above each creek-level bar",display_text creek_level_at,,,2026-12-09
+Report flooding,,2,"Report page title, sensor map and home page links",display_text report_title,,,2026-12-09
+"If anyone is in danger, or water is coming into a home, call 911. This form doesn't send help.",,2,"Report page, top (first sentence in bold)",display_text report_911,,,2026-12-09
+"Tell OneShoreline where you see flooding: water over a street or path, a creek or the Bay over its banks, or a road closed by water. Staff use reports to learn where and when flooding happens.",,2,Report page,display_text report_intro,,,2026-12-09
+"OneShoreline staff read every report. They may add it to the flood reports map with a short description and an approximate location (about a block). Your name, contact details and your own words are never shown on the map. A photo is shown only if staff choose to.",,2,"Report page, ""What happens to your report""",display_text report_what_happens,,,2026-12-09
+"Staff review reports during working hours, so a report may take a day or more to appear on the map.",,2,Report page and sensor map,display_text report_timing,,,2026-12-09
+"Reports, including photos, are kept by OneShoreline and may be public records under the California Public Records Act. Leave out anything you don't want shared, such as faces, license plates or house numbers.",,2,Report page,display_text report_records,,,2026-12-09
+Don't walk or drive into floodwater to report it or take a photo.,,2,Report page,display_text report_safety,,,2026-12-09
+"Flood reporting isn't open yet. In an emergency, call 911.",,2,"Report page, when url_report_form is blank",display_text report_not_open,,,2026-12-09
+Open the form in a new tab,,2,"Report page, under the form",display_text report_open_tab,,,2026-12-09
+"Reports from the public, reviewed by OneShoreline staff. Locations are approximate (about a block). Reports aren't monitored; in an emergency, call 911.",,2,"sensor map, flood report card and legend",display_text report_map_note,,,2026-12-09
+No reviewed flood reports in the past {days} days.,,2,"sensor map, when the Flood reports layer is empty",display_text report_none,,,2026-12-09
+Seen {time},,2,"sensor map, flood report card",display_text report_seen,,,2026-12-09
+Water on a street or path,,2,"sensor map, flood report card (type)",display_text report_type_street,,,2026-12-09
+Water in or against a building,,2,"sensor map, flood report card (type)",display_text report_type_building,,,2026-12-09
+Road closed by water,,2,"sensor map, flood report card (type)",display_text report_type_road_closed,,,2026-12-09
+Creek over its banks,,2,"sensor map, flood report card (type)",display_text report_type_creek,,,2026-12-09
+Bay or ocean over the shoreline,,2,"sensor map, flood report card (type)",display_text report_type_shoreline,,,2026-12-09
+Other flooding,,2,"sensor map, flood report card (type)",display_text report_type_other,,,2026-12-09
+Less than ankle-deep,,2,"sensor map, flood report card (depth)",display_text report_depth_shallow,,,2026-12-09
+Ankle- to knee-deep,,2,"sensor map, flood report card (depth)",display_text report_depth_ankle_knee,,,2026-12-09
+Above the knee,,2,"sensor map, flood report card (depth)",display_text report_depth_above_knee,,,2026-12-09
+Depth not given,,2,"sensor map, flood report card (depth)",display_text report_depth_unknown,,,2026-12-09
+Rain expected,,2,creek status cards: label of the NWS forecast row,display_text fc_row,,,2026-12-09
+Next 24 hr: {d1} · next 3 days: {d3},,2,creek status cards: NWS forecast amounts,display_text fc_value,,,2026-12-09
+"Heaviest: {inches} in, {start} to {end}",,2,creek status cards: heaviest 6-hour NWS period,display_text fc_peak,,,2026-12-09
+"National Weather Service forecast, issued {time}. A forecast, not a measurement; it doesn’t change the status.",,2,"creek status cards, under the forecast",display_text fc_note,,,2026-12-09
+Not updated since {time}.,,2,"creek status cards, when NWS couldn't be reached (last forecast kept up to FORECAST_KEEP_HOURS)",display_text fc_stale,,,2026-12-09
+Creek,,2,"kiosk All creeks board, column header",display_text board_col_creek,,,2026-12-09
+Status,,2,"kiosk All creeks board, column header",display_text board_col_status,,,2026-12-09
+Why,,2,"kiosk All creeks board, column header",display_text board_col_why,,,2026-12-09
+Rain now,,2,"kiosk All creeks board, column header",display_text board_col_rain,,,2026-12-09
+Since,,2,"kiosk All creeks board, column header",display_text board_col_since,,,2026-12-09
+No creek alerts at the {n} creeks with established flood thresholds.,,2,"home page creek section, when no creek has an alert",display_text home_none_count,,,2026-12-09
+1 creek with an alert,,2,"home page creek section, above the rows",display_text home_alerts_one,,,2026-12-09
+{n} creeks with alerts,,2,"home page creek section, above the rows",display_text home_alerts_many,,,2026-12-09
+"{creek}: creek gauge out of service, so its level isn’t known right now.",,2,home page creek section (muted note) and System status,display_text home_gauge_out_note,,,2026-12-09
+"{creek}: creek gauge not reporting, so its level isn’t known right now.",,2,home page creek section (muted note),display_text home_gauge_silent_note,,,2026-12-09
+Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks {when},,2,"home page alert at the top, from the NOAA projection at Redwood City",display_text hero_tide_head,,,2026-12-09
+{when}: flooding likely near the Bay shoreline and tidal creeks,,2,"shoreline kiosk alert strip (one line, 800 px wide), from the NOAA projection at Redwood City",display_text hero_tide_strip,,,2026-12-09
+highest around {time},,2,"home page alert at the top, after the time window",display_text hero_tide_peak,,,2026-12-09
+Based on NOAA’s projection for the Redwood City tide gauge. No National Weather Service coastal flood alert is in effect.,,2,"home page alert at the top, when there is no NWS coastal flood product",display_text hero_tide_source,,,2026-12-09
+No active National Weather Service alerts,,2,home page top card when nothing is in effect,display_text hero_none,,,2026-12-09
+San Mateo County. No flood-level Bay tides in the next 7 days and no creek alerts.,,2,home page top card when nothing is in effect,display_text hero_none_sub,,,2026-12-09
+San Mateo County · checked {time},,2,"home page alert at the top, when nothing is active",display_text hero_none_checked,,,2026-12-09
+Bay tides,,2,"home page, Right now rows",display_text home_row_bay,,,2026-12-09
+Coast tides,,2,"home page, Right now rows",display_text home_row_coast,,,2026-12-09
+Creeks,,2,"home page, Right now rows",display_text home_row_creeks,,,2026-12-09
+No data right now,,2,"home page, Right now rows",display_text home_row_nodata,,,2026-12-09
+No higher-than-usual tides in the next 7 days,,2,"home page, Right now rows (tides, normal)",display_text home_row_tide_quiet,,,2026-12-09
+below the flood level,,2,"home page, Right now rows (tides above an average high tide)",display_text home_row_no_flooding,,,2026-12-09
+Below the flood level,,2,"Tides page and kiosk headline, after a higher-than-usual tide (hero.js)",display_text tide_head_below_red_plain,,,2026-12-09
+See the National Weather Service alert,,2,"Tides page and kiosk headline, after a higher-than-usual tide, when an NWS coastal flood product is in effect for that shoreline (hero.js)",display_text tide_head_see_nws,,,2026-12-09
+see the National Weather Service alert,,2,"home page, Right now rows, when an NWS coastal flood product is in effect for that shoreline",display_text home_row_see_nws,,,2026-12-09
+Rain forecast,,2,"home page, Right now rows (NWS rain forecast row, after the status rows)",display_text home_row_rain,,,2026-12-09
+{d3} inches over the next 3 days,,2,"home page, rain forecast row, when at least FORECAST_SHOW_IN in is expected",display_text home_rain_amount,,,2026-12-09
+"heaviest {start} to {end}, about {inches} inches",,2,"home page, rain forecast row",display_text home_rain_peak,,,2026-12-09
+next 24 hours: {d1} inches,,2,"home page, rain forecast row",display_text home_rain_24,,,2026-12-09
+National Weather Service forecast for the creek watersheds,,2,"home page, rain forecast row",display_text home_rain_note,,,2026-12-09
+Little or no rain,,2,"home page, rain forecast row, under FORECAST_SHOW_IN in 3 days",display_text home_rain_none,,,2026-12-09
+Up to {d3} inches over the next 3 days,,2,"home page, rain forecast row, little or no rain",display_text home_rain_none_det,,,2026-12-09
+not updated in the last hour,,2,"home page, rain forecast row, when NWS couldn't be reached (last forecast kept up to FORECAST_KEEP_HOURS)",display_text home_rain_stale,,,2026-12-09
+"If the forecast holds: about a {size} storm ({aep} chance in any year), {inches} inches in {hours} hours at {gauge}, {creek}. Short bursts can be heavier than the forecast shows",,2,"home page, rain forecast row: the forecast's storm size, shown only at a 1-year storm or more (nws_forecast.py, Atlas 14 at the creek's main rain gauge, the rarest creek)",display_text home_rain_size,,,2026-12-09
+"Source: National Weather Service, issued {time}",,2,"home page, rain forecast row: the source",display_text home_rain_source,,,2026-12-09
+; storm size from NOAA Atlas 14,,2,"home page, rain forecast row: added to the source when the storm size line shows",display_text home_rain_source_atlas,,,2026-12-09
+{n} creeks,,2,"home page, Right now rows (creeks)",display_text home_row_creeks_n,,,2026-12-09
+{n} other creeks no alerts,,2,"home page, Right now rows (creeks with an alert)",display_text home_row_creeks_others,,,2026-12-09
+1 not reporting,,2,"home page, Right now rows (creeks)",display_text home_row_out_one,,,2026-12-09
+{n} not reporting,,2,"home page, Right now rows (creeks)",display_text home_row_out_many,,,2026-12-09
+No coastside flood level has been set yet.,,2,home page Coastside tide card (secondary line),display_text coast_no_level,,,2026-12-09
+"Average high tide (MHHW, Mean Higher High Water): the average height of the higher of each day’s two high tides, {mhhw} ft NAVD88 here. A tide above it is higher than usual; it doesn’t necessarily mean flooding.",,2,"Tides page, What the words and lines mean",display_text gloss_mhhw,,,2026-12-09
+"Flood level: {red} at Redwood City, OneShoreline’s provisional level for flooding near the Bay shoreline and in low-lying areas along tidally connected creeks.",,2,"Tides page, What the words and lines mean",display_text gloss_flood,,,2026-12-09
+Flood level: no coastside flood level has been set yet.,,2,"Coastside Tides page, What the words and lines mean",display_text gloss_flood_coast,,,2026-12-09
+Measured: what NOAA’s tide gauge has recorded (preliminary data).,,2,"Tides page, What the words and lines mean",display_text gloss_measured,,,2026-12-09
+"Tide table: the normal tide from the moon and sun, worked out years ahead. It doesn’t include storms or ocean conditions.",,2,"Tides page, What the words and lines mean",display_text gloss_table,,,2026-12-09
+"Heights at NOAA’s Redwood City tide gauge (9414523), {units}.",,2,Tides page calendar (bottom),display_text tide_cal_source_short,,,2026-12-09
+"Heights at NOAA’s Monterey tide gauge (9413450), {units}.",,2,Coastside Tides calendar (bottom),display_text tide_cal_source_short_coast,,,2026-12-09
+"Heights at NOAA’s Alameda tide gauge (9414750), {units}.",,2,Tides page with ?side=ala (calendar bottom),display_text tide_cal_source_short_ala,,,2026-12-09
+No creek alerts at the {n} creeks with established flood thresholds and a working gauge.,,2,"home page and Creeks page creek section, when a creek's only gauge is down",display_text home_none_some,,,2026-12-09
+{creek} ({gauge}): one of its creek gauges is out of service; the other still reports.,,2,home page and Creeks page creek section (muted note),display_text home_gauge_part_note,,,2026-12-09
+"Based on the tide table plus current conditions: NOAA’s projection for the next 2 days, then how high the {water} has been running. Coastal storms after that aren’t included and can push water higher.",,2,Tides page (above Coming high tides) and kiosk calendar,display_text tide_upcoming_note,,,2026-12-09
+Astronomical high tide: the tide table reaches the 1-year tide ({ft}),,2,Tides page and kiosk calendar key,display_text tide_day_astro,,,2026-12-09
+Astronomical high tide (the tide table reaches the 1-year tide),,2,"Tides page and kiosk calendar: a tapped day, screen readers",display_text tide_day_astro_short,,,2026-12-09
+Waves,,2,"Coastside Tides page, Waves section heading",display_text waves_title,,,2026-12-09
+"The tide heights on this page leave out waves. On the coast, waves can carry water much higher up a beach than the tide alone.",,2,"Coastside Tides page, Waves section, Forecast details fold",display_text waves_intro,,,2026-12-09
+"{name}: waves {ft} ft, {s} seconds apart, from the {dir}.",,2,"Coastside Tides page, Waves section",display_text waves_buoy_now,,,2026-12-09
+"{ago6} 6 hours earlier, {ago24} 24 hours earlier.",,2,"Coastside Tides page, Waves section, after the buoy reading",display_text waves_buoy_trend,,,2026-12-09
+"National Weather Service marine forecast, waters off San Mateo County",,2,"Coastside Tides page, Waves section",display_text waves_fc_head,,,2026-12-09
+Big waves,,2,"Coastside Tides page, Waves section, label on forecast periods at or above WAVES_BIG_FT",display_text waves_fc_big,,,2026-12-09
+"These are offshore heights. Waves at the beach can be bigger, and sneaker waves can run far up the sand. Never turn your back on the ocean.",,2,"Coastside Tides page, Waves section (bottom)",display_text waves_offshore_note,,,2026-12-09
+Wave readings and the marine forecast are not available right now.,,2,"Coastside Tides page, Waves section, when waves.json can't be read",display_text waves_unavailable,,,2026-12-09
+Big waves forecast offshore: up to {ft} ft {when},,2,"Coast card at the top of every page, when a forecast period reaches WAVES_BIG_FT",display_text waves_card_big,,,2026-12-09
+Waves offshore now: about {ft} ft.,,2,"Coastside Tides page, Waves section, the sentence over the graph",display_text waves_sum_now,,,2026-12-09
+Forecast: up to {ft} ft {when}.,,2,"Coastside Tides page, Waves section, the sentence over the graph",display_text waves_sum_fc,,,2026-12-09
+Get ready for flooding,,2,"home page button, under the SMC Alert button",display_text prep_button,,,2026-12-09
+"How to prepare, and where to get sandbags",,2,"Home, Creeks and Tides pages, under the alerts at the top, only while a flood alert, a creek status or a higher-than-usual tide is in effect",display_text prep_alert_line,,,2026-12-09
+"OneShoreline's flood preparedness page: six steps to take before winter, sandbag sites, flood insurance, and what to do during and after a flood.",,2,Creeks page About (the About tab),display_text prep_about,,,2026-12-09
+No NWS flood alerts,,2,"Creeks and rain card at the top of Home and Creeks, when NWS has no flood product but a OneShoreline creek gauge has an alert",display_text creek_card_nws_none,,,2026-12-09
+Our creek gauges: {status},,2,"same card, the line under it",display_text creek_card_local,,,2026-12-09
+"Tides are normal, but the National Weather Service has a {event} {until}. Waves can run far up beaches and over rocks and jetties",,2,"Coastside Tides headline, home page Coast row, kiosk Coastside tab, while an NWS High Surf, Beach Hazards or sneaker wave product is in effect and the tide is normal",display_text tide_head_surf,,,2026-12-09
+The National Weather Service also has a {event} {until}: waves can run far up beaches,,2,"same, added after the higher-than-usual tide headline",display_text tide_head_surf_also,,,2026-12-09
+High surf,,2,"the tide card's level word, the home Coast row and the Coastside day cards, while a High Surf Warning or Advisory is in effect",display_text tide_word_surf,,,2026-12-09
+Beach hazards,,2,"the tide card's level word, the home Coast row and the Coastside day cards, while a Beach Hazards Statement or sneaker wave product is in effect (a High Surf product uses tide_word_surf)",display_text tide_word_beach,,,2026-12-09
+"Its rain gauge at {gauge} is still reporting ({rain} in of rain in the last 24 hours), so its rain alerts still work: {rules}.",,2,"Creeks page card and home page note, for a creek whose creek gauge is out of service but which has rain triggers (Belmont)",display_text still_watching,,,2026-12-09
+{label} above {inches} in,,2,the rule list in still_watching,display_text still_rule,,,2026-12-09
+{label} above {inches} in at a high tide,,2,the rule list in still_watching,display_text still_rule_tide,,,2026-12-09
+"{creek}: creek gauge out of service, rain alerts still on",,2,"home page, Right now rows (creeks), for a creek whose creek gauge is out of service but whose rain gauge still reports (Belmont)",display_text home_row_oos_rain,,,2026-12-09
+{n} ft,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Tides, Tides?side=coast (#csAll)",e.g. 0.50 ft,,,2026-12-09
+{n} min ago,,2,"Creeks, SiteMap (#csAll)",e.g. 14 min ago,,,2026-12-09
+{name}: Data only · not monitored for flooding. Graphs and readings,,2,Creeks (#csAll @aria-label),e.g. San Francisquito Creek: Data only · not monitored for flooding. Graphs and readings,,,2026-12-09
+No rain in the last {n} hr,,2,Creeks (#csAll),e.g. No rain in the last 1 hr,,,2026-12-09
+{n} hr ago,,2,"Creeks, SiteMap (#csAll)",e.g. 6 hr ago,,,2026-12-09
+{date}. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).,,2,Tides (#months @aria-label),"e.g. jueves, 10 de diciembre. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide 2.3 ft above average high tide (9.3 ft NAVD88) at 7:00 AM ",,,2026-12-09
+{date}. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table).,,2,"Tides, Tides?side=coast (#months @aria-label)","e.g. jueves, 10 de diciembre. Higher than an average high tide. Highest tide 1.2 ft above average high tide (6.7 ft NAVD88) at 7:00 AM (tide table).",,,2026-12-09
+{date}. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).,,2,Tides?side=coast (#months @aria-label),"e.g. jueves, 10 de diciembre. Higher than an average high tide. Highest tide 2.3 ft above average high tide (7.8 ft NAVD88) at 7:00 AM (tide table). Astronomical high tide (the tide table reaches the ",,,2026-12-09
+{date}. Possible flood level*. Could reach the flood level: about ≈{n} ft above average high tide ({n2} ft NAVD88) by the seasonal outlook (an estimate from past years). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}.,,2,Tides (#months @aria-label),"e.g. miércoles, 20 de enero. Possible flood level*. Could reach the flood level: about ≈2.0 ft above average high tide (9.1 ft NAVD88) by the seasonal outlook (an estimate from past years). Tide table",,,2026-12-09
+What to do:,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast, index (#csOne)",,,,2026-12-09
+{name}: No alerts. View details for {name2},,2,Creeks (#csAll @aria-label),e.g. Colma Creek: No alerts. View details for Colma Creek,,,2026-12-09
+({n} ft NAVD88),,2,"Tides, Tides?side=coast (#tech0)",e.g. (8.22 ft NAVD88),,,2026-12-09
+{name}: Normal,,2,"Creeks, index (#creeks @aria-label)",e.g. Colma Creek: Normal,,,2026-12-09
+ft,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast (#rainBox)",,,,2026-12-09
+({n} hr {n2} min),,2,"Tides, Tides?side=coast (#tech0)",e.g. (3 hr 29 min),,,2026-12-09
+{date}. Close to the flood level: about {n} ft above average high tide ({n2} ft NAVD88). Highest tide {n3} ft above average high tide ({n4} ft NAVD88) at {time} (tide table).,,2,Tides (#months @aria-label),"e.g. jueves, 10 de diciembre. Close to the flood level: about 1.20 ft above average high tide (8.22 ft NAVD88). Highest tide 1.2 ft above average high tide (8.2 ft NAVD88) at 7:00 AM (tide table).",,,2026-12-09
+Normal ·,,2,Creeks (#csAll),,,,2026-12-09
+today {time},,2,"Gauge?site=41101, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",e.g. today 10:00 a.m.,,,2026-12-09
+{name}: No alerts,,2,Creeks (#pick @aria-label),e.g. Colma Creek: No alerts,,,2026-12-09
+{n} hr,,2,"Creeks, index (#creeks)",e.g. 1 hr,,,2026-12-09
+above average high tide,,2,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+≈{n} ft above average high tide,,2,"Tides, Tides?side=coast (#tech0)",e.g. ≈0.92 ft above average high tide,,,2026-12-09
+estimate,,2,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+{n} ft NAVD88,,2,"Tides, Tides?side=coast (#st0)",e.g. 8.2 ft NAVD88,,,2026-12-09
+{name} · Data only · not monitored for flooding,,2,Creeks (#fSel),e.g. Butano Creek · Data only · not monitored for flooding,,,2026-12-09
+{n} min,,2,"Creeks, index (#creeks)",e.g. 15 min,,,2026-12-09
+MHHW {n} ft,,2,"Creeks, Tides, Tides?side=coast (graph)",e.g. MHHW 6.37 ft,,,2026-12-09
+National Weather Service alerts by area,,2,"Creeks, Tides, Tides?side=coast, index (#ncards @aria-label)",,,,2026-12-09
+{n} ft above average high tide,,2,"Tides, Tides?side=coast (#tech0)",e.g. 1.20 ft above average high tide,,,2026-12-09
+Creeks and rain · NWS,,2,"Creeks, index (#ncards)",,,,2026-12-09
+Updated {time} PST · all times Pacific · refreshes automatically,,2,"Creeks, Tides, Tides?side=coast (#updated)",e.g. Updated 10:59 a.m. PST · all times Pacific · refreshes automatically,,,2026-12-09
+What,,2,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast (#ncards)",,,,2026-12-09
+Where,,2,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast (#ncards)",,,,2026-12-09
+When,,2,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast (#ncards)",,,,2026-12-09
+Loading…,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (#rows)",,,,2026-12-09
+Details ›,,2,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, index (#creeks)",,,,2026-12-09
+(estimate: tide table {n} ft above average high tide plus {n2} ft),,2,"Tides, Tides?side=coast (#st0)",e.g. (estimate: tide table 1.2 ft above average high tide plus 1.1 ft),,,2026-12-09
+until {time} · National Weather Service {name} Bay Area,,2,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. until mié 4:02 p.m. · National Weather Service San Francisco Bay Area,,,2026-12-09
+ft · {time},,2,index (#creeks),e.g. ft · 10:00 a.m.,,,2026-12-09
+{date}. Possible flood level*. Could reach the flood level: about ≈{n} ft above average high tide ({n2} ft NAVD88) if the Bay stays as high as it has been running (an estimate). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}.,,2,Tides (#months @aria-label),"e.g. miércoles, 16 de diciembre. Possible flood level*. Could reach the flood level: about ≈2.3 ft above average high tide (9.3 ft NAVD88) if the Bay stays as high as it has been running (an estimate)",,,2026-12-09
+The creek is at its Flood Watch level and rising fast.,,2,Creeks (#csAll),,,,2026-12-09
+Also in effect:,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, Tides, Tides?side=coast (#ncards)",,,,2026-12-09
+All creeks,,2,Creeks (#allView),,,,2026-12-09
+Order the creeks,,2,Creeks (#allView @aria-label),,,,2026-12-09
+Most serious first,,2,Creeks (#allView),,,,2026-12-09
+North to south,,2,Creeks (#allView),,,,2026-12-09
+· +{n} more gauges,,2,Creeks (#csAll),e.g. · +1 more gauges,,,2026-12-09
+The creek is higher than usual and rising.,,2,Creeks (#csAll),,,,2026-12-09
+{name}: Not reporting. View details for {name2},,2,Creeks (#csAll @aria-label),e.g. Atherton Channel: Not reporting. View details for Atherton Channel,,,2026-12-09
+{n} days,,2,"Creeks, Tides, Tides?side=coast (#trange)",e.g. 3 days,,,2026-12-09
+(tide table),,2,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Accumulated rain (in),,2,index (#creeks),,,,2026-12-09
+Map,,2,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (a)",,,,2026-12-09
+Now,,2,"Tides, Tides?side=coast (graph)",,,,2026-12-09
+until {time} · +{n} more ·,,2,"Creeks, Tides, index (#ncards)",e.g. until jue 9:01 p.m. · +1 more ·,,,2026-12-09
+Read the alert,,2,"Creeks, Tides, index (#ncards)",,,,2026-12-09
+"How to prepare, and where to get sandbags ›",,2,"Creeks, Tides, Tides?side=coast, index (#ncards)",,,,2026-12-09
+Creek Conditions – OneShoreline,,3,Creeks (title),,,,2026-12-09
+Monitoring {n},,3,Creeks (graph),e.g. Monitoring 3.40,,,2026-12-09
+Watch {n},,3,Creeks (graph),e.g. Watch 5.00,,,2026-12-09
+Warning {n},,3,Creeks (graph),e.g. Warning 6.75,,,2026-12-09
+{name} · No alerts,,3,Creeks (#fSel),e.g. Atherton Channel · No alerts,,,2026-12-09
+See if your area has an evacuation order →,,3,"Creeks, index (#csPreview)",,,,2026-12-09
+Stage (creek level),,3,index (#creeks),,,,2026-12-09
+Rain,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, SiteMap (#fJump)",,,,2026-12-09
+High Surf Warning (Bay shoreline) ›,,3,Creeks (#ncards),,,,2026-12-09
+Coastal Flood Advisory (Bay shoreline) ›,,3,Creeks (#ncards),,,,2026-12-09
+Flood level,,3,Tides (#st0),,,,2026-12-09
+{name}: Flooding likely,,3,Creeks (#pick @aria-label),e.g. Colma Creek: Flooding likely,,,2026-12-09
+{name}: Not reporting,,3,Creeks (#pick @aria-label),e.g. Atherton Channel: Not reporting,,,2026-12-09
+"{date}, past. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table).",,3,"Tides, Tides?side=coast (#months @aria-label)","e.g. miércoles, 2 de diciembre, past. Higher than an average high tide. Highest tide 1.2 ft above average high tide (8.2 ft NAVD88) at 12:12 AM (tide table).",,,2026-12-09
+· updated {time},,3,"Creeks, index (#csPreview)",e.g. · updated 10:50 a.m.,,,2026-12-09
+in,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104 (#tlRain0)",,,,2026-12-09
+{date}. Highest tide {n} ft below average high tide ({n2} ft NAVD88) at {time} (tide table).,,3,"Tides, Tides?side=coast (#months @aria-label)","e.g. jueves, 31 de diciembre. Highest tide 0.2 ft below average high tide (6.8 ft NAVD88) at 12:12 PM (tide table).",,,2026-12-09
+Measured,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Today,,3,"Tides, Tides?side=coast (#ckeyd)",,,,2026-12-09
+Measured = highest NOAA reading within {n} minutes of each tide-table high tide (preliminary data). All heights ft NAVD88.,,3,"Tides, Tides?side=coast (#tech0)",e.g. Measured = highest NOAA reading within 90 minutes of each tide-table high tide (preliminary data). All heights ft NAVD88.,,,2026-12-09
+ft →,,3,Creeks (#tlStage0),,,,2026-12-09
+{n} ft below Monitoring,,3,Creeks (#tlStage0),e.g. 3.40 ft below Monitoring,,,2026-12-09
+"highest tide each day, ft above average high tide",,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Home,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (a)",,,,2026-12-09
+Tides,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (a)",,,,2026-12-09
+About,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (a)",,,,2026-12-09
+Disclaimer,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap, Tides, Tides?side=coast, index (a)",,,,2026-12-09
+Data sources,,3,Creeks (#about),,,,2026-12-09
+{name} stage,,3,index (#creeks),e.g. Alameda de las Pulgas stage,,,2026-12-09
+Next {n} days,,3,"Tides, Tides?side=coast (#st0)",e.g. Next 7 days,,,2026-12-09
+Time,,3,Creeks (#trange),,,,2026-12-09
+How far back the graphs go,,3,Creeks (#trange @aria-label),,,,2026-12-09
+Stretch or squish the time scale,,3,Creeks (#trange @aria-label),,,,2026-12-09
+Squish: show more time,,3,Creeks (#trange @title),,,,2026-12-09
+Show more time,,3,Creeks (#trange @aria-label),,,,2026-12-09
+"Stretch: show less time, in more detail",,3,Creeks (#trange @title),,,,2026-12-09
+Show less time,,3,Creeks (#trange @aria-label),,,,2026-12-09
+Drag a graph to slide it · Ctrl+scroll or pinch the trackpad to zoom,,3,Creeks (#trange),,,,2026-12-09
+in the last {n} min,,3,Creeks (#tlRain0),e.g. in the last 15 min,,,2026-12-09
+· {n} hr,,3,Creeks (#tlRain0),e.g. · 1 hr,,,2026-12-09
+"no rain since {date}, {time}",,3,Creeks (#tlRain0),"e.g. no rain since 7 dic, 9:00 a.m.",,,2026-12-09
+Measured tide,,3,Creeks (#key),,,,2026-12-09
+Day,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+Above MHHW,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+Peak,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+({n} hr),,3,"Tides, Tides?side=coast (#tech0)",e.g. (5 hr),,,2026-12-09
+Tide table only; the NOAA projection isn’t available right now. MHHW = {n} ft NAVD88.,,3,"Tides, Tides?side=coast (#tech0)",e.g. Tide table only; the NOAA projection isn’t available right now. MHHW = 7.02 ft NAVD88.,,,2026-12-09
+Not enough measurements yet.,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+OneShoreline Early Warning · {name} County,,3,"Creeks, Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, SiteMap (div)",e.g. OneShoreline Early Warning · San Mateo County,,,2026-12-09
+(NOAA projection),,3,Tides (span),,,,2026-12-09
+Rain {n} in/{n2} h · {n3} in/{n4} h,,3,SiteMap (#list),e.g. Rain 0.00 in/1 h · 0.00 in/24 h,,,2026-12-09
+Gauge,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#htitle)",,,,2026-12-09
+{name} County,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. San Mateo County,,,2026-12-09
+Creek level · {name},,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",e.g. Creek level · Orange Memorial Park,,,2026-12-09
+Level,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#kLv0)",,,,2026-12-09
+Tide,,3,Creeks (#fJump),,,,2026-12-09
+Longer periods on OneRain ↗,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#longer)",,,,2026-12-09
+since {time},,3,index (#csPreview),e.g. since 10:50 a.m.,,,2026-12-09
+"{date}, past. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).",,3,Tides (#months @aria-label),"e.g. miércoles, 2 de diciembre, past. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide 2.3 ft above average high tide (9.3 ft NAVD88) at ",,,2026-12-09
+"As of {date}, {time}",,3,Creeks (#csOne),"e.g. As of mié, 9 de dic, 10:50 a.m.",,,2026-12-09
+How these gauges report,,3,Creeks (#csNotesB),,,,2026-12-09
+Rain gauges:,,3,Creeks (#csNotesB),,,,2026-12-09
+"report each {n} in of rain as it falls, so in dry weather they are quiet; the time shown is the last rain.",,3,Creeks (#csNotesB),"e.g. report each 0.04 in of rain as it falls, so in dry weather they are quiet; the time shown is the last rain.",,,2026-12-09
+Creek level:,,3,Creeks (#csNotesB),,,,2026-12-09
+Rain:,,3,Creeks (#csNotesB),,,,2026-12-09
+Flood levels:,,3,Creeks (#csNotesB),,,,2026-12-09
+set by OneShoreline; where each one came from is in,,3,Creeks (#csNotesB),,,,2026-12-09
+THRESHOLDS_BASIS.md,,3,Creeks (#csNotesB),,,,2026-12-09
+Rain expected:,,3,Creeks (#csNotesB),,,,2026-12-09
+"National Weather Service forecast (Bay Area office) for one point in the watershed ({name}), in {n}-hour blocks.",,3,Creeks (#csNotesB),"e.g. National Weather Service forecast (Bay Area office) for one point in the watershed (Colma Creek watershed), in 6-hour blocks.",,,2026-12-09
+Time (Pacific),,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",,,,2026-12-09
+Coast · NWS,,3,"Tides?side=coast, index (#ncards)",,,,2026-12-09
+What the words mean ›,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Over the past {n} days: +{n2} ft on average. The estimates (≈) use this steadier {n3}-day figure.,,3,"Tides, Tides?side=coast (#tech0)",e.g. Over the past 14 days: +1.12 ft on average. The estimates (≈) use this steadier 14-day figure.,,,2026-12-09
+Estimate (≈),,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+National Weather Service text ({n}),,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. National Weather Service text (4),,,2026-12-09
+Bayside,,3,index (#tide),,,,2026-12-09
+Coastside,,3,index (#tideCoast),,,,2026-12-09
+"Operated by OneShoreline, the {name} County Flood and Sea Level Rise Resiliency District ·",,3,"Creeks, Tides, Tides?side=coast, index (#more)","e.g. Operated by OneShoreline, the San Mateo County Flood and Sea Level Rise Resiliency District ·",,,2026-12-09
+Bay shoreline · NWS,,3,"Tides, index (#ncards)",,,,2026-12-09
+{name} Area,,3,Creeks (#fSel),e.g. Harbor Industrial Area,,,2026-12-09
+Hillsborough,,3,Creeks (#fSel),,,,2026-12-09
+Loma Mar,,3,Creeks (#fSel),,,,2026-12-09
+{name} Canyon,,3,Creeks (#fSel),e.g. Pilarcitos Canyon,,,2026-12-09
+Portola Valley,,3,Creeks (#fSel),,,,2026-12-09
+Woodside,,3,Creeks (#fSel),,,,2026-12-09
+{name} – OneShoreline,,3,Creeks (title),e.g. Colma Creek – OneShoreline,,,2026-12-09
+: up to {n} ft,,3,Tides?side=coast (#wvbody),e.g. : up to 10 ft,,,2026-12-09
+"Reports when the level changes, and checks in every {n} hours. Shown as not reporting after {n2} hours with no report, or {n3} minutes while it rains nearby.",,3,Creeks (#csNotesB),"e.g. Reports when the level changes, and checks in every 12 hours. Shown as not reporting after 13 hours with no report, or 90 minutes while it rains nearby.",,,2026-12-09
+"{name} ({n}), same timing.",,3,Creeks (#csNotesB),"e.g. First Avenue (41102), same timing.",,,2026-12-09
+Pages,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500, index (nav @aria-label)",,,,2026-12-09
+Tides right now,,3,index (#hTide),,,,2026-12-09
+Tide details ›,,3,index (#secTides),,,,2026-12-09
+Creeks right now,,3,index (#hCreeks),,,,2026-12-09
+All creek details ›,,3,index (#creeksLink),,,,2026-12-09
+Not sure which creek is near you? See the map ›,,3,index (#csPreview),,,,2026-12-09
+No creek gauges rising rapidly.,,3,index (#calm),,,,2026-12-09
+Gauge page: rain totals and graphs,,3,Creeks (#graphs @title),,,,2026-12-09
+yesterday {time},,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",e.g. yesterday 11:00 p.m.,,,2026-12-09
+"{date}, past. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).",,3,Tides?side=coast (#months @aria-label),"e.g. miércoles, 2 de diciembre, past. Higher than an average high tide. Highest tide 2.3 ft above average high tide (7.8 ft NAVD88) at 12:12 AM (tide table). Astronomical high tide (the tide table rea",,,2026-12-09
+info@oneshoreline.org,,3,"Creeks, index (#more)",,,,2026-12-09
+reports hourly · last {time},,3,Creeks (#tlStage0),e.g. reports hourly · last 10:00 a.m.,,,2026-12-09
+"level unchanged since {date}, {time}",,3,Creeks (#tlStage0),"e.g. level unchanged since 8 dic, 11:10 p.m.",,,2026-12-09
++{n} more times this week,,3,index (#tide),e.g. +4 more times this week,,,2026-12-09
+Find your creek or city,,3,Creeks (#fSel),,,,2026-12-09
+· {n} days · high tide about {time} – {time2},,3,Tides (#flist),e.g. · 21 days · high tide about 7:00 AM – 11:48 PM,,,2026-12-09
+Outlook after {date}:,,3,Tides (b),e.g. Outlook after mié 20 ene:,,,2026-12-09
+{n} hrs ago,,3,SiteMap (#list),e.g. 6 hrs ago,,,2026-12-09
+OneShoreline Gauge,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (title)",,,,2026-12-09
+Checking National Weather Service alerts…,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",,,,2026-12-09
+View,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#top @aria-label)",,,,2026-12-09
+Normal view,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#top)",,,,2026-12-09
+Storm view,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#top)",,,,2026-12-09
+Graph period,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hseg @aria-label)",,,,2026-12-09
+{name} · OneShoreline,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (title)",e.g. Colma Creek at Orange Memorial Park · OneShoreline,,,2026-12-09
+"Creek level · {name}, last {n} hours",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#chLv0 @aria-label)","e.g. Creek level · Orange Memorial Park, last 12 hours",,,2026-12-09
+steady,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",,,,2026-12-09
+Readings,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",,,,2026-12-09
+"The readings behind the graphs, last {n} hours, as reported. Not checked or corrected.",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)","e.g. The readings behind the graphs, last 12 hours, as reported. Not checked or corrected.",,,2026-12-09
+Download readings (CSV),,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#dlCsv)",,,,2026-12-09
+Show the readings ({n}),,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",e.g. Show the readings (34),,,2026-12-09
+(ft),,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",,,,2026-12-09
+Creek level · {name} readings,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body @aria-label)",e.g. Creek level · Orange Memorial Park readings,,,2026-12-09
+More data,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#body)",,,,2026-12-09
+Data updated {time} · all times Pacific · refreshes automatically,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#updated)",e.g. Data updated 10:50 a.m. · all times Pacific · refreshes automatically,,,2026-12-09
+Tidal flooding likely,,3,"Tides, index (#tide)",,,,2026-12-09
+From OneShoreline’s creek gauges and rain gauges.,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",,,,2026-12-09
+Tide table and NOAA projection.,,3,Creeks (#about),,,,2026-12-09
+"The tide table is the normal tide from the moon and sun, worked out years ahead. The NOAA projection adds storms, wind, runoff and ocean conditions such as El Niño, from NOAA’s model, about {n} days ahead.",,3,Creeks (#about),"e.g. The tide table is the normal tide from the moon and sun, worked out years ahead. The NOAA projection adds storms, wind, runoff and ocean conditions such as El Niño, from NOAA’s model, about 2 day",,,2026-12-09
+"{name} (OneRain {n}). Read from OneRain every {n2} minutes, about every minute while it rains here.",,3,Creeks (#csNotesB),"e.g. First Avenue (OneRain 41102). Read from OneRain every 5 minutes, about every minute while it rains here.",,,2026-12-09
+"Blended tide: no NOAA gauge sits at {name}, so this is NOAA’s {name2}, {name3} and {name4} gauges weighted by distance, the same way {name5}’s tide flood threshold was set. Weights: {name6} ({n}) {n2}%, {name7} ({n3}) {n4}%, {name8} ({n5}) {n6}%. Measured water, the tide table and NOAA's water level projection, each blended. Flood-risk tide: {n7} ft NAVD88 or more, when a storm of {n8}-year size or smaller can flood the creek (provisional; the height of last January's King Tide at {name9}).",,3,Creeks (#csNotesB),"e.g. Blended tide: no NOAA gauge sits at San Bruno, so this is NOAA’s San Francisco, Alameda and Redwood City gauges weighted by distance, the same way San Bruno’s tide flood threshold was set. Weight",,,2026-12-09
+Coast tides: Loading…,,3,index (#rows @aria-label),,,,2026-12-09
+"Rain forecast: Little or no rain. Up to {n} inches over the next {n2} days · Source: National Weather Service, issued {time}",,3,index (#rows @aria-label),"e.g. Rain forecast: Little or no rain. Up to 0 inches over the next 3 days · Source: National Weather Service, issued mié 10:26 a.m.",,,2026-12-09
+"Up to {n} inches over the next {n2} days · Source: National Weather Service, issued {time}",,3,index (#rows),"e.g. Up to 0 inches over the next 3 days · Source: National Weather Service, issued mié 10:26 a.m.",,,2026-12-09
+"Higher than usual tide tomorrow, {time}–{time2}. Below the flood level",,3,"Tides, index (#tide)","e.g. Higher than usual tide tomorrow, 5:30 a–8:30 a.m.. Below the flood level",,,2026-12-09
+Creek Conditions,,3,Creeks (h1),,,,2026-12-09
+‹ All creeks,,3,Creeks (#fBack),,,,2026-12-09
+Find a creek or city,,3,Creeks (#finder),,,,2026-12-09
+On this creek's page,,3,Creeks (#fJump @aria-label),,,,2026-12-09
+Rainfall (inches),,3,Creeks (#rainLbl),,,,2026-12-09
+Tide (measured),,3,Creeks (#tideLbl),,,,2026-12-09
+"Flood levels, data sources and notes",,3,Creeks (#csNotes),,,,2026-12-09
+Where this creek is,,3,Creeks (#cmap),,,,2026-12-09
+"Tap the map to open the sensor map. Watershed: {name} County (C/CAG) or USGS. Creek lines: USGS, {name2} County and the California Aquatic Resources Inventory (SFEI); underground lines also from city storm drain maps where given. Base map: Esri World Topographic Map (Esri and its data partners).",,3,Creeks (#cmap),"e.g. Tap the map to open the sensor map. Watershed: San Mateo County (C/CAG) or USGS. Creek lines: USGS, San Mateo County and the California Aquatic Resources Inventory (SFEI); underground lines also ",,,2026-12-09
+Read the disclaimer,,3,Creeks (#discLink),,,,2026-12-09
+About this page,,3,Creeks (#about),,,,2026-12-09
+Creek water levels,,3,Creeks (#about),,,,2026-12-09
+"(stage) measured by OneShoreline's creek gauges, with each gauge's flood thresholds: Flood Monitoring (yellow), Flood Watch (orange) and Flood Warning (red). These are levels on OneShoreline's gauges, not National Weather Service alerts. Use the picker at the top to switch creeks, or to find the creeks near a city.",,3,Creeks (#about),,,,2026-12-09
+at the creek's rain gauges and the,,3,Creeks (#about),,,,2026-12-09
+"nearby. Creeks near the Bay rise and fall with the tide, so a rise can come from rain, a high tide, or both.",,3,Creeks (#about),,,,2026-12-09
+Measured above the tide table,,3,Creeks (#about),,,,2026-12-09
+"means storms, wind or runoff are pushing the Bay higher than the tide alone. Upcoming high tides will likely run higher too.",,3,Creeks (#about),,,,2026-12-09
+"{name} County's free alerts by text, email or phone",,3,Creeks (#about),"e.g. San Mateo County's free alerts by text, email or phone",,,2026-12-09
+Contact OneShoreline,,3,Creeks (#about),,,,2026-12-09
+Call,,3,Creeks (#about),,,,2026-12-09
+Email,,3,Creeks (#about),,,,2026-12-09
+Website and contact form,,3,Creeks (#about),,,,2026-12-09
+Creeks and rain:,,3,Creeks (#about),,,,2026-12-09
+"OneShoreline Early Warning System (OneRain) gauges; USGS stream gauges for some of the ""more creeks"".",,3,Creeks (#about),,,,2026-12-09
+Tides:,,3,Creeks (#about),,,,2026-12-09
+NOAA Tides & Currents gauges,,3,Creeks (#about),,,,2026-12-09
+"({name}) for the Bay,",,3,Creeks (#about),"e.g. (Redwood City) for the Bay,",,,2026-12-09
+({name}) for the coast and,,3,Creeks (#about),e.g. (Monterey) for the coast and,,,2026-12-09
+({name}) for {name2}; {name3}'s tide blends,,3,Creeks (#about),e.g. (Alameda) for Colma Creek; San Bruno Creek's tide blends,,,2026-12-09
+"({name}), {name2} and {name3}, weighted by distance. For each: the measured tide, the tide table, and NOAA’s projection about {n} days ahead, which adds storms, wind and ocean conditions to the tide table.",,3,Creeks (#about),"e.g. (San Francisco), Alameda and Redwood City, weighted by distance. For each: the measured tide, the tide table, and NOAA’s projection about 2 days ahead, which adds storms, wind and ocean condition",,,2026-12-09
+Seasonal outlook:,,3,Creeks (#about),,,,2026-12-09
+{name}’s monthly sea level record (NOAA) and the NOAA Climate Prediction Center’s El Niño index.,,3,Creeks (#about),e.g. San Francisco’s monthly sea level record (NOAA) and the NOAA Climate Prediction Center’s El Niño index.,,,2026-12-09
+Waves:,,3,Creeks (#about),,,,2026-12-09
+NOAA buoys,,3,Creeks (#about),,,,2026-12-09
+({name}) and,,3,Creeks (#about),e.g. (Half Moon Bay) and,,,2026-12-09
+"({name}), and the National Weather Service Coastal Waters Forecast.",,3,Creeks (#about),"e.g. (San Francisco), and the National Weather Service Coastal Waters Forecast.",,,2026-12-09
+Alerts:,,3,Creeks (#about),,,,2026-12-09
+National Weather Service {name} Bay Area. Evacuation zones: Genasys Protect. Emergency alerts: SMC Alert ({name2} County).,,3,Creeks (#about),e.g. National Weather Service San Francisco Bay Area. Evacuation zones: Genasys Protect. Emergency alerts: SMC Alert (San Mateo County).,,,2026-12-09
+Flood reports:,,3,Creeks (#about),,,,2026-12-09
+"reports from the public, shown after OneShoreline staff review them.",,3,Creeks (#about),,,,2026-12-09
+The tide table is the tide alone; storm surge and waves are not in it. This page refreshes automatically.,,3,Creeks (#about),,,,2026-12-09
+"Creek level and rain at {name} in {name2}, and the {name3} at {name4}. Thresholds are for the community downstream of {name5}.",,3,Creeks (#intro),"e.g. Creek level and rain at Orange Memorial Park in South San Francisco, and the Bay tide at Alameda. Thresholds are for the community downstream of Orange Memorial Park.",,,2026-12-09
+"Map of {name} and its watershed, showing the creek level gauge at {name2} and rain gauge at {name3}. It drains to {name4} Bay near {name5}.",,3,Creeks (#cmapI @alt),"e.g. Map of San Bruno Creek and its watershed, showing the creek level gauge at First Avenue and rain gauge at First Avenue. It drains to San Francisco Bay near SFO.",,,2026-12-09
+Heights at NOAA’s {name} tide gauge (,,3,"Tides, Tides?side=coast (#calsrc)",e.g. Heights at NOAA’s Redwood City tide gauge (,,,2026-12-09
+"), in feet above or below the average high tide there (MHHW, {n} ft NAVD88).",,3,"Tides, Tides?side=coast (#calsrc)","e.g. ), in feet above or below the average high tide there (MHHW, 7.02 ft NAVD88).",,,2026-12-09
+{date}. Flood level*. Could reach the flood level: about ≈{n} ft above average high tide ({n2} ft NAVD88) if the Bay stays as high as it has been running (an estimate). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}.,,3,Tides (#months @aria-label),"e.g. jueves, 10 de diciembre. Flood level*. Could reach the flood level: about ≈2.3 ft above average high tide (9.3 ft NAVD88) if the Bay stays as high as it has been running (an estimate). Tide table",,,2026-12-09
+N wind {n} to {n2} kt. Seas {n3} to {n4} ft. Wave Detail: NW {n5} ft at {n6} seconds.,,3,Tides?side=coast (#wvbody),e.g. N wind 5 to 10 kt. Seas 7 to 10 ft. Wave Detail: NW 9 ft at 18 seconds.,,,2026-12-09
+Stage {n} ft,,3,SiteMap (#list),e.g. Stage 0.12 ft,,,2026-12-09
+Gauge {n} not found,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151 (#gname)",e.g. Gauge 41101 not found,,,2026-12-09
+cfs,,3,Gauge?site=41101 (graph),,,,2026-12-09
+Reporting · last report {n} hr ago,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151 (#health)",e.g. Reporting · last report 1 hr ago,,,2026-12-09
+today {time} ({n} hr ago),,3,"Gauge?site=41101, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151 (#body)",e.g. today 10:00 a.m. (1 hr ago),,,2026-12-09
+Full data on OneRain ↗,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151 (#body)",,,,2026-12-09
+"Higher than usual tide tomorrow, {time}–{time2}",,3,"Tides?side=coast, index (#tideCoast)","e.g. Higher than usual tide tomorrow, 5:15 a–8:45 a.m.",,,2026-12-09
+"Higher than usual tide today, {time}–{time2}",,3,"Tides?side=coast, index (#tideCoast)","e.g. Higher than usual tide today, 5 p–8:15 p.m.",,,2026-12-09
+{name} · Not reporting,,3,Creeks (#fSel),e.g. Atherton Channel · Not reporting,,,2026-12-09
+{name} · Flooding likely,,3,Creeks (#fSel),e.g. Colma Creek · Flooding likely,,,2026-12-09
+{name}s: Loading…,,3,index (#rows @aria-label),e.g. Bay tides: Loading…,,,2026-12-09
+· ft (gauge height),,3,Creeks (#graphs),,,,2026-12-09
+Roadway Flooded {n},,3,Creeks (graph),e.g. Roadway Flooded 10.40,,,2026-12-09
+"Channel levels at {name} and just upstream of the {name2} crossing, rain at {name3}, and the {name4} at {name5}. Thresholds are for the community downstream of the {name6} crossing.",,3,Creeks (#intro),"e.g. Channel levels at Alameda de las Pulgas and just upstream of the Caltrain crossing, rain at Caltrain, and the Bay tide at Redwood City. Thresholds are for the community downstream of the Caltrain",,,2026-12-09
+days,,3,"Tides, Tides?side=coast (#sstats)",,,,2026-12-09
+"* and ≈ = estimate. NOAA's projection covers about {n} days; after that it's the tide table plus how high the Bay has been running lately ({n2} ft), assuming it stays that high.",,3,Tides (#st0),"e.g. * and ≈ = estimate. NOAA's projection covers about 2 days; after that it's the tide table plus how high the Bay has been running lately (1.1 ft), assuming it stays that high.",,,2026-12-09
+"Measured so far, then the NOAA projection through {time}, then the estimate (≈). MHHW = {n} ft NAVD88.",,3,Tides (p),"e.g. Measured so far, then the NOAA projection through sáb 12:00 a.m., then the estimate (≈). MHHW = 7.02 ft NAVD88.",,,2026-12-09
+No recent measured reading,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Last {n} high tides: about matching the tide table,,3,"Tides, Tides?side=coast (#tech0)",e.g. Last 4 high tides: about matching the tide table,,,2026-12-09
+(about the last {n} days).,,3,"Tides, Tides?side=coast (#tech0)",e.g. (about the last 2 days).,,,2026-12-09
+High tide,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+Diff.,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+"* and ≈ = estimate. NOAA's projection covers about {n} days; after that it's the tide table plus how high the ocean has been running lately ({n2} ft), assuming it stays that high.",,3,Tides?side=coast (#st0),"e.g. * and ≈ = estimate. NOAA's projection covers about 2 days; after that it's the tide table plus how high the ocean has been running lately (1.0 ft), assuming it stays that high.",,,2026-12-09
+Flood Monitoring,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107 (#body)",,,,2026-12-09
+Streamflow,,3,Gauge?site=41101 (#body),,,,2026-12-09
+Updated {time}.,,3,index (#csPreview),e.g. Updated 10:50 a.m..,,,2026-12-09
+Loading tides…,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+None in the next {n} days.,,3,"Tides, Tides?side=coast (#tech0)",e.g. None in the next 7 days.,,,2026-12-09
+"Higher than usual. Higher than usual tide tomorrow, {time}–{time2}. Below the flood level.",,3,Tides (#st0 @aria-label),"e.g. Higher than usual. Higher than usual tide tomorrow, 5:15 a–8:45 a.m.. Below the flood level.",,,2026-12-09
+{name}: Flooding likely. At Flood Warning level · Creek rising fast,,3,index (#csPreview @aria-label),e.g. Colma Creek: Flooding likely. At Flood Warning level · Creek rising fast,,,2026-12-09
+At Flood Warning level · Creek rising fast,,3,index (#csPreview),,,,2026-12-09
+"{name}: {name2}. At Flood Watch level, rising fast",,3,index (#csPreview @aria-label),"e.g. San Bruno Creek: Be ready. At Flood Watch level, rising fast",,,2026-12-09
+"At Flood Watch level, rising fast",,3,index (#csPreview),,,,2026-12-09
+{name}: {name2}. Higher than usual · Creek rising,,3,index (#csPreview @aria-label),e.g. Belmont Creek: Stay alert. Higher than usual · Creek rising,,,2026-12-09
+Higher than usual · Creek rising,,3,index (#csPreview),,,,2026-12-09
+"Tidal flooding likely. Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, {time}–{time2}.",,3,Tides (#st0 @aria-label),"e.g. Tidal flooding likely. Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, 5:30 a–8:30 a.m..",,,2026-12-09
+· up to {n} ft above average high tide ({n2} ft NAVD88) (tide table),,3,Tides (#flist),e.g. · up to 2.3 ft above average high tide (9.3 ft NAVD88) (tide table),,,2026-12-09
+Flood Early Warning,,3,"Tides, Tides?side=coast, index (h1)",,,,2026-12-09
+OneShoreline · {name} County Flood and Sea Level Rise Resiliency District,,3,"Tides, Tides?side=coast, index (span)",e.g. OneShoreline · San Mateo County Flood and Sea Level Rise Resiliency District,,,2026-12-09
+{name} County · OneShoreline,,3,"Tides, Tides?side=coast, index (span)",e.g. San Mateo County · OneShoreline,,,2026-12-09
+checking…,,3,index (#vCreek),,,,2026-12-09
+Peak {n} ft above average high tide ({n2} ft NAVD88) · flood level {n3} ft above average high tide ({n4} ft NAVD88),,3,index (#tide),e.g. Peak 1.2 ft above average high tide (8.2 ft NAVD88) · flood level 1.5 ft above average high tide (8.5 ft NAVD88),,,2026-12-09
+Peak {n} ft above average high tide ({n2} ft NAVD88) · No coastside flood level has been set yet.,,3,index (#tideCoast),e.g. Peak 1.2 ft above average high tide (6.7 ft NAVD88) · No coastside flood level has been set yet.,,,2026-12-09
+Open the sensor map for {name},,3,Creeks (#cmapA @aria-label),e.g. Open the sensor map for Colma Creek,,,2026-12-09
+· rain per hour (in),,3,Creeks (#graphs),,,,2026-12-09
+Flooding-likely triggers,,3,Creeks (#trgs @aria-label),,,,2026-12-09
+No recent measurement,,3,Creeks (#tlTide),,,,2026-12-09
+Runs through {name} and {name2}.,,3,Creeks (#flows),e.g. Runs through San Bruno and South San Francisco.,,,2026-12-09
+reports when the level changes · last {time},,3,Creeks (#tlStage1),e.g. reports when the level changes · last 5:14 a.m.,,,2026-12-09
+Coastside Tides,,3,"Tides, Tides?side=coast (a @aria-label)",,,,2026-12-09
+"Higher than usual. Higher than usual tide tomorrow, {time}–{time2}.",,3,Tides?side=coast (#st0 @aria-label),"e.g. Higher than usual. Higher than usual tide tomorrow, 5:15 a–8:45 a.m..",,,2026-12-09
+{n} hours,,3,SiteMap (#rainWin @aria-label),e.g. 3 hours,,,2026-12-09
+Rain {n} in/{n2} h · {n3} in/{n4} h · Stage {n5} ft,,3,SiteMap (#list),e.g. Rain 0.00 in/1 h · 0.00 in/24 h · Stage 0.07 ft,,,2026-12-09
+OneRain site {n} · measures water level and rain,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104 (#gmeta)",e.g. OneRain site 41101 · measures water level and rain,,,2026-12-09
+"Storm view, because of rain at {n} gauge ({n2} in in {n3} hr or {n4} in in {n5} hr).",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#why)","e.g. Storm view, because of rain at 1 gauge (0.10 in in 3 hr or 0.50 in in 24 hr).",,,2026-12-09
+no rain in the last {n} hours,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104 (#body)",e.g. no rain in the last 48 hours,,,2026-12-09
+"(in, since the previous report)",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104 (#body)",,,,2026-12-09
+Rain readings,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104 (#body @aria-label)",,,,2026-12-09
+Flood Warning until {time} · Flood Watch until {time2},,3,"Tides, Tides?side=coast (#ncards)",e.g. Flood Warning until mié 4:02 p.m. · Flood Watch until jue 5:02 a.m.,,,2026-12-09
+Text of the other alerts ({n}),,3,"Tides, Tides?side=coast (#ncards)",e.g. Text of the other alerts (2),,,2026-12-09
+"until {time} · {name}, CA",,3,"Tides, Tides?side=coast (#ncards)","e.g. until mié 4:02 p.m. · San Mateo, CA",,,2026-12-09
+until {time} · {name} Peninsula Coast; Coastal North Bay,,3,"Tides, Tides?side=coast (#ncards)",e.g. until jue 5:02 a.m. · San Francisco Peninsula Coast; Coastal North Bay,,,2026-12-09
+"Higher than usual. Higher than usual tide today, {time}–{time2}.",,3,Tides?side=coast (#st0 @aria-label),"e.g. Higher than usual. Higher than usual tide today, 5 p–8:15 p.m..",,,2026-12-09
+Flood Warning until {time},,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. Flood Warning until mié 4:02 p.m.,,,2026-12-09
+National Weather Service {name} Bay Area.,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. National Weather Service San Francisco Bay Area.,,,2026-12-09
+High Surf Warning until {time} · Coastal Flood Advisory until {time2} · Flood Watch until {time3},,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. High Surf Warning until jue 9:02 p.m. · Coastal Flood Advisory until jue 1:02 p.m. · Flood Watch until jue 5:02 a.m.,,,2026-12-09
+"Storm view, because of National Weather Service Flood Warning; creek alerts ({name}, {name2}, {name3}); rain at {n} gauge ({n2} in in {n3} hr or {n4} in in {n5} hr).",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#why)","e.g. Storm view, because of National Weather Service Flood Warning; creek alerts (Colma, San Bruno, Belmont); rain at 1 gauge (0.10 in in 3 hr or 0.50 in in 24 hr).",,,2026-12-09
+Flood Warning until {time} · High Surf Warning until {time2} · Coastal Flood Advisory until {time3} · Flood Watch until {time4},,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)",e.g. Flood Warning until mié 4:02 p.m. · High Surf Warning until jue 9:02 p.m. · Coastal Flood Advisory until jue 1:02 p.m. · Flood Watch until jue 5:02 a.m.,,,2026-12-09
+"Flood Warning until {time} · High Surf Warning until {time2} · {name}: Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, {time3}–{time4} · Flood Watch until {time5}",,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107, Gauge?site=41151, Gauge?site=USGS%2011164500 (#hero)","e.g. Flood Warning until mié 4:02 p.m. · High Surf Warning until jue 9:02 p.m. · Bay tide: Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, 6 a–8 ",,,2026-12-09
+Creeks: No alerts. {n} creeks,,3,index (#rows @aria-label),e.g. Creeks: No alerts. 4 creeks,,,2026-12-09
+Flood Monitoring = potential for {n}% channel capacity exceedance downstream; Flood Watch = {n2}%; Flood Warning = {n3}% (flooding likely).,,3,Creeks (#csNotesB),e.g. Flood Monitoring = potential for 50% channel capacity exceedance downstream; Flood Watch = 75%; Flood Warning = 100% (flooding likely).,,,2026-12-09
+"Reports on a schedule (hourly). Shown as not reporting after {n} hours with no report, or {n2} minutes while it rains nearby.",,3,Creeks (#csNotesB),"e.g. Reports on a schedule (hourly). Shown as not reporting after 3 hours with no report, or 90 minutes while it rains nearby.",,,2026-12-09
+{name} (OneRain {n}). Read from OneRain every {n2} minutes.,,3,Creeks (#csNotesB),e.g. Orange Memorial Park (OneRain 41101). Read from OneRain every 5 minutes.,,,2026-12-09
+"{name} ({n}), {name2} ({n2}), same timing.",,3,Creeks (#csNotesB),"e.g. Orange Memorial Park (41101), San Bruno Mountain (41200), same timing.",,,2026-12-09
+"NOAA tide gauge {name} ({n}): measured water, the tide table and NOAA's water level projection.",,3,Creeks (#csNotesB),"e.g. NOAA tide gauge Alameda (9414750): measured water, the tide table and NOAA's water level projection.",,,2026-12-09
+"{date}, past. Highest tide {n} ft below average high tide ({n2} ft NAVD88) at {time} (tide table).",,3,"Tides, Tides?side=coast (#months @aria-label)","e.g. martes, 1 de diciembre, past. Highest tide 0.2 ft below average high tide (6.8 ft NAVD88) at 11:48 AM (tide table).",,,2026-12-09
+Creeks: Flooding likely. {name} · {name2}: {name3} · {name4}: {name5},,3,index (#rows @aria-label),e.g. Creeks: Flooding likely. Colma Creek · Be ready: San Bruno Creek · Stay alert: Belmont Creek,,,2026-12-09
+System status,,3,index (a),,,,2026-12-09
+Contact,,3,index (a),,,,2026-12-09
+Current · updated {time} PST,,3,index (#vCreek),e.g. Current · updated 10:50 a.m. PST,,,2026-12-09
+{n} of {n2} reporting,,3,index (#vGauges),e.g. 5 of 5 reporting,,,2026-12-09
+{name} · ft NAVD88,,3,Creeks (#graphs),e.g. Alameda · ft NAVD88,,,2026-12-09
+"NOAA tide gauge ({n}): measured water, the tide table and NOAA's water level projection.",,3,Creeks (#csNotesB),"e.g. NOAA tide gauge (9414750): measured water, the tide table and NOAA's water level projection.",,,2026-12-09
+"Map of {name} and its watershed, showing the creek level gauge at {name2}, rain gauge at {name3} and a hillside rain gauge at {name4}. It drains to {name5} Bay at {name6}.",,3,Creeks (#cmapI @alt),"e.g. Map of Colma Creek and its watershed, showing the creek level gauge at Orange Memorial Park, rain gauge at Orange Memorial Park and a hillside rain gauge at San Bruno Mountain. It drains to San F",,,2026-12-09
+"Runs through {name}, {name2} and {name3}.",,3,Creeks (#flows),"e.g. Runs through Daly City, Colma and South San Francisco.",,,2026-12-09
+"Map of {name} and its watershed, showing the creek level gauges at {name2} and {name3} and rain gauge at {name4}. It drains to Bayfront Canal, then {name5} Bay.",,3,Creeks (#cmapI @alt),"e.g. Map of Atherton Channel and its watershed, showing the creek level gauges at Alameda de las Pulgas and Upstream of Caltrain and rain gauge at Caltrain. It drains to Bayfront Canal, then San Franc",,,2026-12-09
+"Runs through Woodside, {name}, {name2} and {name3}.",,3,Creeks (#flows),"e.g. Runs through Woodside, Atherton, North Fair Oaks and Redwood City.",,,2026-12-09
+"Flood Monitoring = potential for {n}% channel capacity exceedance downstream; Flood Watch = {n2}%; Flood Warning = {n3}% (flooding likely). Roadway Flooded = {n4} ft at {name}, the spill elevation: water spills onto the road.",,3,Creeks (#csNotesB),"e.g. Flood Monitoring = potential for 50% channel capacity exceedance downstream; Flood Watch = 75%; Flood Warning = 100% (flooding likely). Roadway Flooded = 10.40 ft at Alameda de las Pulgas, the sp",,,2026-12-09
+Reports on a schedule (hourly). Shown as not reporting after {n} hours with no report.,,3,Creeks (#csNotesB),e.g. Reports on a schedule (hourly). Shown as not reporting after 3 hours with no report.,,,2026-12-09
+The probe is {n} ft above the channel bottom; readings below about {n2} ft mean very low or no flow.,,3,Creeks (#csNotesB),e.g. The probe is 0.37 ft above the channel bottom; readings below about 0.4 ft mean very low or no flow.,,,2026-12-09
+"{name} (OneRain {n}), {name2} (OneRain {n2}). Read from OneRain every {n3} minutes.",,3,Creeks (#csNotesB),"e.g. Alameda de las Pulgas (OneRain 41107), Upstream of Caltrain (OneRain 41106). Read from OneRain every 5 minutes.",,,2026-12-09
+Tide pages,,3,"Tides, Tides?side=coast (span @aria-label)",,,,2026-12-09
+"Bayside Tides, {name}",,3,"Tides, Tides?side=coast (a @aria-label)","e.g. Bayside Tides, Redwood City",,,2026-12-09
+Coast,,3,"Tides, Tides?side=coast (a)",,,,2026-12-09
+Measured at the buoy,,3,"Tides, Tides?side=coast (#wvkey)",,,,2026-12-09
+NWS forecast,,3,"Tides, Tides?side=coast (#wvkey)",,,,2026-12-09
+Forecast details and sources,,3,"Tides, Tides?side=coast (#waves)",,,,2026-12-09
+Experimental (staff view): how far up the beach,,3,"Tides, Tides?side=coast (#wvexp)",,,,2026-12-09
+Graph time range,,3,"Tides, Tides?side=coast (#st0 @aria-label)",,,,2026-12-09
+Graph:,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Show tide heights as,,3,"Tides, Tides?side=coast (#st0 @aria-label)",,,,2026-12-09
+Heights:,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Above average,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+NAVD88,,3,"Tides, Tides?side=coast (#st0)",,,,2026-12-09
+Graph of the tide for the next {n} days. The same heights are listed day by day above.,,3,"Tides, Tides?side=coast (#ch0 @aria-label)",e.g. Graph of the tide for the next 7 days. The same heights are listed day by day above.,,,2026-12-09
+Tides that could reach the flood level,,3,"Tides, Tides?side=coast (#calcard)",,,,2026-12-09
+Calendar,,3,"Tides, Tides?side=coast (#calh)",,,,2026-12-09
+What the colors mean,,3,"Tides, Tides?side=coast (#ckeyd)",,,,2026-12-09
+Selected,,3,"Tides, Tides?side=coast (#ckeyd)",,,,2026-12-09
+High tides calendar. Arrow keys move between days; Enter shows a day's tide.,,3,"Tides, Tides?side=coast (#months @aria-label)",,,,2026-12-09
+Show more months,,3,"Tides, Tides?side=coast (#moremon)",,,,2026-12-09
+Close,,3,"Tides, Tides?side=coast (#calselx @aria-label)",,,,2026-12-09
+What the words and lines mean,,3,"Tides, Tides?side=coast (#explain)",,,,2026-12-09
+For the technically minded (staff view),,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+Seasonal outlook (after {n} weeks),,3,"Tides, Tides?side=coast (#outlw)",e.g. Seasonal outlook (after 6 weeks),,,2026-12-09
+"Stacked bars: tide table, offset and weather for each day; the same numbers are in the table below.",,3,"Tides, Tides?side=coast (#chParts @aria-label)",,,,2026-12-09
+"Each day’s high tide: measured, tide table and the outlook",,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+"ft NAVD88. Hollow = tide table; filled = measured (since Oct {n}); light blue = the middle path ahead, with a line from the low to the high path.",,3,"Tides, Tides?side=coast (#tech0)","e.g. ft NAVD88. Hollow = tide table; filled = measured (since Oct 1); light blue = the middle path ahead, with a line from the low to the high path.",,,2026-12-09
+"Each day’s highest tide: measured, tide table and the outlook with its range.",,3,"Tides, Tides?side=coast (#chOut @aria-label)",,,,2026-12-09
+Times above an average high tide (MHHW),,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+Now and the past {n} days,,3,"Tides, Tides?side=coast (#tech0)",e.g. Now and the past 7 days,,,2026-12-09
+NOAA tide gauge,,3,"Tides, Tides?side=coast (#tech0)",,,,2026-12-09
+"· heights in feet above or below the average high tide there (MHHW, {n} ft NAVD88).",,3,"Tides, Tides?side=coast (#tech0)","e.g. · heights in feet above or below the average high tide there (MHHW, 7.02 ft NAVD88).",,,2026-12-09
+Heights are in feet above or below the average high tide (MHHW) at the gauge; NAVD88 in parentheses.,,3,"Tides, Tides?side=coast (#hunits)",,,,2026-12-09
++{n} ft,,3,"Tides, Tides?side=coast (#sstats)",e.g. +2.53 ft,,,2026-12-09
+"{date}, {time} · {n} ft NAVD88",,3,"Tides, Tides?side=coast (#sstats)","e.g. 25 nov, 11:48 a.m. · 9.55 ft NAVD88",,,2026-12-09
+· up to ≈{n} ft above average high tide ({n2} ft NAVD88) (estimate),,3,Tides (#flist),e.g. · up to ≈2.3 ft above average high tide (9.3 ft NAVD88) (estimate),,,2026-12-09
+"⚠ Possible flood-level tides sáb {n} dom {n2} and lun {n3} if the Bay stays about {n4} ft higher than the tide table, its average at high tide over the past two weeks.",,3,Tides (p),"e.g. ⚠ Possible flood-level tides sáb 12, dom 13 and lun 14 if the Bay stays about 1.12 ft higher than the tide table, its average at high tide over the past two weeks.",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), below the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, NOAA projection until {date2} {time2}, then the tide table, and after that a gray dotted line: the tide table plus {n6} ft, the Bay’s average offset over the past {n7} days, if it stays that high.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 1.20 ft above average high tide (8.22 ft NAVD88), dom, 13 de dic 9:30 a.m. (tide table), below ",,,2026-12-09
+"How well NOAA’s projection has matched the measured Bay: over the past day, within {n} inches {n2} times out of {n3}.",,3,Tides (#tech0),"e.g. How well NOAA’s projection has matched the measured Bay: over the past day, within 6 inches 9 times out of 10.",,,2026-12-09
+Waves offshore now: about {n} ft. Forecast: up to {n2} ft Sunday night.,,3,Tides?side=coast (#wvsum),e.g. Waves offshore now: about 10 ft. Forecast: up to 12 ft Sunday night.,,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table). Lines: measured until now, then the tide table, and after that a gray dotted line: the tide table plus {n4} ft, the ocean’s average offset over the past {n5} days, if it stays that high.",,3,Tides?side=coast (#ch0 @aria-label),"e.g. Tide graph for Monterey, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 1.20 ft above average high tide (6.68 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table). Lines: mea",,,2026-12-09
+Zoom in,,3,SiteMap (#map @title),,,,2026-12-09
+Zoom out,,3,SiteMap (#map @title),,,,2026-12-09
+{n} minutes,,3,SiteMap (#rainWin @aria-label),e.g. 15 minutes,,,2026-12-09
+{name} {n} cfs · Stage {n2} ft,,3,SiteMap (#list),e.g. Flow Volume 4.41 cfs · Stage 1.89 ft,,,2026-12-09
+· No alerts ›,,3,"Gauge?site=41101, Gauge?site=41102, Gauge?site=41104, Gauge?site=41107 (#feeds)",,,,2026-12-09
+Last report today {time} ({n} hr ago).,,3,"Gauge?site=41101, Gauge?site=41104 (#body)",e.g. Last report today 10:00 a.m. (1 hr ago).,,,2026-12-09
+"This gauge is affected by the tide, so its level goes up and down with the Bay as well as with rain. See the creek page for the tide.",,3,"Gauge?site=41101, Gauge?site=41102 (#body)",,,,2026-12-09
+OneRain site {n} · measures water level,,3,"Gauge?site=41107, Gauge?site=41151 (#gmeta)",e.g. OneRain site 41107 · measures water level,,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), at or above the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, NOAA projection until {date2} {time2}, then the tide table, and after that a gray dotted line: the tide table plus {n6} ft, the Bay’s average offset over the past {n7} days, if it stays that high.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 2.30 ft above average high tide (9.32 ft NAVD88), dom, 13 de dic 9:30 a.m. (tide table), at or ",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), at King Tide height (the {n4}-year tide, {n5} ft above average high tide ({n6} ft NAVD88)). Lines: measured until now, then the tide table, and after that a gray dotted line: the tide table plus {n7} ft, the ocean’s average offset over the past {n8} days, if it stays that high.",,3,Tides?side=coast (#ch0 @aria-label),"e.g. Tide graph for Monterey, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 2.30 ft above average high tide (7.78 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), at King Ti",,,2026-12-09
+"Bayside tides: Higher than usual. Higher than usual tide tomorrow, {time}–{time2}. Below the flood level. +{n} more times this week. Peak {n2} ft above average high tide ({n3} ft NAVD88). flood level {n4} ft above average high tide ({n5} ft NAVD88). Tide details.",,3,index (#tide @aria-label),"e.g. Bayside tides: Higher than usual. Higher than usual tide tomorrow, 5:30 a–8:30 a.m.. Below the flood level. +4 more times this week. Peak 1.2 ft above average high tide (8.2 ft NAVD88). flood lev",,,2026-12-09
+"Coastside tides: Higher than usual. Higher than usual tide tomorrow, {time}–{time2}. +{n} more times this week. Peak {n2} ft above average high tide ({n3} ft NAVD88). No coastside flood level has been set yet.. Tide details.",,3,index (#tideCoast @aria-label),"e.g. Coastside tides: Higher than usual. Higher than usual tide tomorrow, 5:15 a–8:45 a.m.. +4 more times this week. Peak 1.2 ft above average high tide (6.7 ft NAVD88). No coastside flood level has b",,,2026-12-09
+"Tomorrow, {time}–{time2} · +{n} more this week",,3,index (#rows),"e.g. Tomorrow, 5:15 a–8:45 a.m. · +4 more this week",,,2026-12-09
+"{date}, today. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table).",,3,"Tides, Tides?side=coast (#months @aria-label)","e.g. miércoles, 9 de diciembre, today. Higher than an average high tide. Highest tide 1.2 ft above average high tide (8.2 ft NAVD88) at 6:06 AM (tide table).",,,2026-12-09
+· {n} days · high tide about {n2}:{n3} – {time},,3,Tides (#flist),e.g. · 8 days · high tide about 5:24 – 11:18 PM,,,2026-12-09
+Show {n} more dates,,3,Tides (#flist),e.g. Show 3 more dates,,,2026-12-09
+"Bayside tides: Tidal flooding likely. Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, {time}–{time2}. +{n} more times this week. Peak {n2} ft above average high tide ({n3} ft NAVD88). flood level {n4} ft above average high tide ({n5} ft NAVD88). Tide details.",,3,index (#tide @aria-label),"e.g. Bayside tides: Tidal flooding likely. Flooding likely near the Bay shoreline and in low-lying areas along tidally connected creeks tomorrow, 6 a–8 a.m.. +4 more times this week. Peak 2.3 ft above",,,2026-12-09
+"Coastside tides: Higher than usual. Higher than usual tide today, {time}–{time2}. +{n} more times this week. Peak {n2} ft above average high tide ({n3} ft NAVD88). No coastside flood level has been set yet.. Tide details.",,3,index (#tideCoast @aria-label),"e.g. Coastside tides: Higher than usual. Higher than usual tide today, 5 p–8:15 p.m.. +10 more times this week. Peak 2.3 ft above average high tide (7.8 ft NAVD88). No coastside flood level has been s",,,2026-12-09
+OneShoreline Flood Early Warning,,3,index (title),,,,2026-12-09
+Right now,,3,index (#secNow),,,,2026-12-09
+More,,3,index (#secMore),,,,2026-12-09
+Sensor map,,3,index (#secMore),,,,2026-12-09
+"Every public rain, creek and tide gauge in the network. Tap a site for its latest readings.",,3,index (#secMore),,,,2026-12-09
+Open map ›,,3,index (#secMore),,,,2026-12-09
+About this site,,3,index (a),,,,2026-12-09
+"System status, contact and disclaimer",,3,index (#more),,,,2026-12-09
+Creek data,,3,index (#sys),,,,2026-12-09
+Creek gauges,,3,index (#sys),,,,2026-12-09
+Monitoring network,,3,index (#sys),,,,2026-12-09
+map ›,,3,index (#sys),,,,2026-12-09
+Settings files,,3,index (#rLook),,,,2026-12-09
+Detailed data,,3,index (#secSys),,,,2026-12-09
+"Full history, graphs and tide outlooks on the OneShoreline Early Warning System (OneRain).",,3,index (#secSys),,,,2026-12-09
+Open OneRain ↗,,3,index (#secSys),,,,2026-12-09
+Disclaimer:,,3,index (#more),,,,2026-12-09
+"Data: OneShoreline Early Warning System (OneRain), National Weather Service, NOAA Tides & Currents.",,3,index (#more),,,,2026-12-09
+Creeks: Loading…,,3,index (#rows @aria-label),,,,2026-12-09
+{n} of {n2} sites reporting · none at an alert level,,3,index (#vSites),e.g. 26 of 27 sites reporting · none at an alert level,,,2026-12-09
+"{name}s: Higher than usual. Tomorrow, {time}–{time2} · below the flood level · +{n} more this week",,3,index (a @aria-label),"e.g. Bay tides: Higher than usual. Tomorrow, 5:30 a–8:30 a.m. · below the flood level · +4 more this week",,,2026-12-09
+"Tomorrow, {time}–{time2} · below the flood level · +{n} more this week",,3,index (small),"e.g. Tomorrow, 5:30 a–8:30 a.m. · below the flood level · +4 more this week",,,2026-12-09
+{name} blended · ft NAVD88,,3,Creeks (#graphs),e.g. San Bruno blended · ft NAVD88,,,2026-12-09
+Bayside Tides – OneShoreline,,3,Tides (title),,,,2026-12-09
+Bayside Tides,,3,Tides (#h1),,,,2026-12-09
+When the Bay at the NOAA tide gauge in {name} is expected to rise above MHHW in the next {n} days.,,3,Tides (#intro),e.g. When the Bay at the NOAA tide gauge in Redwood City is expected to rise above MHHW in the next 7 days.,,,2026-12-09
+"{name}’s gauge, which agencies and the news often quote, reads about {n} ft lower and peaks about an hour earlier than {name2}. {name3} fits the mid-county shoreline best. From {name4} to {name5}, high tides run a little lower and earlier; toward {name6}, a little higher and later.",,3,Tides (#st0),"e.g. San Francisco’s gauge, which agencies and the news often quote, reads about 1 ft lower and peaks about an hour earlier than Redwood City. Redwood City fits the mid-county shoreline best. From Bri",,,2026-12-09
+"Why each day is high: tide, how high the Bay runs, storm push",,3,Tides (#tech0),,,,2026-12-09
+"Each day’s highest tide, ft NAVD88. Gray = tide table; blue = how high the Bay has been running at high tide (the offset; past days use today’s value); orange = the rest (weather) when it raises the water, a dashed box for the part it takes off. Past days measured; the next {n} days from NOAA’s projection (weather shown only past ±{n2} ft), then the estimate.",,3,Tides (#tech0),"e.g. Each day’s highest tide, ft NAVD88. Gray = tide table; blue = how high the Bay has been running at high tide (the offset; past days use today’s value); orange = the rest (weather) when it raises ",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), below the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, then the tide table.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 1.20 ft above average high tide (8.22 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), below ",,,2026-12-09
+· up to ≈{n} ft above average high tide ({n2} ft NAVD88) (seasonal outlook),,3,Tides (#flist),e.g. · up to ≈2.0 ft above average high tide (9.1 ft NAVD88) (seasonal outlook),,,2026-12-09
+"high tides about +{n} ft to +{n2} ft compared with the tide table (usual for these months +{n3} ft to +{n4} ft; the middle path of a model fitted to every winter since {n5} at {name}: how high the Bay ran last month and the Oceanic Niño Index, {n6}; plus what remains of how high the Bay is running now). At that height, {n7} days could reach the flood level: {date}, {date2}, {date3}, {date4}, {date5}, {date6} and {n8} more. An outlook from past years, not a forecast. Flood-level days through jun {n9}: {n10} in the middle path, {n11} to {n12} across the range (low like {n13}–{n14} high like {n15}–{n16} and {n17}–{n18} when the Bay kept rising all winter). Three plausible paths, not probabilities; this winter is already above anything on record. Right now the Bay is running below even the low path (+{n19} ft; middle +{n20} ft).",,3,Tides (#outl),e.g. high tides about +0.5 ft to +0.9 ft compared with the tide table (usual for these months +0.2 ft to +0.3 ft; the middle path of a model fitted to every winter since 1950 at San Francisco: how hig,,,2026-12-09
+{date}. Higher than an average high tide. NOAA projection {n} ft above average high tide ({n2} ft NAVD88). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}.,,3,Tides (#months @aria-label),"e.g. jueves, 10 de diciembre. Higher than an average high tide. NOAA projection 0.8 ft above average high tide (7.8 ft NAVD88). Tide table: 1.2 ft above average high tide (8.2 ft NAVD88) at 7:00 AM.",,,2026-12-09
+Coastside Tides – OneShoreline,,3,Tides?side=coast (title),,,,2026-12-09
+"Why each day is high: tide, how high the ocean runs, storm push",,3,Tides?side=coast (#tech0),,,,2026-12-09
+"Each day’s highest tide, ft NAVD88. Gray = tide table; blue = how high the ocean has been running at high tide (the offset; past days use today’s value); orange = the rest (weather) when it raises the water, a dashed box for the part it takes off. Past days measured; the next {n} days from NOAA’s projection (weather shown only past ±{n2} ft), then the estimate.",,3,Tides?side=coast (#tech0),"e.g. Each day’s highest tide, ft NAVD88. Gray = tide table; blue = how high the ocean has been running at high tide (the offset; past days use today’s value); orange = the rest (weather) when it raise",,,2026-12-09
+Big waves ({n} ft),,3,Tides?side=coast (graph),e.g. Big waves (15 ft),,,2026-12-09
+"{name} buoy: waves {n} ft, {n2} seconds apart. Measured {time}.",,3,Tides?side=coast (#wvbody),"e.g. Half Moon Bay buoy: waves 10 ft, 16 seconds apart. Measured mié 9:00 a.m..",,,2026-12-09
+Issued {time},,3,Tides?side=coast (#wvbody),e.g. Issued mié 8:21 a.m.,,,2026-12-09
+Tonight,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+Thursday,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+"N wind {n} to {n2} kt, becoming NW {n3} to {n4} kt in the afternoon. Seas {n5} to {n6} ft. Wave Detail: NW {n7} ft at {n8} seconds. A chance of rain in the afternoon.",,3,Tides?side=coast (#wvbody),"e.g. N wind 5 to 10 kt, becoming NW 10 to 15 kt in the afternoon. Seas 6 to 9 ft. Wave Detail: NW 9 ft at 17 seconds. A chance of rain in the afternoon.",,,2026-12-09
+Thursday night,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+"NW wind {n} to {n2} kt, rising to {n3} to {n4} kt after midnight. Seas {n5} to {n6} ft. Wave Detail: NW {n7} ft at {n8} seconds. A chance of rain.",,3,Tides?side=coast (#wvbody),"e.g. NW wind 15 to 20 kt, rising to 20 to 25 kt after midnight. Seas 7 to 10 ft. Wave Detail: NW 10 ft at 15 seconds. A chance of rain.",,,2026-12-09
+Friday,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+NW wind {n} to {n2} kt. Seas {n3} to {n4} ft. Wave Detail: NW {n5} ft at {n6} seconds.,,3,Tides?side=coast (#wvbody),e.g. NW wind 20 to 25 kt. Seas 8 to 11 ft. Wave Detail: NW 10 ft at 15 seconds.,,,2026-12-09
+Friday night,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+Saturday,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+Saturday night,,3,Tides?side=coast (#wvbody),,,,2026-12-09
+Sources:,,3,Tides?side=coast (#wvsrc),,,,2026-12-09
+NOAA buoy {n},,3,Tides?side=coast (#wvsrc),e.g. NOAA buoy 46012,,,2026-12-09
+NWS Coastal Waters Forecast,,3,Tides?side=coast (#wvsrc),,,,2026-12-09
+NWS Surf Zone Forecast,,3,Tides?side=coast (#wvsrc),,,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table). Lines: measured until now, then the tide table.",,3,Tides?side=coast (#ch0 @aria-label),"e.g. Tide graph for Monterey, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 1.20 ft above average high tide (6.68 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table). Lines: mea",,,2026-12-09
+OneShoreline Sensor Map,,3,SiteMap (title),,,,2026-12-09
+Sensor Map,,3,SiteMap (h1),,,,2026-12-09
+List,,3,SiteMap (button),,,,2026-12-09
+Reporting,,3,SiteMap (#legend),,,,2026-12-09
+Rain gauge only,,3,SiteMap (#legend),,,,2026-12-09
+Flood report,,3,SiteMap (#rplegend),,,,2026-12-09
+Layers,,3,SiteMap (#map @title),,,,2026-12-09
+Satellite,,3,SiteMap (#map),,,,2026-12-09
+OpenStreetMap,,3,SiteMap (#map),,,,2026-12-09
+contributors,,3,SiteMap (#map),,,,2026-12-09
+Rain totals on the map,,3,SiteMap (#rainWin @aria-label),,,,2026-12-09
+Off,,3,SiteMap (#rainWin),,,,2026-12-09
+{n} hour,,3,SiteMap (#rainWin @aria-label),e.g. 1 hour,,,2026-12-09
+Show flood reports reviewed by OneShoreline staff,,3,SiteMap (#rpBtn @title),,,,2026-12-09
+Flood reports,,3,SiteMap (#rpBtn),,,,2026-12-09
+Close the open site and zoom out to every site,,3,SiteMap (#allBtn @title),,,,2026-12-09
+Reset view,,3,SiteMap (#allBtn),,,,2026-12-09
+Show watershed boundaries,,3,SiteMap (#wsBtn @title),,,,2026-12-09
+Watersheds,,3,SiteMap (#wsBtn),,,,2026-12-09
+Loading sites…,,3,SiteMap (#msg),,,,2026-12-09
+{n} sites · updated {time},,3,SiteMap (#sub),e.g. 27 sites · updated 10:37 AM,,,2026-12-09
+Reporting ({n}),,3,SiteMap (#list),e.g. Reporting (26),,,2026-12-09
+Rain {n} in/{n2} h · {n3} in/{n4} h · Stage_bkup {n5} ft,,3,SiteMap (#list),e.g. Rain 0.00 in/1 h · 0.10 in/24 h · Stage_bkup 3.88 ft,,,2026-12-09
+Rain {n} in/{n2} h · {n3} in/{n4} h · Stage {n5} ft · Streamflow {n6} cfs,,3,SiteMap (#list),e.g. Rain 0.00 in/1 h · 0.00 in/24 h · Stage 0.00 ft · Streamflow 0.00 cfs,,,2026-12-09
+{name} {n} ft NAVD88 · {name2} {n2} ft NAVD88,,3,SiteMap (#list),e.g. Measured Tide 7.61 ft NAVD88 · Tide Elevation 7.61 ft NAVD88,,,2026-12-09
+{name} {n} cfs,,3,SiteMap (#list),e.g. Flow Volume 3.49 cfs,,,2026-12-09
+Not reporting in the past {n} hours ({n2}),,3,SiteMap (#list),e.g. Not reporting in the past 24 hours (1),,,2026-12-09
+{name} {n} in,,3,SiteMap (#list),e.g. Rain Increment 0.00 in,,,2026-12-09
+{n} days ago,,3,SiteMap (#list),e.g. 5 days ago,,,2026-12-09
+"Data from the OneShoreline Early Warning System (OneRain), refreshed about every {n} minutes. For informational purposes only; data are provisional and thresholds are approximate.",,3,SiteMap (#listfoot),"e.g. Data from the OneShoreline Early Warning System (OneRain), refreshed about every 15 minutes. For informational purposes only; data are provisional and thresholds are approximate.",,,2026-12-09
+Creek conditions,,3,SiteMap (#listfoot),,,,2026-12-09
+"· In an emergency, call {n}.",,3,SiteMap (#listfoot),"e.g. · In an emergency, call 911.",,,2026-12-09
+"Streamflow, last {n} hours",,3,Gauge?site=41101 (#chLv1 @aria-label),"e.g. Streamflow, last 12 hours",,,2026-12-09
+(cfs),,3,Gauge?site=41101 (#body),,,,2026-12-09
+Streamflow readings,,3,Gauge?site=41101 (#body @aria-label),,,,2026-12-09
+Last report yesterday {time} ({n} hr ago).,,3,Gauge?site=41102 (#body),e.g. Last report yesterday 11:10 p.m. (12 hr ago).,,,2026-12-09
+yesterday {time} ({n} hr ago),,3,Gauge?site=41102 (#body),e.g. yesterday 11:10 p.m. (12 hr ago),,,2026-12-09
+Roadway Flooded,,3,Gauge?site=41107 (#body),,,,2026-12-09
+Gauge USGS {n} not found,,3,Gauge?site=USGS%2011164500 (#gname),e.g. Gauge USGS 11164500 not found,,,2026-12-09
+USGS stream gauge {n} · measures water level,,3,Gauge?site=USGS%2011164500 (#gmeta),e.g. USGS stream gauge 11164500 · measures water level,,,2026-12-09
+Reporting · last report {n} min ago,,3,Gauge?site=USGS%2011164500 (#health),e.g. Reporting · last report 16 min ago,,,2026-12-09
+Longer periods on USGS ↗,,3,Gauge?site=USGS%2011164500 (#longer),,,,2026-12-09
+today {time} ({n} min ago),,3,Gauge?site=USGS%2011164500 (#body),e.g. today 10:45 a.m. (16 min ago),,,2026-12-09
+Full data on USGS ↗,,3,Gauge?site=USGS%2011164500 (#body),,,,2026-12-09
+"{name}s: Tidal flooding likely. Tomorrow, {time}–{time2} · +{n} more this week",,3,index (a @aria-label),"e.g. Bay tides: Tidal flooding likely. Tomorrow, 6 a–8 a.m. · +4 more this week",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), at or above the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, then the tide table.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 2.30 ft above average high tide (9.32 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), at or ",,,2026-12-09
+"{date}, today. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).",,3,Tides (#months @aria-label),"e.g. miércoles, 9 de diciembre, today. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. Highest tide 2.3 ft above average high tide (9.3 ft NAVD88) at",,,2026-12-09
+Today – {date},,3,Tides (#flist),e.g. Today – 30 dic,,,2026-12-09
+Show {n} more date,,3,Tides (#flist),e.g. Show 1 more date,,,2026-12-09
+"high tides about +{n} ft to +{n2} ft compared with the tide table (usual for these months +{n3} ft to +{n4} ft; the middle path of a model fitted to every winter since {n5} at {name}: how high the Bay ran last month and the Oceanic Niño Index, {n6}; plus what remains of how high the Bay is running now). At that height, {n7} days could reach the flood level: {date}, {date2}, {date3}, {date4}, {date5}, {date6} and {n8} more. An outlook from past years, not a forecast. Flood-level days through jun {n9}: {n10} in the middle path, {n11} to {n12} across the range (low like {n13}–{n14} high like {n15}–{n16} and {n17}–{n18} when the Bay kept rising all winter). Three plausible paths, not probabilities; this winter is already above anything on record. In the high path the first would be {date7}, {date8}, {date9}, {date10} Right now the Bay is running below even the low path (+{n19} ft; middle +{n20} ft).",,3,Tides (#outl),e.g. high tides about +0.5 ft to +0.9 ft compared with the tide table (usual for these months +0.2 ft to +0.3 ft; the middle path of a model fitted to every winter since 1950 at San Francisco: how hig,,,2026-12-09
+{date}. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. NOAA projection {n} ft above average high tide ({n2} ft NAVD88). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}. Astronomical high tide (the tide table reaches the {n5}-year tide).,,3,Tides (#months @aria-label),"e.g. jueves, 10 de diciembre. High enough to flood near the Bay shoreline and in low-lying areas along tidally connected creeks. NOAA projection 1.9 ft above average high tide (8.9 ft NAVD88). Tide ta",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), at King Tide height (the {n4}-year tide, {n5} ft above average high tide ({n6} ft NAVD88)). Lines: measured until now, then the tide table.",,3,Tides?side=coast (#ch0 @aria-label),"e.g. Tide graph for Monterey, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 2.30 ft above average high tide (7.78 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), at King Ti",,,2026-12-09
+"{date}, today. Higher than an average high tide. Highest tide {n} ft above average high tide ({n2} ft NAVD88) at {time} (tide table). Astronomical high tide (the tide table reaches the {n3}-year tide).",,3,Tides?side=coast (#months @aria-label),"e.g. miércoles, 9 de diciembre, today. Higher than an average high tide. Highest tide 2.3 ft above average high tide (7.8 ft NAVD88) at 6:06 AM (tide table). Astronomical high tide (the tide table rea",,,2026-12-09
+"Coast tides: Higher than usual. Tomorrow, {time}–{time2} · +{n} more this week",,3,index (#rows @aria-label),"e.g. Coast tides: Higher than usual. Tomorrow, 5:15 a–8:45 a.m. · +4 more this week",,,2026-12-09
+"Map of {name} and its watershed, showing the creek level gauge at {name2}, rain gauge at {name3} and a hillside rain gauge at {name4}.",,3,Creeks (#cmapI @alt),"e.g. Map of Colma Creek and its watershed, showing the creek level gauge at Orange Memorial Park, rain gauge at Orange Memorial Park and a hillside rain gauge at San Bruno Mountain.",,,2026-12-09
+"Map of {name} and its watershed, showing the creek level gauge at {name2} and rain gauge at {name3}.",,3,Creeks (#cmapI @alt),"e.g. Map of San Bruno Creek and its watershed, showing the creek level gauge at First Avenue and rain gauge at First Avenue.",,,2026-12-09
+"{date}, today. Close to the flood level: about {n} ft above average high tide ({n2} ft NAVD88). Highest tide {n3} ft above average high tide ({n4} ft NAVD88) at {time} (tide table).",,3,Tides (#months @aria-label),"e.g. miércoles, 9 de diciembre, today. Close to the flood level: about 1.20 ft above average high tide (8.22 ft NAVD88). Highest tide 1.2 ft above average high tide (8.2 ft NAVD88) at 6:06 AM (tide ta",,,2026-12-09
+None through junio.,,3,Tides (#flist),,,,2026-12-09
+"⚠ Possible flood-level tides jue {n} vie {n2} sáb {n3} dom {n4} and lun {n5} if the Bay stays about {n6} ft higher than the tide table, its average at high tide over the past two weeks.",,3,Tides (#tech0),"e.g. ⚠ Possible flood-level tides jue 10, vie 11, sáb 12, dom 13 and lun 14 if the Bay stays about 1.12 ft higher than the tide table, its average at high tide over the past two weeks.",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), below the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, then the tide table, and after that a gray dotted line: the tide table plus {n6} ft, the Bay’s average offset over the past {n7} days, if it stays that high.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 1.20 ft above average high tide (8.22 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), below ",,,2026-12-09
+"{date}, today. NOAA projection {n} ft below average high tide ({n2} ft NAVD88). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}.",,3,Tides (#months @aria-label),"e.g. miércoles, 9 de diciembre, today. NOAA projection 0.6 ft below average high tide (6.4 ft NAVD88). Tide table: 1.2 ft above average high tide (8.2 ft NAVD88) at 6:06 AM.",,,2026-12-09
+"Coast tides: Higher than usual. Today, {time}–{time2} · +{n} more this week",,3,index (#rows @aria-label),"e.g. Coast tides: Higher than usual. Today, 5 p–8:15 p.m. · +10 more this week",,,2026-12-09
+"Today, {time}–{time2} · +{n} more this week",,3,index (#rows),"e.g. Today, 5 p–8:15 p.m. · +10 more this week",,,2026-12-09
+"· up to ≈{n} ft above average high tide ({n2} ft NAVD88) (estimate, then seasonal outlook, then tide table)",,3,Tides (#flist),"e.g. · up to ≈3.4 ft above average high tide (10.4 ft NAVD88) (estimate, then seasonal outlook, then tide table)",,,2026-12-09
+"⚠ Possible flood-level tides mié {n} if the Bay stays about {n2} ft higher than the tide table, its average at high tide over the past two weeks.",,3,Tides (#tech0),"e.g. ⚠ Possible flood-level tides mié 9 if the Bay stays about 1.12 ft higher than the tide table, its average at high tide over the past two weeks.",,,2026-12-09
+"Tide graph for {name}, today and the next {n} days, in feet NAVD88. Highest ahead in this view: {n2} ft above average high tide ({n3} ft NAVD88), {date} {time} (tide table), at or above the flood level ({n4} ft above average high tide ({n5} ft NAVD88); provisional). Lines: measured until now, then the tide table, and after that a gray dotted line: the tide table plus {n6} ft, the Bay’s average offset over the past {n7} days, if it stays that high.",,3,Tides (#ch0 @aria-label),"e.g. Tide graph for Redwood City, today and the next 6 days, in feet NAVD88. Highest ahead in this view: 2.30 ft above average high tide (9.32 ft NAVD88), vie, 11 de dic 7:48 a.m. (tide table), at or ",,,2026-12-09
+"{date}, today. Higher than an average high tide. NOAA projection {n} ft above average high tide ({n2} ft NAVD88). Tide table: {n3} ft above average high tide ({n4} ft NAVD88) at {time}. Astronomical high tide (the tide table reaches the {n5}-year tide).",,3,Tides (#months @aria-label),"e.g. miércoles, 9 de diciembre, today. Higher than an average high tide. NOAA projection 0.5 ft above average high tide (7.5 ft NAVD88). Tide table: 2.3 ft above average high tide (9.3 ft NAVD88) at 6",,,2026-12-09
+"· up to ≈{n} ft above average high tide ({n2} ft NAVD88) (NOAA projection, then estimate, then seasonal outlook, then tide table)",,3,Tides (#flist),"e.g. · up to ≈3.4 ft above average high tide (10.4 ft NAVD88) (NOAA projection, then estimate, then seasonal outlook, then tide table)",,,2026-12-09
+· Flooding likely ›,,3,Gauge?site=41101 (#feeds),,,,2026-12-09
+· Not reporting ›,,3,Gauge?site=41107 (#feeds),,,,2026-12-09

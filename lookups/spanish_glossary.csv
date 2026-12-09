@@ -1,0 +1,36 @@
+﻿english,spanish,note
+Flood Warning,Aviso de inundación,NWS alert name: NWS uses Aviso for Warning. Confirm against NWS's Spanish alert names.
+Flood Watch,Vigilancia de inundación,NWS alert name: Vigilancia for Watch.
+Flood Advisory,Advertencia de inundación,NWS alert name: Advertencia for Advisory (the weakest of the three).
+Flood Statement,Declaración de inundación,NWS alert name: Declaración for Statement.
+Flash Flood Warning,Aviso de inundación repentina,NWS alert name
+Flash Flood Watch,Vigilancia de inundación repentina,NWS alert name
+Coastal Flood Warning,Aviso de inundación costera,NWS alert name
+Coastal Flood Watch,Vigilancia de inundación costera,NWS alert name
+Coastal Flood Advisory,Advertencia de inundación costera,NWS alert name
+Coastal Flood Statement,Declaración de inundación costera,NWS alert name
+High Surf Warning,Aviso de oleaje alto,NWS alert name
+High Surf Advisory,Advertencia de oleaje alto,NWS alert name
+Beach Hazards Statement,Declaración de peligros en la playa,NWS alert name
+Special Weather Statement,Declaración especial del tiempo,NWS alert name
+Wind Advisory,Advertencia de viento,NWS alert name
+High Wind Warning,Aviso de viento fuerte,NWS alert name
+National Weather Service,Servicio Nacional de Meteorología,Spanish name NWS uses for itself
+Flooding likely,Inundación probable,"FEWS status word (highest). Proposed; the reviewer picks the final wording, then it's used everywhere."
+Be ready,Esté preparado,FEWS status word. Proposed.
+Stay alert,Manténgase alerta,FEWS status word. Proposed.
+No alerts,Sin alertas,FEWS status word. Proposed.
+Not reporting,Sin datos,FEWS status for a quiet gauge. Proposed.
+Rising fast,Subiendo rápido,creek trend. Proposed.
+Holding steady,Estable,creek trend. Proposed.
+average high tide,marea alta promedio,MHHW in plain words. Proposed.
+King Tide,marea rey,Proposed; used by California's King Tides Project in Spanish.
+tide table,tabla de mareas,
+creek,arroyo,Proposed; creek names stay in English (Colma Creek).
+gauge,medidor,creek or tide gauge. Proposed; some agencies use estación.
+sandbags,sacos de arena,
+SMC Alert,SMC Alert,program name: kept in English
+OneShoreline,OneShoreline,name: kept
+NAVD88,NAVD88,datum: kept
+MHHW,MHHW,kept; the pages explain it
+NOAA,NOAA,kept
