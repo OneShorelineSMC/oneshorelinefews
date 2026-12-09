@@ -2426,6 +2426,9 @@
 <text class="t h" x="229.7" y="200.2" font-size="14" font-weight="700" text-anchor="start">Above Stone Dam</text>
 <circle class="gs" cx="220.2" cy="205.8" r="7" fill="#0A5587" stroke="#fff" stroke-width="2"/>
 <text class="t h" x="95.2" y="209.8" font-size="14" font-weight="700" text-anchor="start">Below Stone Dam</text>
+<rect class="gr" x="213.5" y="311.3" width="10" height="10" fill="#5b6b7c" stroke="#fff" stroke-width="2"/>
+<circle class="gs" cx="228.5" cy="309.3" r="7" fill="#0A5587" stroke="#fff" stroke-width="2"/>
+<text class="t h" x="239.5" y="313.3" font-size="14" font-weight="700" text-anchor="start">Highway 92</text>
 <circle class="gs" cx="145.1" cy="364.1" r="7" fill="#0A5587" stroke="#fff" stroke-width="2"/>
 <text class="t h" x="156.1" y="368.1" font-size="14" font-weight="700" text-anchor="start">Half Moon Bay</text>
 <rect class="gr" x="165.3" y="136.1" width="12" height="12" fill="#5b6b7c" stroke="#fff" stroke-width="2"/>
