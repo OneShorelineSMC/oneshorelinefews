@@ -130,6 +130,22 @@ How settings were chosen: the highest setting that still warned before all, or a
 
 </details>
 
+### Pilarcitos Creek near Highway 92
+
+| | |
+|---|---|
+| Source and ID | OneRain 41301 ([gauge page](https://oneshorelineearlywarning.onerain.com/sensor/?site_id=49&site=cd0539bc-47ab-4f1f-960c-e32274a77904&device_id=3&device=5f253cec-9daa-437f-86c0-df7656376810)) |
+| Location | **To add** |
+| Reports | To confirm (readings about every 30 minutes so far) |
+| Record starts | Dec 2026 (new) |
+| Affected by the tide? | No |
+| Rising-fast indicator | 0.5 ft within an hour (default) · **Not tested (new gauge)** |
+| Why this rising-fast setting | No record yet: uses the default rising-fast setting (RISE_FT) until a season of storms can be tested |
+| History and known issues | New OneShoreline gauge (OneRain 41301), deployed Dec 2026 where Pilarcitos Creek runs along Highway 92, between Stone Dam and Half Moon Bay. Read 0.42–0.46 ft in dry weather on Dec 8–9. |
+| Note shown on the 2026 Update page | New OneShoreline gauge (Dec 2026) · No flood levels set yet |
+
+**Flood levels:** none in the 2026 Update, so this creek's status comes from indicators only (rain and rising fast).
+
 ### Pilarcitos Creek at Half Moon Bay
 
 | | |
@@ -176,6 +192,7 @@ How settings were chosen: the highest setting that still warned before all, or a
 | Gauge | OneRain ID | Location | Where | Use in the 2026 Update |
 |---|---|---|---|---|
 | Pilarcitos Dam | PLD | 37.54800, -122.42200 | upper watershed | Shown on the 2026 Update page and counts toward the rain indicator |
+| Highway 92 | 41301 | **To add** | middle watershed | Shown on the 2026 Update page and counts toward the rain indicator |
 
 **Rain indicator** (Heavy, Very heavy, Intense). Why these numbers: for most creeks there is no record of how much rain causes flooding, so the rain indicator says how **rare** the rain is instead. It uses NOAA Atlas 14, the federal standard for rainfall frequency, at each gauge's own location, so the same word means equally rare rain at every gauge. The three steps are the 1-, 2- and 5-year storm: Heavy is reached in most years (about a 63% chance each year), Very heavy in about 2 years in 5 (39%), Intense in about 1 year in 5 (18%). Status: **Provisional**: a starting point, not yet checked against past floods on this creek.
 
@@ -188,6 +205,9 @@ The rain indicator uses the heaviest rain over any window: Heavy = 1-year storm,
 | Pilarcitos Dam | Heavy (1-year) | 0.316 | 0.444 | 0.629 | 2.89 |
 | Pilarcitos Dam | Very heavy (2-year) | 0.383 | 0.539 | 0.763 | 3.66 |
 | Pilarcitos Dam | Intense (5-year) | 0.473 | 0.665 | 0.942 | 4.68 |
+| Highway 92 | Heavy (1-year) | – | – | – | – |
+| Highway 92 | Very heavy (2-year) | – | – | – | – |
+| Highway 92 | Intense (5-year) | – | – | – | – |
 
 Source: NOAA Atlas 14 Vol. 6 v2, partial-duration series, point estimate at the gauge (pulled 2026-10-13).
 
@@ -207,6 +227,8 @@ On the 2026 Update's public pages this creek shows readings only; its status sho
 | Pilarcitos Creek above Stone Dam | Rising fast | 0.25 ft within an hour | nothing comparable | 2026 Update only | – |
 | Pilarcitos Creek below Stone Dam | Flood levels | none set | none set | – | – |
 | Pilarcitos Creek below Stone Dam | Rising fast | off | nothing comparable | 2026 Update only | – |
+| Pilarcitos Creek near Highway 92 | Flood levels | none set | none set | – | – |
+| Pilarcitos Creek near Highway 92 | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
 | Pilarcitos Creek at Half Moon Bay | Flood Monitoring | 7.50 ft | 7.50 ft ("Potential flooding") | Same | none |
 | Pilarcitos Creek at Half Moon Bay | Flood Watch | 9.10 ft | 9.10 ft ("Flooding probable with continued rain") | Same | **On** (rule #33) |
 | Pilarcitos Creek at Half Moon Bay | Flood Warning | 17.00 ft | 17.00 ft ("Flooding likely in downstream reaches") | Same | **On** (rule #32) |
@@ -228,6 +250,7 @@ No OneRain rain thresholds on: Pilarcitos Dam.
 
 - Below Pilarcitos Lake Spillway (stage): USGS 111626182 and OneRain PLD (Pilarcitos Dam) are at the same spot
 - Pilarcitos Dam (rain): check they open the Rain Increment sensor
+- Highway 92 (stage): how often it reports (set as on change until there is a week of record)
 
 </details>
 

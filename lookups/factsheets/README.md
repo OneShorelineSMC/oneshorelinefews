@@ -13,7 +13,7 @@ One page per creek in the **FEWS 2026 Update**, the new public creek and tide st
 | [San Francisquito Creek](sanfrancisquito.md) | Staff preview only | Woodside; Portola Valley; Menlo Park; East Palo Alto; Palo Alto; Stanford (unincorporated Santa Clara County) | 1 | 3 | Yes | 3 |
 | [San Mateo Creek](sanmateo.md) | Staff preview only | Hillsborough; San Mateo | 1 | 1 | Yes | 4 |
 | [Green Hills Creek](greenhills.md) | Staff preview only | Millbrae | 1 | 1 | None | 3 |
-| [Pilarcitos Creek](pilarcitos.md) | Staff preview only | Half Moon Bay; unincorporated Pilarcitos Canyon (SFPUC lands above Stone Dam) | 4 | 1 | Yes | 5 |
+| [Pilarcitos Creek](pilarcitos.md) | Staff preview only | Half Moon Bay; unincorporated Pilarcitos Canyon (SFPUC lands above Stone Dam) | 5 | 2 | Yes | 5 |
 | [San Gregorio Creek](sangregorio.md) | Staff preview only | Unincorporated San Gregorio; La Honda (upper watershed) | 1 | 1 | Yes | 4 |
 | [Pescadero Creek](pescadero.md) | Staff preview only | Unincorporated Pescadero; Loma Mar; La Honda area | 2 | 1 | Yes | 3 |
 | [Butano Creek](butano.md) | Staff preview only | Unincorporated Pescadero | 2 | 1 | Yes | 3 |
