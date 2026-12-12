@@ -167,11 +167,33 @@ try:
         return files[u]
     R.main(["rrfs.py", out], fetch=half, now=NOW + dt.timedelta(hours=1))
     d2 = json.load(open(out))
-    check("one product down: the other is used, the old one kept, problem noted",
-          "15" in d2["products"] and d2["creeks"]["sanbruno"].get("p15") and any("15min" in p for p in d2["problems"]))
-    R.main(["rrfs.py", out], fetch=lambda u: (_ for _ in ()).throw(OSError("down")), now=NOW + dt.timedelta(hours=2))
+    check("one product down: the saved copy is used, a note (not a problem) while its run is still current",
+          "15" in d2["products"] and d2["creeks"]["sanbruno"].get("p15") and any("15-minute" in p and "still current" in p for p in d2["notes"])
+          and not any("15min" in p for p in d2["problems"]))
+    check("saved copies kept beside the output", os.path.exists(os.path.join(tmp, "rrfs_raw_60.csv")) and os.path.exists(os.path.join(tmp, "rrfs_raw_15.csv")))
+
+    def slow(u):
+        raise OSError("<urlopen error timed out>")
+    R.main(["rrfs.py", out], fetch=slow, now=NOW + dt.timedelta(hours=2))
     d3 = json.load(open(out))
-    check("both down: previous forecast kept with the problems", d3["creeks"]["sanbruno"]["peak60"] and len(d3["problems"]) == 2)
+    check("both time out (staff, 2026-12-11): everything built from the saved copies, watersheds and county grid too",
+          d3["creeks"]["sanbruno"]["peak60"] and "max" in d3["watersheds"]["SAN PEDRO CREEK"]["p60"] and d3["grid"]
+          and d3["watersheds"]["SAN PEDRO CREEK"]["totals_from"] == d["watersheds"]["SAN PEDRO CREEK"]["totals_from"]
+          and not any("qpf" in p or "forecast" in p for p in d3["problems"]) and len(d3["notes"]) == 2 and all("timed out" in n for n in d3["notes"]))
+    R.main(["rrfs.py", out], fetch=slow, now=NOW + dt.timedelta(hours=11))
+    d4 = json.load(open(out))
+    check("still failing once the next run should be out: a problem naming the run shown",
+          any("hourly forecast" in p and "still showing the 2026-11-20T12:00Z run" in p for p in d4["problems"])
+          and any("15-minute" in p for p in d4["problems"]))
+    calls = []
+
+    def flaky(u):
+        calls.append(u)
+        if len(calls) == 1:
+            raise OSError("<urlopen error timed out>")
+        return files[u]
+    R.main(["rrfs.py", out], fetch=flaky, now=NOW + dt.timedelta(hours=3))
+    check("a failed download is tried once more", len(calls) == 3 and not json.load(open(out))["notes"])
     old = make_csv("qpf01rrfs", RUN60 - dt.timedelta(days=2), STEPS60, v60)
     R.main(["rrfs.py", out], fetch=lambda u: old if "qpf01" in u else F15, now=NOW)
     check("a run over 30 hours old isn't used", any("30 hours" in p for p in json.load(open(out))["problems"]))

@@ -19,6 +19,11 @@ the Creeks page shades them). The wettest grid point is kept but never rated: it
 
 It never changes a creek's status, and the pages show it only in the staff view (?preview=1), never on the kiosks.
 
+Each file is saved as downloaded (rrfs_raw_60.csv, rrfs_raw_15.csv, kept on the data branch). A download that fails is
+tried once more; if it still fails, the saved copy is used (under 30 hours old), so the staff page keeps every graph.
+While the saved run is still the newest one CW3E would have posted (STALE), that's only a note in the file ("notes");
+after that it's listed in "problems", which the Rain Forecast page shows (staff, 2026-12-11).
+
 Every new run is also added to rrfs_log.csv (run, product, creek, step, inches; steps with rain only), kept for
 LOG_DAYS, so the forecasts can be checked against the gauges after a storm.
 
@@ -45,7 +50,21 @@ UTC = dt.timezone.utc
 SIZE_MIN = (15, 30, 60, 180, 360, 1440)   # windows rated against Atlas 14 (15-60 min from the 15-minute product)
 
 
-def get(url, timeout=60):
+# the forecast names on the staff page; how old a run can be before CW3E's next one should be out (hourly product:
+# a run every 6 hours, posted a few hours after its start; 15-minute product: every hour)
+LABEL = {"60": "The hourly forecast (qpf01rrfs)", "15": "The 15-minute forecast (qpf15minrrfs)"}
+STALE = {"60": dt.timedelta(hours=10), "15": dt.timedelta(hours=4)}
+
+
+def fetch_retry(fetch, url):
+    """One more try if the first download fails (a timeout is usually a slow moment at the datashare)."""
+    try:
+        return fetch(url)
+    except Exception:  # noqa: BLE001
+        return fetch(url)
+
+
+def get(url, timeout=60):   # two tries of each file: at most 4 minutes in the 6-minute step
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8-sig")
@@ -539,16 +558,42 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
             creeks_file = json.load(f)
     except (OSError, ValueError):
         creeks_file = {}
-    problems, products = [], {}
+    problems, products, notes = [], {}, []
     for key, rel in PRODUCTS.items():
+        # each file as downloaded is saved (rrfs_raw_60.csv, rrfs_raw_15.csv beside the output), so a download that
+        # fails or times out (cw3e-datashare is sometimes slow, staff 2026-12-11) falls back to the last good copy and
+        # everything (creeks, watersheds, the county grid) is built from it as before
+        cache = os.path.join(os.path.dirname(path) or ".", f"rrfs_raw_{key}.csv")
         try:
-            run, steps, grid = parse_csv(fetch(BASE + rel))
+            text = fetch_retry(fetch, BASE + rel)
+            run, steps, grid = parse_csv(text)
+        except Exception as e:  # noqa: BLE001 - one product failing keeps the other
+            why = "timed out" if "timed out" in str(e) else f"{type(e).__name__}: {e}"
+            try:
+                with open(cache, encoding="utf-8") as f:
+                    run, steps, grid = parse_csv(f.read())
+            except Exception:  # noqa: BLE001 - no saved copy (or a bad one): as before
+                problems.append(f"{rel}: {why}"[:200])
+                continue
             if now - run > dt.timedelta(hours=30):
-                problems.append(f"{rel}: run {iso(run)} is more than 30 hours old; not used")
+                problems.append(f"{rel}: {why}; the saved run ({iso(run)}) is more than 30 hours old"[:200])
                 continue
             products[key] = (run, steps, grid)
-        except Exception as e:  # noqa: BLE001 - one product failing keeps the other
-            problems.append(f"{rel}: {type(e).__name__}: {e}"[:200])
+            msg = f"{LABEL[key]} didn't download this check ({why})"[:160]
+            if now - run > STALE[key]:   # behind: CW3E's newer run should be out by now
+                problems.append(f"{msg}; still showing the {iso(run)} run")
+            else:                        # one missed download, and the saved run is still the latest one expected
+                notes.append(f"{msg}; the saved {iso(run)} run is still current")
+            continue
+        if now - run > dt.timedelta(hours=30):
+            problems.append(f"{rel}: run {iso(run)} is more than 30 hours old; not used")
+            continue
+        products[key] = (run, steps, grid)
+        try:
+            with open(cache, "w", encoding="utf-8") as f:
+                f.write(text)
+        except OSError:
+            pass
     if not products:
         previous.setdefault("problems", [])
         previous["problems"] = problems
@@ -577,6 +622,7 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
         "grid": grid_totals(products, now),
         "watersheds": watersheds,
         "problems": problems,
+        "notes": notes,
     }
     # keep a product that failed this time from the previous file (only while its run is under 30 hours old)
     for key in PRODUCTS:
@@ -593,6 +639,8 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
     # the log: the creeks, and the hourly forecast for the watersheds without a gauge (the 15-minute one for those with a graph)
     n = append_log(os.path.join(os.path.dirname(path) or ".", "rrfs_log.csv"), products,
                    dict(creeks, **{"ws:" + k: v for k, v in watersheds.items()}), now)
+    for n in notes:
+        print("note:", n)
     for k, (r, s, g) in products.items():
         print(f"rrfs {k}-min: run {iso(r)}, {len(s)} steps to {iso(s[-1])}, {len(g)} grid points")
     for cid, e in creeks.items():
