@@ -72,6 +72,8 @@ jobs:
             git show FETCH_HEAD:waves.json > out/waves.json 2>/dev/null || true
             git show FETCH_HEAD:rrfs.json > out/rrfs.json 2>/dev/null || true
             git show FETCH_HEAD:rrfs_log.csv > out/rrfs_log.csv 2>/dev/null || true
+            git show FETCH_HEAD:rrfs_raw_60.csv > out/rrfs_raw_60.csv 2>/dev/null || true
+            git show FETCH_HEAD:rrfs_raw_15.csv > out/rrfs_raw_15.csv 2>/dev/null || true
             git show FETCH_HEAD:rrfs_review.json > out/rrfs_review.json 2>/dev/null || true
             git show FETCH_HEAD:bayside.json > out/bayside.json 2>/dev/null || true
             git show FETCH_HEAD:atlas14_watersheds.json > out/atlas14_watersheds.json 2>/dev/null || true
@@ -213,7 +215,7 @@ jobs:
           git add creeks.json sanbruno.json $( [ -f sites.json ] && echo sites.json ) $( [ -f status_log.csv ] && echo status_log.csv ) $( [ -s creeks_7day.json ] && echo creeks_7day.json ) $( [ -s tide_offset.json ] && echo tide_offset.json ) \
             $( [ -s outlet_tides.json ] && echo outlet_tides.json ) $( [ -s outlet_tides_log.csv ] && echo outlet_tides_log.csv ) \
             $( [ -s tide_tracker.json ] && echo tide_tracker.json ) $( [ -s tide_tracker_history.json ] && echo tide_tracker_history.json ) \
-            $( [ -s storm_tracker.json ] && echo storm_tracker.json ) $( [ -s waves.json ] && echo waves.json ) $( [ -s rrfs.json ] && echo rrfs.json ) $( [ -s rrfs_log.csv ] && echo rrfs_log.csv ) $( [ -s atlas14_watersheds.json ] && echo atlas14_watersheds.json ) $( [ -s alert_review.json ] && echo alert_review.json alert_review.csv ) $( [ -s rrfs_review.json ] && echo rrfs_review.json rrfs_review.csv ) $( [ -s bayside.json ] && echo bayside.json ) $( [ -s road_closures.json ] && echo road_closures.json ) $( [ -s sfcjpa.json ] && echo sfcjpa.json ) $( [ -s monthly_summary.json ] && echo monthly_summary.json ) \
+            $( [ -s storm_tracker.json ] && echo storm_tracker.json ) $( [ -s waves.json ] && echo waves.json ) $( [ -s rrfs.json ] && echo rrfs.json ) $( [ -s rrfs_log.csv ] && echo rrfs_log.csv ) $( [ -s rrfs_raw_60.csv ] && echo rrfs_raw_60.csv ) $( [ -s rrfs_raw_15.csv ] && echo rrfs_raw_15.csv ) $( [ -s atlas14_watersheds.json ] && echo atlas14_watersheds.json ) $( [ -s alert_review.json ] && echo alert_review.json alert_review.csv ) $( [ -s rrfs_review.json ] && echo rrfs_review.json rrfs_review.csv ) $( [ -s bayside.json ] && echo bayside.json ) $( [ -s road_closures.json ] && echo road_closures.json ) $( [ -s sfcjpa.json ] && echo sfcjpa.json ) $( [ -s monthly_summary.json ] && echo monthly_summary.json ) \
             $( [ -s community_flood_reports.json ] && echo community_flood_reports.json ) $( [ -d community_flood_reports ] && [ -n "$(ls -A community_flood_reports)" ] && echo community_flood_reports )
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
