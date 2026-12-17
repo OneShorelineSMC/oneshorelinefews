@@ -24,6 +24,13 @@ tried once more; if it still fails, the saved copy is used (under 30 hours old),
 While the saved run is still the newest one CW3E would have posted (STALE), that's only a note in the file ("notes");
 after that it's listed in "problems", which the Rain Forecast page shows (staff, 2026-12-11).
 
+The longer outlook (staff, 2026-12-17): AQPI also posts a 6-hour rain forecast out to about 11 days as three
+ensemble percentiles, qpf06p10 / qpf06p50 / qpf06p90 (SMCEM_qpf06pNN.csv, same layout, its own grid). Each creek's
+watershed (and each ungauged watershed with a graph) gets the watershed average of each ("e6": p10, p50, p90 per
+6-hour step) for the Rain Forecast page's "Next 11 days" graphs: the middle forecast as bars, the 10th-90th as a range.
+A percentile at each step is not a storm total: adding up the p90 steps overstates the high case. The files are fetched
+only when the saved run is ENSEMBLE_EVERY old (new runs come about every 6 hours) and saved as rrfs_raw_e6pNN.csv.
+
 Every new run is also added to rrfs_log.csv (run, product, creek, step, inches; steps with rain only), kept for
 LOG_DAYS, so the forecasts can be checked against the gauges after a storm.
 
@@ -52,6 +59,9 @@ SIZE_MIN = (15, 30, 60, 180, 360, 1440)   # windows rated against Atlas 14 (15-6
 
 # the forecast names on the staff page; how old a run can be before CW3E's next one should be out (hourly product:
 # a run every 6 hours, posted a few hours after its start; 15-minute product: every hour)
+ENSEMBLE = {"p10": "qpf06p10/SMCEM_qpf06p10.csv", "p50": "qpf06p50/SMCEM_qpf06p50.csv", "p90": "qpf06p90/SMCEM_qpf06p90.csv"}
+ENSEMBLE_EVERY = dt.timedelta(hours=5)    # fetch again once the saved run is this old
+ENSEMBLE_STALE = dt.timedelta(hours=36)   # older than this: not shown
 LABEL = {"60": "The hourly forecast (qpf01rrfs)", "15": "The 15-minute forecast (qpf15minrrfs)"}
 STALE = {"60": dt.timedelta(hours=10), "15": dt.timedelta(hours=4)}
 
@@ -490,6 +500,52 @@ def build(products, creeks_file, points, sheds, now):
     return out
 
 
+def ensemble_area(ens, point, sheds):
+    """{"p10": [...], "p50": [...], "p90": [...], "points": n, "how": ...}: the watershed average of each percentile
+    per 6-hour step (each file's own grid points inside the watershed)."""
+    out = {}
+    for q, (run, steps, grid) in ens.items():
+        a = assign(grid, {"x": point}, sheds)["x"]
+        out[q] = series(grid, a["idx"], len(steps))[0]
+        if q == "p50":
+            out.update(points=len(a["idx"]), how=a["how"])
+    return out
+
+
+def load_ensemble(fetch, folder, previous, now, problems, notes):
+    """{"p10"|"p50"|"p90": (run, steps, grid)} from AQPI's 6-hour ensemble files: downloaded only when the saved run
+    is ENSEMBLE_EVERY old, else read from the saved copies (rrfs_raw_e6pNN.csv). Only the files of the newest run."""
+    old = (previous.get("ensemble") or {}).get("run")
+    due = not old or now - parse_iso(old) >= ENSEMBLE_EVERY
+    ens = {}
+    for q, rel in ENSEMBLE.items():
+        cache = os.path.join(folder, f"rrfs_raw_e6{q}.csv")
+        got = None
+        if due:
+            try:
+                text = fetch_retry(fetch, BASE + rel)
+                got = parse_csv(text)
+                with open(cache, "w", encoding="utf-8") as f:
+                    f.write(text)
+            except Exception as e:  # noqa: BLE001 - the saved copy, then nothing
+                notes.append(f"{rel} didn't download this check ({'timed out' if 'timed out' in str(e) else type(e).__name__})"[:160])
+        if got is None:
+            try:
+                with open(cache, encoding="utf-8") as f:
+                    got = parse_csv(f.read())
+            except Exception:  # noqa: BLE001
+                continue
+        if now - got[0] > ENSEMBLE_STALE:
+            continue
+        ens[q] = got
+    if "p50" not in ens:
+        if due:
+            problems.append("The 11-day outlook (AQPI qpf06p50) isn't available: no run in the last 36 hours")
+        return {}
+    run = ens["p50"][0]
+    return {q: v for q, v in ens.items() if v[0] == run}   # the low and high case only from the same run
+
+
 def grid_totals(products, now):
     """Every county grid point with its forecast for the next 6 and 24 hours (hourly product; for the staff page's map):
     {"pts": [[lon, lat, in_6h, in_24h], ...], "run": ...}. The 15-minute product's points are the same grid."""
@@ -608,10 +664,20 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
     if missing:
         problems.append("watersheds not found in data/watersheds.geojson: " + ", ".join(missing))
     creeks = build(products, creeks_file, points, sheds, now)
+    folder = os.path.dirname(path) or "."
+    ens = load_ensemble(fetch, folder, previous, now, problems, notes)
+    if ens:
+        for cid, e in creeks.items():
+            if cid in points:
+                e["e6"] = ensemble_area(ens, points[cid], sheds)
     wss = load_ungauged()
     wfreq, wprob = watershed_freq(os.path.join(os.path.dirname(path) or ".", "atlas14_watersheds.json"), wss, pfds_fetch or pfds)
     problems += wprob
     watersheds = build_ungauged(products, wss, sheds, wfreq, now) if wss else {}
+    if ens:
+        for w in wss:
+            if w["graph"] and w["watershed"] in watersheds:
+                watersheds[w["watershed"]]["e6"] = ensemble_area(ens, {"lat": w["lat"], "lon": w["lon"], "watersheds": [w["watershed"]]}, sheds)
     result = {
         "generated_utc": iso(now),
         "source": "AQPI / CW3E RRFS rain forecast (QPF), San Mateo County grid points",
@@ -620,6 +686,8 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
                      for k, (r, s, g) in products.items()},
         "creeks": creeks,
         "grid": grid_totals(products, now),
+        "ensemble": {"run": iso(ens["p50"][0]), "step_min": 360, "steps": [iso(t) for t in ens["p50"][1]], "have": sorted(ens),
+                     "source": "AQPI 6-hour ensemble percentiles (qpf06p10, qpf06p50, qpf06p90)"} if ens else None,
         "watersheds": watersheds,
         "problems": problems,
         "notes": notes,
@@ -639,8 +707,8 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
     # the log: the creeks, and the hourly forecast for the watersheds without a gauge (the 15-minute one for those with a graph)
     n = append_log(os.path.join(os.path.dirname(path) or ".", "rrfs_log.csv"), products,
                    dict(creeks, **{"ws:" + k: v for k, v in watersheds.items()}), now)
-    for n in notes:
-        print("note:", n)
+    for msg in notes:
+        print("note:", msg)
     for k, (r, s, g) in products.items():
         print(f"rrfs {k}-min: run {iso(r)}, {len(s)} steps to {iso(s[-1])}, {len(g)} grid points")
     for cid, e in creeks.items():

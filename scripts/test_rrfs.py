@@ -58,6 +58,26 @@ STEPS60 = [RUN60 + dt.timedelta(hours=h) for h in range(1, 85) if not (h > 24 an
 RUN15 = dt.datetime(2026, 11, 20, 15, tzinfo=UTC)
 STEPS15 = [RUN15 + dt.timedelta(minutes=15 * k) for k in range(1, 73)]
 F60 = make_csv("qpf01rrfs", RUN60, STEPS60, v60)
+# AQPI's 6-hour ensemble percentiles (staff, 2026-12-17): its own coarser grid, 46 steps of 6 hours
+ENSRUN = dt.datetime(2026, 11, 20, 12, tzinfo=UTC)
+ENSSTEPS = [ENSRUN + dt.timedelta(hours=6 * k) for k in range(1, 47)]
+
+
+def make_ens(q):
+    head = "name,institution,gridpoint,run_time," + ",".join(f"qpf06{q}_{t:%Y%m%d%H%M}" for t in ENSSTEPS)
+    rows = [head]
+    lat = 37.1
+    while lat < 37.85:
+        lon = -122.55
+        while lon < -122.05:
+            vals = ",".join("%g" % ({"p10": 0.0, "p50": 0.05, "p90": 0.4}[q] if k in (3, 4) else 0.0) for k in range(len(ENSSTEPS)))
+            rows.append(f"Somewhere,SMC_EM,POINT ({round(lon, 4)} {round(lat, 4)}),{ENSRUN:%Y-%m-%d %H:%M},{vals}")
+            lon += 0.025
+        lat += 0.025
+    return "\n".join(rows) + "\n"
+
+
+ENS = {R.BASE + rel: make_ens(q) for q, rel in R.ENSEMBLE.items()}
 F15 = make_csv("qpf15minrrfs", RUN15, STEPS15, lambda lon, lat, t: 0.1 if t.hour == 16 and t.minute == 30 else 0.0)
 
 run, steps, grid = R.parse_csv(F60)
@@ -126,7 +146,7 @@ try:
         pass
     with open(os.path.join(tmp, "creeks.json"), "w") as f:
         json.dump(creeks_file, f)
-    files = {R.BASE + R.PRODUCTS["60"]: F60, R.BASE + R.PRODUCTS["15"]: F15}
+    files = dict({R.BASE + R.PRODUCTS["60"]: F60, R.BASE + R.PRODUCTS["15"]: F15}, **ENS)
     out = os.path.join(tmp, "rrfs.json")
     R.main(["rrfs.py", out], fetch=lambda u: files[u], now=NOW)
     d = json.load(open(out))
@@ -144,6 +164,14 @@ try:
     check("output: average never above the wettest point", all(a_ <= m for a_, m in zip(sb["p60"]["avg"], sb["p60"]["max"]) if a_ is not None))
     if creeks_file.get("sensors"):
         check("output: storm size against Atlas 14 at the main gauge", "size" in sb and sb["size"]["number"] in ("41102", 41102))
+    E = d["ensemble"]
+    check("11-day outlook: the ensemble's run, 46 six-hour steps and all three percentiles",
+          E["run"] == "2026-11-20T12:00Z" and len(E["steps"]) == 46 and E["step_min"] == 360 and E["have"] == ["p10", "p50", "p90"])
+    check("11-day outlook: each creek's watershed average per step (middle 0.05 in, high case 0.4 in in steps 4 and 5)",
+          sb["e6"]["p50"][3] == 0.05 and sb["e6"]["p90"][4] == 0.4 and sb["e6"]["p10"][3] == 0 and sb["e6"]["p50"][0] == 0 and sb["e6"]["points"] >= 2)
+    check("11-day outlook: watersheds with a graph get it, table-only ones don't",
+          "e6" in d["watersheds"]["SAN PEDRO CREEK"] and "e6" not in d["watersheds"]["BOLSA POINT"])
+    check("11-day outlook: saved copies of the three files", all(os.path.exists(os.path.join(tmp, f"rrfs_raw_e6{q}.csv")) for q in R.ENSEMBLE))
     ws = d["watersheds"]
     check("ungauged: 8 Atlas 14 lookups on the first run, the rest to come, noted", len(CALLS) == 8 and any("still to fetch" in p for p in d["problems"]))
     sp = ws["SAN PEDRO CREEK"]
@@ -155,7 +183,10 @@ try:
     log = open(os.path.join(tmp, "rrfs_log.csv")).read().splitlines()
     check("log: header and rows with rain only", log[0] == R.LOG_HEAD and all(float(l.split(",")[5]) > 0 for l in log[1:]))
     n = len(log)
-    R.main(["rrfs.py", out], fetch=lambda u: files[u], now=NOW + dt.timedelta(minutes=30))
+    seen = []
+    R.main(["rrfs.py", out], fetch=lambda u: seen.append(u) or files[u], now=NOW + dt.timedelta(minutes=30))
+    check("11-day outlook: not downloaded again until its run is 5 hours old (the saved copies are used)",
+          not any("qpf06" in u for u in seen) and json.load(open(out))["creeks"]["sanbruno"]["e6"]["p90"][4] == 0.4)
     check("log: the same run isn't logged twice", len(open(os.path.join(tmp, "rrfs_log.csv")).read().splitlines()) == n)
     check("ungauged: the next run fetches 8 more Atlas 14 points", len(CALLS) == 16)
     R.main(["rrfs.py", out, "--min-age", "20"], fetch=lambda u: (_ for _ in ()).throw(AssertionError("fetched")), now=NOW + dt.timedelta(minutes=40))
@@ -179,7 +210,8 @@ try:
     check("both time out (staff, 2026-12-11): everything built from the saved copies, watersheds and county grid too",
           d3["creeks"]["sanbruno"]["peak60"] and "max" in d3["watersheds"]["SAN PEDRO CREEK"]["p60"] and d3["grid"]
           and d3["watersheds"]["SAN PEDRO CREEK"]["totals_from"] == d["watersheds"]["SAN PEDRO CREEK"]["totals_from"]
-          and not any("qpf" in p or "forecast" in p for p in d3["problems"]) and len(d3["notes"]) == 2 and all("timed out" in n for n in d3["notes"]))
+          and not any("qpf" in p or "forecast" in p for p in d3["problems"]) and len([n for n in d3["notes"] if "qpf06" not in n]) == 2 and all("timed out" in n for n in d3["notes"])
+          and d3["creeks"]["sanbruno"]["e6"]["p90"][4] == 0.4)
     R.main(["rrfs.py", out], fetch=slow, now=NOW + dt.timedelta(hours=11))
     d4 = json.load(open(out))
     check("still failing once the next run should be out: a problem naming the run shown",
@@ -188,6 +220,8 @@ try:
     calls = []
 
     def flaky(u):
+        if "qpf06" in u:
+            return files[u]
         calls.append(u)
         if len(calls) == 1:
             raise OSError("<urlopen error timed out>")
