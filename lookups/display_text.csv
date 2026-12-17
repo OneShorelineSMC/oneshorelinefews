@@ -256,6 +256,8 @@ more_creeks_title,"More creeks · data only, not monitored for flooding","Creeks
 more_creeks_intro,"Readings from gauges on other San Mateo County creeks. Only Colma, San Bruno, Belmont and Atherton have a flood status here, so these show readings alone. Tap a creek for its graphs.","Creeks page, under that heading",,,
 more_creeks_badge,Data only · not monitored for flooding,"Creeks page, kiosk: label on each creek without flood levels (staff 2026-11-18)",,,
 more_creeks_note,"This creek has no flood status on this dashboard, so these are readings only. A higher or rising level doesn't by itself mean flooding. In an emergency, call 911.","Creeks page, a readings-only creek's own view (under the graphs)",,,
+finder_alert_creeks,Creeks with flood alerts,"Creeks page, Find your creek or city list: heading over the creeks with flood levels (a quiet one shows just its name; one with a status shows it, e.g. · Be ready)",staff 2026-12-17,,
+finder_readings_creeks,Creeks with readings only,"Creeks page, Find your creek or city list: heading over the creeks without flood levels",staff 2026-12-17,,
 no_flood_level_title,Flood levels not set yet,creek status cards: heading of the box where the level bar would be (creeks without thresholds); compact cards: footer,,,
 method_review,Methodology under review,"creek status cards, home page creek lines, kiosk board (every creek except the four dashboard creeks)",Tag on creeks marked preview_only in creeks.csv; remove the creek from preview_only when its method is signed off,,
 method_review_short,Under review,kiosk creek board (narrow rows),Short form of method_review,,
