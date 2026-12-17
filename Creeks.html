@@ -1218,18 +1218,15 @@ function fillFinder() {
   $("finder").hidden = false;
   $("fBack").hidden = !c;
   $("fMap").hidden = !!c;   // on a creek's page the map is in the links under the picker
-  // two groups (staff, 2026-12-17): the group heading says which creeks have flood alerts, so a quiet creek is just its
-  // name and only a creek with something going on (Stay alert, Be ready, Flooding likely, Not reporting) gets a word
-  function opts(list, status) {
-    return list.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (x) {
-      var v = status && CS && x.status ? CS.view(D.creek, x) : null, w = v && v.rank > 0 ? v.word : "";
-      return '<option value="c:' + esc(x.id) + '">' + esc(x.name) + (w ? " · " + esc(w) : "") + "</option>";
-    }).join("");
-  }
+  // one list (staff, 2026-12-17): a quiet creek is just its name; a creek with something going on shows it (Stay alert,
+  // Be ready, Flooding likely, Not reporting); creeks without flood levels carry a short tag (finder_readings_tag)
   var more = moreCreeks();
-  var h = '<option value="">' + (c ? "" : CITY.sel && CITY.sel !== "_other" ? "" : "Find your creek or city") + "</option>" +
-    '<optgroup label="' + esc(LK.text("finder_alert_creeks")) + '">' + opts(creeks(), true) + "</optgroup>" +
-    (more.length ? '<optgroup label="' + esc(LK.text("finder_readings_creeks")) + '">' + opts(more, false) + "</optgroup>" : "");
+  var h = '<option value="">' + (c ? "" : CITY.sel && CITY.sel !== "_other" ? "" : "Find your creek or city") + "</option>" + '<optgroup label="Creeks">' +
+    allList().slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (x) {
+      var ro = more.indexOf(x) >= 0, v = !ro && CS && x.status ? CS.view(D.creek, x) : null;
+      var w = ro ? LK.text("finder_readings_tag") : v && v.rank > 0 ? v.word : "";
+      return '<option value="c:' + esc(x.id) + '">' + esc(x.name) + (w ? " · " + esc(w) : "") + "</option>";
+    }).join("") + "</optgroup>";
   if (CITY.list) h += '<optgroup label="Cities and communities">' + CITY.list.map(function (x) {
     return '<option value="city:' + esc(x.slug) + '">' + esc(x.name) + "</option>"; }).join("") +
     '<option value="city:_other">' + esc(LK.text("city_other")) + "</option></optgroup>";
