@@ -171,6 +171,9 @@ try:
           sb["e6"]["p50"][3] == 0.05 and sb["e6"]["p90"][4] == 0.4 and sb["e6"]["p10"][3] == 0 and sb["e6"]["p50"][0] == 0 and sb["e6"]["points"] >= 2)
     check("11-day outlook: watersheds with a graph get it, table-only ones don't",
           "e6" in d["watersheds"]["SAN PEDRO CREEK"] and "e6" not in d["watersheds"]["BOLSA POINT"])
+    if creeks_file.get("sensors"):
+        check("11-day outlook: each creek's one-hour storm depths for the burst line (San Bruno: 1-year 0.44 in)",
+              abs(sb["freq60"]["1"] - 0.442) < 0.01 and sb["freq60"]["5"] > sb["freq60"]["1"])
     check("11-day outlook: saved copies of the three files", all(os.path.exists(os.path.join(tmp, f"rrfs_raw_e6{q}.csv")) for q in R.ENSEMBLE))
     ws = d["watersheds"]
     check("ungauged: 8 Atlas 14 lookups on the first run, the rest to come, noted", len(CALLS) == 8 and any("still to fetch" in p for p in d["problems"]))

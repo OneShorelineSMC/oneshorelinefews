@@ -460,6 +460,8 @@ def build_ungauged(products, wss, sheds, freq, now):
         e = {"name": w["watershed"], "place": w["place"], "group": w["group"], "area_sq_mi": w["area"], "graph": w["graph"]}
         windows, by_step = forecast_area(e, products, {"lat": w["lat"], "lon": w["lon"], "watersheds": [w["watershed"]]}, sheds, now)
         by_min = freq.get(w["watershed"])
+        if by_min and w["graph"] and freq60(by_min):
+            e["freq60"] = freq60(by_min)
         if by_min:
             sz = storm_size(windows, by_min, storm_years, w["cap"])
             if sz:
@@ -488,6 +490,8 @@ def build(products, creeks_file, points, sheds, now):
         e = {"name": c.get("name") or cid, "watershed": "; ".join(points[cid]["watersheds"])}
         windows, by_step = forecast_area(e, products, points[cid], sheds, now)
         by_min, g = creek_freq(c, sensors)
+        if by_min and freq60(by_min):
+            e["freq60"] = freq60(by_min)   # Rain Forecast page, 11-day view: what a 6-hour amount would be in one hour
         if by_min:
             from nws_forecast import rating_max_min
             cap = rating_max_min(c)   # the creek's longest rated window (creeks.csv rating_max_min)
@@ -498,6 +502,12 @@ def build(products, creeks_file, points, sheds, now):
             e["heavy"] = heavy_spans(by_step, by_min, storm_years, now, cap)
         out[cid] = e
     return out
+
+
+def freq60(by_min):
+    """The one-hour storm depths ({"1": in, "2": in, "5": in, ...} by return period, years) for the page's burst line."""
+    d = (by_min or {}).get(60) or {}
+    return {("%g" % y): round(v, 3) for y, v in sorted(d.items())} or None
 
 
 def ensemble_area(ens, point, sheds):
