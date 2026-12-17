@@ -175,6 +175,7 @@
         After the shading each bar covers 6 hours, drawn at its average rain per hour so the scale stays per hour; the 6-hour amounts are under each graph and in the tooltip:</span>
       <span><i class="sw" style="background:var(--fcline)"></i>most likely (half the model runs show more, half less)</span>
       <span><i class="sw" style="background:var(--e6range)"></i>the range most runs fall in (only 1 in 10 show more than its top)</span>
+      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f"></i>burst potential: that top, if most of it fell in one hour, would be a Heavy downpour or more (the creek's 1-year one-hour storm, NOAA Atlas 14)</span>
     </div>
     <div class="lg">
       <span>Tide, right axis (ft NAVD88; San Bruno: San Francisco, Alameda and Redwood City blended by distance):</span>
@@ -477,6 +478,8 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
     var x0 = xs.getPixelForValue(b.a), x1 = xs.getPixelForValue(b.b), w = Math.max(2, (x1 - x0) * 0.9), l = x0 + (x1 - x0 - w) / 2, y0 = ys.getPixelForValue(0);
     if (b.hi > b.lo) { c.fillStyle = css("--e6range"); c.fillRect(l, ys.getPixelForValue(b.hi / 6), w, ys.getPixelForValue(b.lo / 6) - ys.getPixelForValue(b.hi / 6)); }
     if (b.mid > 0) { c.fillStyle = css("--fcline"); c.fillRect(l, ys.getPixelForValue(b.mid / 6), w, y0 - ys.getPixelForValue(b.mid / 6)); }
+    // burst potential: the wetter possibility's 6 hours hold at least a 1-year one-hour storm (amber outline, as Heavy)
+    if (o.f1 != null && b.hi >= o.f1) { c.strokeStyle = "#d9661f"; c.lineWidth = 1.5; c.strokeRect(l + 0.75, ys.getPixelForValue(b.hi / 6) + 0.75, w - 1.5, y0 - ys.getPixelForValue(b.hi / 6) - 0.75); }
   });
   c.restore(); } };
 function miniSet(boxId, C, P, top, E6) {
@@ -526,7 +529,7 @@ function miniSet(boxId, C, P, top, E6) {
     var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b : null; };
     var opts = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: { legend: { display: false }, ens: E6 ? { bars: eb, split: rrEnd } : null,
+      plugins: { legend: { display: false }, ens: E6 ? { bars: eb, split: rrEnd, f1: e.freq60 ? e.freq60["1"] : null } : null,
         bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
         title: function (it) { return when(new Date(it[0].parsed.x).toISOString()); },
         label: function (it) {
@@ -573,6 +576,12 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   if (top && top.hi >= 0.05) out.push("<b>Wetter possibility:</b> up to " + top.hi.toFixed(2) + " in of rain in 6 hours, " + esc(spanD(top.a, top.b)) +
     ". Only 1 in 10 model runs show more than that.");
   else if (eb.length) out.push("<b>Wetter possibility:</b> under 0.05 in in any 6 hours in nearly all model runs.");
+  // burst potential (staff, 2026-12-17: the cloudbursts are the problem, and 6-hour amounts can't show them): what the
+  // wetter possibility's 6 hours would be if most of it fell in one hour, against the creek's one-hour storms
+  var F = e.freq60, burst = null;
+  if (F && top) Object.keys(F).map(Number).sort(function (a, b) { return a - b; }).forEach(function (y) { if (top.hi >= F[String(y)]) burst = y; });
+  if (burst != null) out.push("<b>Burst potential:</b> " + top.hi.toFixed(2) + " in in 6 hours would be " + (burst >= 5 ? "an Intense" : burst >= 2 ? "a Very heavy" : "a Heavy") +
+    " downpour (" + burst + "-year one-hour storm) if most of it fell in one hour. How it falls can’t be told this far out; the hourly forecast picks it up about 3½ days ahead.");
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
   if (hi) {
     var line = "<b>Tides:</b> highest " + hi.v.toFixed(1) + " ft on " + esc(dayDate(hi.peak)) + " at " + esc(clk(hi.peak));
