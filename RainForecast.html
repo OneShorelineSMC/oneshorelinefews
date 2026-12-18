@@ -175,7 +175,7 @@
         After the shading each bar covers 6 hours, drawn at its average rain per hour so the scale stays per hour; the 6-hour amounts are under each graph and in the tooltip:</span>
       <span><i class="sw" style="background:var(--fcline)"></i>most likely (half the model runs show more, half less)</span>
       <span><i class="sw" style="background:var(--e6range)"></i>the range most runs fall in (only 1 in 10 show more than its top)</span>
-      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f"></i>burst potential: that top, if most of it fell in one hour, would be a Heavy downpour or more (the creek's 1-year one-hour storm, NOAA Atlas 14)</span>
+      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f"></i>burst potential: that top, if most of it fell in one hour, would be a Heavy downpour or more (the creek's 1-year one-hour storm, NOAA Atlas 14); a light amber band marks those hours through the tide too</span>
     </div>
     <div class="lg">
       <span>Tide, right axis (ft NAVD88; San Bruno: San Francisco, Alameda and Redwood City blended by distance):</span>
@@ -479,6 +479,12 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
   c.fillStyle = css("--e6shade"); c.fillRect(sx, ys.top, ex - sx, ys.bottom - ys.top);
   c.strokeStyle = css("--fcline"); c.globalAlpha = 0.5; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(ex + 0.5, ys.top); c.lineTo(ex + 0.5, ys.bottom); c.stroke();
   c.setLineDash([]); c.globalAlpha = 1;
+  // days to watch (staff, 2026-12-18): a light amber band through rain and tide over each flagged stretch, so the high
+  // tides inside it are easy to see
+  watchStretches(o.bars, o.f1).forEach(function (w) {
+    var a = Math.max(xs.left, xs.getPixelForValue(w.a)), z = Math.min(xs.right, xs.getPixelForValue(w.b));
+    if (z > a) { c.fillStyle = css("--amber"); c.fillRect(a, ys.top, z - a, ys.bottom - ys.top); }
+  });
   // each 6-hour bar at its average per hour (the amount / 6) across its 6 hours, so the axis stays "per hour" (staff, 2026-12-17)
   o.bars.forEach(function (b) {
     var x0 = xs.getPixelForValue(b.a), x1 = xs.getPixelForValue(b.b), w = Math.max(2, (x1 - x0) * 0.9), l = x0 + (x1 - x0 - w) / 2, y0 = ys.getPixelForValue(0);
@@ -571,6 +577,19 @@ function spanD(a, b) {
   var sameAP = clk(a).slice(-2) === clk(b).slice(-2);
   return dayDate(a) + ", " + clk(a, !sameAP) + "–" + clk(b);
 }
+// flagged 6-hour blocks (the wetter possibility at least the creek's 1-year one-hour storm), next-door ones merged
+function watchStretches(bars, f1) {
+  var out = [];
+  if (f1 == null) return out;
+  bars.forEach(function (b) {
+    if (b.hi < f1) return;
+    var w = out[out.length - 1];
+    if (w && b.a <= w.b + 60000) { w.b = b.b; if (b.hi > w.hi) w.hi = b.hi; }
+    else out.push({ a: b.a, b: b.b, hi: b.hi });
+  });
+  return out;
+}
+function hrsWord(ms) { var h = Math.round(ms / 1800000) / 2; return h < 1 ? "under an hour" : (h % 1 ? Math.floor(h) + "\u00bd" : h) + " hour" + (h === 1 ? "" : "s"); }
 function about(v) { return v < 0.05 ? "under 0.1 in" : "about " + v.toFixed(1) + " in"; }
 function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   var mid = tot, top = null, wet = null;
@@ -582,12 +601,27 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   if (top && top.hi >= 0.05) out.push("<b>Wetter possibility:</b> up to " + top.hi.toFixed(2) + " in of rain in 6 hours, " + esc(spanD(top.a, top.b)) +
     ". Only 1 in 10 model runs show more than that.");
   else if (eb.length) out.push("<b>Wetter possibility:</b> under 0.05 in in any 6 hours in nearly all model runs.");
-  // burst potential (staff, 2026-12-17: the cloudbursts are the problem, and 6-hour amounts can't show them): what the
-  // wetter possibility's 6 hours would be if most of it fell in one hour, against the creek's one-hour storms
-  var F = e.freq60, burst = null;
-  if (F && top) Object.keys(F).map(Number).sort(function (a, b) { return a - b; }).forEach(function (y) { if (top.hi >= F[String(y)]) burst = y; });
-  if (burst != null) out.push("<b>Burst potential:</b> " + top.hi.toFixed(2) + " in in 6 hours would be " + (burst >= 5 ? "an Intense" : burst >= 2 ? "a Very heavy" : "a Heavy") +
-    " downpour (" + burst + "-year one-hour storm) if most of it fell in one hour. How it falls can’t be told this far out; the hourly forecast picks it up about 3½ days ahead.");
+  var F = e.freq60;   // the creek's one-hour storm depths (NOAA Atlas 14), for the days to watch
+  // days to watch: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
+  var ws = watchStretches(eb, F ? F["1"] : null), redWho = T && T.red != null ? (TIDE_OF[id] === "sb" ? "the flood-risk tide" : "the flood level") : null;
+  if (ws.length) {
+    var lines = ws.slice(0, 5).map(function (w) {
+      var near = null, gap = 0;
+      (highs || []).forEach(function (h) {
+        var g = h.peak < w.a ? w.a - h.peak : h.peak > w.b ? h.peak - w.b : 0;
+        if (g <= 6 * 3600000 && (!near || g < gap || (g === gap && h.v > near.v))) { near = h; gap = g; }
+      });
+      var y = null; Object.keys(F).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (w.hi >= F[String(yy)]) y = yy; });
+      var t = esc(spanD(w.a, w.b)) + " \u00b7 up to " + w.hi.toFixed(2) + " in in 6 hours (" + (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + " if in one hour) \u00b7 ";
+      if (!near) return t + "no high tide above average within 6 hours";
+      t += "high tide " + near.v.toFixed(1) + " ft at " + esc(clk(near.peak)) + (gap === 0 ? ", during it" : ", " + hrsWord(gap) + (near.peak < w.a ? " before it" : " after it"));
+      if (redWho) { var d = near.v - T.red; t += " (" + (Math.abs(d) < 0.05 ? "at " : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ")) + redWho + ")"; }
+      return t;
+    });
+    out.push("<b>Days to watch</b> (amber bands): in the wetter possibility, enough rain in 6 hours for a Heavy downpour or more if most of it fell in one hour. " +
+      "How it falls can\u2019t be told this far out; the hourly forecast picks it up about 3\u00bd days ahead.<br>" + lines.join("<br>") +
+      (ws.length > 5 ? "<br>and " + (ws.length - 5) + " more later" : ""));
+  }
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
   if (hi) {
     var line = "<b>Tides:</b> highest " + hi.v.toFixed(1) + " ft on " + esc(dayDate(hi.peak)) + " at " + esc(clk(hi.peak));
