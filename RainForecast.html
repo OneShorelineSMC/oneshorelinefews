@@ -75,6 +75,8 @@
   .up { color: var(--red); font-weight: 600; }
   ul.plain { margin: 6px 0 0; padding-left: 20px; }
   details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.guide { margin: 10px 0 4px; padding: 6px 10px; border: 1px solid #d9dee5; border-radius: 8px; background: #f7f9fb; }
+  details.guide p { margin: 6px 0 0; line-height: 1.45; }
   details p, details li { font-size: 14px; }
   code { font-size: 12.5px; }
   a { color: var(--link); }
@@ -145,7 +147,21 @@
 <main>
   <div class="card">
     <p style="margin:0">The RRFS model's rain forecast for each creek's watershed: the average of the model's grid points in the watershed.
-      A model forecast, not a measurement; it never changes a creek's status, and it isn't shown on the public pages or the kiosks.</p>
+      It's a model forecast, so it never changes a creek's status, and it isn't shown on the public pages or the kiosks.</p>
+    <details class="guide">
+      <summary>What is this page, and how do I read it?</summary>
+      <p>It shows how much rain a computer model expects over each creek's watershed, lined up with the Bay tide for the creeks that reach the Bay.
+        Use it to see when heavy rain might come and whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
+      <p><b>Pick a time span</b> with the buttons above the graphs. The next 18 hours (15-minute steps) and the next 3&frac12; days (hourly) are
+        from the RRFS model and are the most reliable. The next 11 days adds an experimental outlook in 6-hour blocks after the hourly forecast ends.
+        It's a rougher guide for spotting days to watch.</p>
+      <p><b>Reading a graph:</b> purple bars are rain, measured on the left axis. A bar turns orange when the rain would count as Heavy at that creek
+        (a storm that happens about once a year), and dark red when Heavy rain comes on a tide high enough to matter for that creek.
+        The blue line is the tide, measured on the right axis, and the blue dots mark high tides above average with their times.
+        Amber shading marks hours worth watching. The lines under each graph say the same things in words.</p>
+      <p><b>Below the graphs</b> are a table of totals for every creek, the same forecast for watersheds without a creek gauge, and a map of the model's grid points.</p>
+      <p>For flood warnings, follow the National Weather Service and San Mateo County.</p>
+    </details>
     <p class="meta" id="runs">Loading…</p>
     <div class="jump"><label for="jumpSel"><b>Go to a creek's graph</b></label>
       <select id="jumpSel"><option value="">Choose a creek…</option></select></div>
@@ -175,7 +191,7 @@
       <span><i class="sw" style="background:var(--fcline);width:22px"></i>most likely</span>
       <span><i class="sw" style="background:var(--e6range);width:22px"></i>wetter possibility (1 in 10 model runs show more)</span>
       <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to watch: the wetter possibility, if most of it fell in one hour, would be a Heavy downpour or more</span>
-      <span><i class="sw" style="background:var(--amber);width:22px"></i>the same hours, carried down through the tide</span>
+      <span><i class="sw" style="background:var(--amber);width:22px"></i>the same hours, shaded through the tide graph too</span>
     </div>
     <div class="lg">
       <span>Tide, right axis (ft NAVD88; San Bruno: San Francisco, Alameda and Redwood City blended by distance):</span>
@@ -194,7 +210,7 @@
     <h2>Next 6 hours, 24 hours and 3 days</h2>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Forecast by creek (scrolls sideways)"><table id="sum"></table></div>
     <p class="note">Forecast Heavy = the watershed average reaches the 1-year storm (NOAA Atlas 14) at the creek's main rain gauge over any window
-      from 15 minutes to 6 hours (24 hours for the coastal creeks and San Francisquito). Storm size: the rarest such window in the forecast.</p>
+      from 15 minutes to 6 hours (24 hours for the coastal creeks and San Francisquito). Storm size is the rarest of those windows in the forecast.</p>
   </div>
 
   <div class="card" id="wsCard" hidden>
@@ -226,14 +242,14 @@
       <ul class="plain">
         <li><b>The model:</b> RRFS (Rapid Refresh Forecast System), NOAA's 3-km model that replaces the HRRR. AQPI at CW3E (Scripps, UC San Diego)
           posts it for San Mateo County: rain in each hour out to about 3.5 days (from the run every 6 hours) and in each 15 minutes out to
-          about 18 hours (hourly runs). Units aren't stated in the files; they match inches against the NWS forecast and our gauges.
+          about 18 hours (hourly runs). The files don't state units; the values match inches when compared with the NWS forecast and our gauges.
           <a href="https://scripps.ucsd.edu/news/groundbreaking-atmospheric-river-forecasting-collaboration-crosses-finish-line" target="_blank" rel="noopener">About RRFS and AQPI (Scripps Institution of Oceanography)</a>.</li>
         <li><b>Grid points for each creek:</b> every grid point inside the creek's County watershed (C/CAG boundaries; the creek is matched
           to its watershed in <code>lookups/forecast_points.csv</code>). The forecast is the plain average of those points. A watershed with
           fewer than 2 points inside also takes the nearest points to its forecast point; Butano, which shares a watershed with Pescadero,
           uses the 2 points nearest its own forecast point.</li>
         <li><b>Ratings:</b> NOAA Atlas 14 at the creek's main rain gauge: Heavy = 1-year storm, Very heavy = 2-year, Intense = 5-year.
-          Atlas 14 is a point value and the forecast an average, so the ratings lean a little low.</li>
+          Atlas 14 gives a value at one point and the forecast is an average over the watershed, so the ratings lean a little low.</li>
         <li><b>Checking it:</b> every run is kept in <a href="https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/rrfs_log.csv" download>rrfs_log.csv</a>
           (60 days) to compare with the gauges after storms. Rules: <code>scripts/rrfs.py</code>.</li>
       </ul>
@@ -332,7 +348,7 @@ function renderWs() {
   $("wsAll").textContent = WSALL ? "Show the top 3 in each area" : "Show all " + keys.length + " (" + (keys.length - shown) + " more)";
   $("wsAll").setAttribute("aria-pressed", WSALL ? "true" : "false");
   $("wsAll").hidden = !WSALL && shown === keys.length;
-  $("wsNote").textContent = "Watersheds from lookups/ungauged_watersheds.csv (area, town, which get a graph). Forecast Heavy = the watershed average reaches the 1-year storm at its point over any window from 15 minutes to 6 hours (24 hours for the larger south coast creeks). The forecast is checked against nothing measured here; every run is kept in rrfs_log.csv (as ws:NAME).";
+  $("wsNote").textContent = "Watersheds from lookups/ungauged_watersheds.csv (area, town, which get a graph). Forecast Heavy = the watershed average reaches the 1-year storm at its point over any window from 15 minutes to 6 hours (24 hours for the larger south coast creeks). Nothing measures these creeks, so there's nothing here to check the forecast against; every run is kept in rrfs_log.csv (as ws:NAME) for later comparison.";
 }
 
 // one small bar graph per watershed, on a shared time axis
@@ -618,8 +634,8 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
       if (redWho) { var d = near.v - T.red; t += " (" + (Math.abs(d) < 0.05 ? "at " : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ")) + redWho + ")"; }
       return t;
     });
-    out.push("<b>Days to watch</b> (amber bands): in the wetter possibility, enough rain in 6 hours for a Heavy downpour or more if most of it fell in one hour. " +
-      "How it falls can\u2019t be told this far out; the hourly forecast picks it up about 3\u00bd days ahead.<br>" + lines.join("<br>") +
+    out.push("<b>Days to watch</b> (amber bands): times when the wetter possibility has enough rain in 6 hours for a Heavy downpour or worse, if most of it fell in one hour. " +
+      "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead.<br>" + lines.join("<br>") +
       (ws.length > 5 ? "<br>and " + (ws.length - 5) + " more later" : ""));
   }
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
