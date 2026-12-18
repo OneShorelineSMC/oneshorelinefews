@@ -77,6 +77,8 @@
   details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
   details.guide { margin: 10px 0 4px; padding: 6px 10px; border: 1px solid #d9dee5; border-radius: 8px; background: #f7f9fb; }
   details.guide p { margin: 6px 0 0; line-height: 1.45; }
+  details.legend { margin-top: 8px; font-size: 12.5px; }
+  details.legend summary { font-size: 13px; }
   details p, details li { font-size: 14px; }
   code { font-size: 12.5px; }
   a { color: var(--link); }
@@ -179,6 +181,14 @@
       <button type="button" id="sSame" aria-pressed="true">Same scale for all</button>
       <button type="button" id="sOwn" aria-pressed="false">Each its own scale</button>
     </div>
+    <div class="lg" id="e6Key" hidden>
+      <span>After the shading, each bar is one 6-hour block, drawn at its average per hour:</span>
+      <span><i class="sw" style="background:var(--fcline);width:22px"></i>most likely</span>
+      <span><i class="sw" style="background:var(--e6range);width:22px"></i>wetter possibility</span>
+      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to watch</span>
+    </div>
+    <details class="legend">
+      <summary>Full legend</summary>
     <div class="lg">
       <span>Rain, left axis (inches per hour or 15 min):</span>
       <span><i class="sw" style="background:var(--fc);border:1px solid var(--fcline)"></i>watershed average</span>
@@ -186,7 +196,7 @@
       <span><i class="sw" style="background:#efa23a;border:1px solid #a35a00"></i>Heavy</span>
       <span><i class="sw" style="background:#d9661f;border:1px solid #a35a00"></i>Very heavy or more</span>
     </div>
-    <div class="lg" id="e6Key" hidden>
+    <div class="lg" id="e6Full" hidden>
       <span>Next 11 days (experimental): the shaded first 3&frac12; days are hourly bars, as above. After the shading, <b>each bar is one 6-hour block</b> (4&ndash;10 AM, 10 AM&ndash;4 PM, 4&ndash;10 PM, 10 PM&ndash;4 AM), drawn at its average per hour. The 6-hour totals are in the tooltip and under the graph:</span>
       <span><i class="sw" style="background:var(--fcline);width:22px"></i>most likely</span>
       <span><i class="sw" style="background:var(--e6range);width:22px"></i>wetter possibility (1 in 10 model runs show more)</span>
@@ -203,6 +213,7 @@
       <span><i class="sw" style="background:#0A5587;border-radius:50%;width:7px;height:7px"></i>high tide above MHHW, with its time</span>
       <span><i class="sw" style="background:#b0281a;border:1px solid #7d1a10"></i>rain bar: Heavy or more on a tide at the flood level or flood-risk tide</span>
     </div>
+    </details>
     <div class="grid2" id="minis"></div>
   </div>
 
@@ -468,7 +479,7 @@ function renderMinis() {
   var E6 = VIEW === "e6" && D.ensemble && D.products["60"] ? D.ensemble : null;
   var P = E6 ? "60" : D.products[VIEW] ? VIEW : (D.products["60"] ? "60" : "15"), prod = D.products[P], now = Date.now();
   $("v15").disabled = !D.products["15"]; $("v60").disabled = !D.products["60"]; $("v6").disabled = !(D.ensemble && D.products["60"]);
-  $("e6Key").hidden = !E6;
+  $("e6Key").hidden = !E6; $("e6Full").hidden = !E6;
   var sets = [["minis", D.creeks || {}], ["wsMinis", wsGraphs()]];
   var steps = prod.steps.map(function (s) { return Date.parse(s); }), top = 0;
   sets.forEach(function (st) { Object.keys(st[1]).forEach(function (id) { var pe = st[1][id]["p" + P]; if (pe && pe.max) pe.max.forEach(function (v, k) { if (v != null && steps[k] > now) top = Math.max(top, v); });
