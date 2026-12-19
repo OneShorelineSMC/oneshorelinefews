@@ -131,6 +131,10 @@
   nav a.on { color: var(--ink); font-weight: bold; }
   /* the kiosk tab: two columns, no page furniture, sized for 784 x 352 */
   html.kiosk body { padding: 0; background: transparent; font-size: 14px; overflow: hidden; }
+  /* the kiosk tab shows nothing until the forecast and the tides are both in (staff 2026-12-19: it showed placeholder
+     text, then the real outlook) */
+  html.kiosk:not(.ready) main { visibility: hidden; }
+  html.kiosk:not(.ready) body::before { content: "Loading the outlook…"; position: fixed; left: 0; right: 0; top: 45%; text-align: center; color: var(--muted); font-size: 15px; }
   html.kiosk header, html.kiosk nav, html.kiosk #nowCard, html.kiosk #days, html.kiosk #dayNote, html.kiosk #explain, html.kiosk .foot { display: none !important; }
   html.kiosk main { max-width: none; height: 100vh; padding: 6px 8px; grid-template-columns: 300px 1fr; gap: 8px; align-items: stretch; }
   html.kiosk .card { padding: 8px 10px; border-radius: 10px; overflow: hidden; }
@@ -405,6 +409,7 @@ function render() {
   $("dayNote").textContent = "Rain is the total for the day over the watershed. The flood-risk tide is " + (flood != null ? flood.toFixed(1) + " ft" : "8.9 ft") +
     (mh != null ? "; an average high tide is " + mh.toFixed(1) + " ft" : "") + ". Tide heights are in feet above NAVD88.";
   hero(rows, R, TD, flood);
+  if (TD || S.tidesDone) document.documentElement.classList.add("ready");
   $("kup2").textContent = "AQPI forecast \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) + " \u00b7 not a warning";
   $("kup").textContent = "From the Bay Area\u2019s AQPI forecasts (NOAA and Scripps CW3E), checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) +
     ". Most reliable for the first 3\u00bd days. A forecast, not a warning; the Weather Service\u2019s forecast on the first tab can differ.";
@@ -547,6 +552,7 @@ function load() {
 }
 load();
 setInterval(load, 15 * 60000);
+setTimeout(function () { document.documentElement.classList.add("ready"); }, 12000);   // never wait longer than 12 s
 </script>
 </body>
 </html>

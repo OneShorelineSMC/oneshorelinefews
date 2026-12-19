@@ -1289,10 +1289,17 @@ function loadModel() {   // every station: Redwood City for the Bay Tides tab, a
 function classify(e) { return /warning|emergency/i.test(e) ? "warning" : /watch/i.test(e) ? "watch" : /advisory/i.test(e) ? "advisory" : "statement"; }
 var RANK = { warning: 0, watch: 1, advisory: 2, statement: 3 };
 
+// The San Bruno screen (staff, 2026-12-19): only alerts whose area takes in the lower creek, not the whole county (the
+// county list brought in coast-only alerts such as High Surf). The Weather Service answers for a point with its forecast
+// zone's and county's alerts; ocean and beach alerts are dropped either way, and the county list is the fallback.
+var SB_POINT = "37.630,-122.410", COAST_ONLY = /surf|beach|rip current|sneaker wave|small craft|gale|storm warning|hazardous seas|marine/i;
 function loadAlerts() {
-  return getJSON("https://api.weather.gov/alerts/active?area=CA", "application/geo+json").then(function (j) {
+  var area = ONLY ? getJSON("https://api.weather.gov/alerts/active?point=" + SB_POINT, "application/geo+json")
+    .catch(function () { return getJSON("https://api.weather.gov/alerts/active?area=CA", "application/geo+json"); })
+    : getJSON("https://api.weather.gov/alerts/active?area=CA", "application/geo+json");
+  return area.then(function (j) {
     A.list = (j.features || []).map(function (f) { return f.properties; })
-      .filter(function (p) { return (p.geocode && p.geocode.SAME || []).indexOf(COUNTY_SAME) >= 0 && p.status === "Actual" && p.messageType !== "Cancel"; })
+      .filter(function (p) { return (p.geocode && p.geocode.SAME || []).indexOf(COUNTY_SAME) >= 0 && p.status === "Actual" && p.messageType !== "Cancel" && !(ONLY && COAST_ONLY.test(p.event || "")); })
       .sort(function (a, b) { return RANK[classify(a.event)] - RANK[classify(b.event)] || new Date(b.sent) - new Date(a.sent); });
     A.t = Date.now(); A.failed = false; renderAlerts(); tick();
   }).catch(function () { if (A.list == null) A.failed = true; renderAlerts(); });
@@ -1321,6 +1328,7 @@ function renderAlerts() {
   // shrink a long headline (down to 16px) before the ellipsis cuts it off
   main.style.fontSize = ""; for (var fs = 20; fs > 16 && main.scrollWidth > main.clientWidth; fs--) main.style.fontSize = (fs - 1) + "px";
   sub.textContent = [x.sub].concat(x.others.length ? ["Also in effect: " + x.others.join(" · ")] : []).filter(Boolean).join(" · ");
+  if (ONLY) sub.textContent = sub.textContent.replace(/San Mateo County/g, "San Bruno area");
   if (A.list && A.list.length) { more.style.display = ""; more.textContent = "NWS text (" + A.list.length + ") ›"; }
   else more.style.display = "none";
 }
@@ -1371,8 +1379,8 @@ function alertsHtml(list) {
 }
 document.getElementById("alertbar").addEventListener("click", function () {
   if (!A.list) return;
-  if (!A.list.length) { openDetail("National Weather Service alerts – San Mateo County", "<p>There are no active watches, warnings, or advisories.</p>"); return; }
-  openDetail("National Weather Service alerts – San Mateo County", alertsHtml(A.list) + '<div id="dnote">Source: National Weather Service (api.weather.gov)</div>');
+  if (!A.list.length) { openDetail("National Weather Service alerts – " + (ONLY ? "San Bruno area" : "San Mateo County"), "<p>There are no active watches, warnings, or advisories.</p>"); return; }
+  openDetail("National Weather Service alerts – " + (ONLY ? "San Bruno area" : "San Mateo County"), alertsHtml(A.list) + '<div id="dnote">Source: National Weather Service (api.weather.gov)</div>');
 });
 
 /* ---------- NWS coastal flood information for the Bay Tides tab ---------- */
@@ -2460,6 +2468,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="aqpi">Outlook</span>');
   document.title = "San Bruno Creek – OneShoreline";
   document.getElementById("kioskH1").textContent = "San Bruno Creek flood screen, OneShoreline";
+  setTimeout(function () { if (typeof showAqpi === "function") showAqpi(); }, 0);   // load the Outlook tab's page now, hidden, so it opens ready
 } else if (window.CREEK_STATUS && CREEK_STATUS.staff) {   // staff view: Outlook in place of About (the disclaimer stays on the Outlook tab)
   var aboutTab = document.querySelector('.tab[data-tab="about"]'); aboutTab.dataset.tab = "outlook"; aboutTab.textContent = "San Bruno";
 }
@@ -2485,26 +2494,34 @@ function kingFor(id) {
 }
 function loadOutlook() {
   if (!olStaff()) return;
-  if (ONLY) fetch("https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/rrfs.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { OL.rf = j; if (olShown()) renderOutlook(); else if (currentTab === "creek" && C.data) renderCreek(); }).catch(function () {});
+  // Every answer below ends in redraw(); the graphs are drawn once they have all come in (or after a quiet 1.5 s), not
+  // once per answer (staff 2026-12-19: the first tab "chattered" while about 13 answers each redrew it).
+  var pend = function (pr) { OL.pending = (OL.pending || 0) + 1; return pr; };
+  var redraw = function () {
+    OL.pending = Math.max(0, (OL.pending || 1) - 1); if (!OL.pending) OL.ready = true;
+    clearTimeout(OL.rt);
+    OL.rt = setTimeout(function () { if (olShown()) renderOutlook(); else if (ONLY && currentTab === "creek" && C.data) renderCreek(); }, OL.pending ? 1500 : 120);
+  };
+  var getJSON0 = getJSON, getJSONp = function (u, a) { return pend(getJSON0(u, a)); };
+  if (ONLY) pend(fetch("https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/rrfs.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }))
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { OL.rf = j; }).catch(function () {}).then(redraw);
   var now = nowLocal(), ids = {}, toPts = function (a) { return (a || []).map(function (p) { return { t: parseLocal(p.t), v: parseFloat(p.v), type: p.type }; }).filter(function (p) { return !isNaN(p.v); }); };
-  var redraw = function () { if (olShown()) renderOutlook(); else if (ONLY && currentTab === "creek" && C.data) renderCreek(); };
   ["9414750"].forEach(function (id) { ids[id] = 1; });
   Object.keys(ids).forEach(function (id) {
-    getJSON(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + 4 * 864e5), "&interval=hilo"))
+    getJSONp(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + 4 * 864e5), "&interval=hilo"))
       .then(function (j) { OL.tides[id] = toPts(j.predictions).filter(function (p) { return p.type === "H"; }); }).catch(function () {}).then(redraw);
   });
   // San Bruno's tide is a blend of San Francisco, Alameda and Redwood City (staff 2026-11-21): each gauge's tide table,
   // measured tide and high tides (the next 3 days, and the next weeks for the coming flood-threshold days)
   LK.sbTide().ids.forEach(function (id) {
     var g = OL.g[id] = OL.g[id] || {};
-    getJSON(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + 4 * 864e5))).then(function (j) { g.pred = toPts(j.predictions); }).catch(function () {}).then(redraw);
-    getJSON(noaa({ id: id }, "water_level", ymd(now - 2 * 864e5), ymd(now))).then(function (j) { g.obs = toPts(j.data); }).catch(function () {}).then(redraw);
-    getJSON(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + (LK.num("BAY_OFFSET_AHEAD_DAYS") || 42) * 864e5), "&interval=hilo"))
+    getJSONp(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + 4 * 864e5))).then(function (j) { g.pred = toPts(j.predictions); }).catch(function () {}).then(redraw);
+    getJSONp(noaa({ id: id }, "water_level", ymd(now - 2 * 864e5), ymd(now))).then(function (j) { g.obs = toPts(j.data); }).catch(function () {}).then(redraw);
+    getJSONp(noaa({ id: id }, "predictions", ymd(now - 2 * 864e5), ymd(now + (LK.num("BAY_OFFSET_AHEAD_DAYS") || 42) * 864e5), "&interval=hilo"))
       .then(function (j) { g.hi = toPts(j.predictions).filter(function (p) { return p.type === "H"; }); }).catch(function () {}).then(redraw);
     // NOAA projection: Alameda and Redwood City come with the Bay Tides and creek graphs (S); San Francisco is fetched here
     if (!S.some(function (x) { return x.st.id === id; }))
-      getJSON(noaa({ id: id }, "ofs_water_level", ymd(now - 864e5), ymd(now + 3 * 864e5)))
+      getJSONp(noaa({ id: id }, "ofs_water_level", ymd(now - 864e5), ymd(now + 3 * 864e5)))
         .then(function (r) { return LK.fixModel((r.data || r.predictions || []).map(function (x) { return { t: parseLocal(x.t), v: parseFloat(x.v) }; }).filter(function (x) { return !isNaN(x.v); }), id); })
         .then(function (q) { if (q.length) { g.ofs = q; g.tOfs = Date.now(); } }).catch(function () {}).then(redraw);
   });
@@ -2596,7 +2613,17 @@ function sbStorm() {
   var k = c && c.status && c.status.key;
   return !!(LK.stormy && LK.stormy(C.data)) || k === "alert" || k === "ready" || k === "likely";
 }
+var KIOSK_T0 = Date.now();
 function renderSbNow(c, now, CSv) {
+  // one clean draw, not a graph that fills in piece by piece: the outlook answers in, and NOAA's projection (it comes
+  // with the Bay tide loads) so the tide line doesn't switch from estimate to projection a second later
+  var projIn = false; try { projIn = sbSeries(now).tf.length > 0; } catch (e) {}
+  if (!(OL.ready && projIn) && Date.now() - KIOSK_T0 < 12000) {
+    var cr = document.getElementById("cright");
+    if (!cr.querySelector(".olwait")) cr.innerHTML = '<div class="olwait" style="margin:auto;color:var(--muted);font-size:15px">Loading the tide and rain forecast…</div>';
+    clearTimeout(OL.wt); OL.wt = setTimeout(function () { if (currentTab === "creek" && C.data) renderCreek(); }, 12500 - (Date.now() - KIOSK_T0));
+    return;
+  }
   var storm = sbStorm();
   OL_PAST = 12; OL_AHEAD = storm ? 12 : 72;
   (OL.charts || []).forEach(function (ch) { ch.destroy(); }); OL.charts = [];
@@ -2617,7 +2644,14 @@ function renderSbNow(c, now, CSv) {
     '<div class="olg"><div class="olgt"><span>First Avenue · creek level (ft)</span><span class="olk" id="olK1"></span></div><div class="olc" style="flex:1.15"><canvas id="olC1"></canvas></div></div>' +
     '<div class="olg"><div class="olgt"><span style="overflow:hidden;text-overflow:ellipsis">' + rainT + '</span><span class="olk" id="olK2"></span></div><div class="olc" style="flex:.8"><canvas id="olC2"></canvas></div></div>' +
     '<div class="olg"><div class="olgt"><span style="overflow:hidden;text-overflow:ellipsis">' + tideT + '</span><span class="olk" id="olK3"></span></div><div class="olc" style="flex:1.05"><canvas id="olC3"></canvas></div></div></div>';
+  // Under CSS zoom (bigger screens) a new chart first sizes itself to the zoomed width and only corrects a frame later,
+  // so the graphs flashed wide (staff 2026-12-19). Draw them hidden, let them settle, then show them.
+  // Every redraw makes new charts, so this holds each time (two frames, too short to see).
+  var crEl = document.getElementById("cright");
+  crEl.style.visibility = "hidden";
   drawSB(c, now, R, T);
+  requestAnimationFrame(function () { (OL.charts || []).forEach(function (ch) { ch.resize(); });
+    requestAnimationFrame(function () { crEl.style.visibility = ""; }); });
   // the graphs as text for screen readers (WCAG 1.1.1): each canvas named by its title
   [["olC1", "Creek level at First Avenue, measured to now, with its flood levels"], ["olC2", rainT.replace(/<[^>]+>/g, "")], ["olC3", tideT.replace(/<[^>]+>/g, "")]].forEach(function (x) {
     var cv = document.getElementById(x[0]); if (cv) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", x[1]); } });
