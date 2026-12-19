@@ -103,6 +103,7 @@
   .mini .tt { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
   .mini .nar { font-size: 12.5px; color: var(--ink); margin-top: 4px; line-height: 1.4; }
   .mini .nar div + div { margin-top: 2px; }
+  .mini .nar .e6 > div + div { margin-top: 8px; }   /* the 11-day lines: a little air between the parts */
   .mini .nar .hit { color: #b34700; }
   .mini .nar .m { color: var(--muted); }
   .mini details.sbn { margin-top: 6px; font-size: 12.5px; line-height: 1.4; border-left: 3px solid #efa23a; padding: 2px 0 2px 8px; }
@@ -631,23 +632,28 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   var F = e.freq60;   // the creek's one-hour storm depths (NOAA Atlas 14), for the days to watch
   // days to watch: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
   var ws = watchStretches(eb, F ? F["1"] : null), redWho = T && T.red != null ? (TIDE_OF[id] === "sb" ? "the flood-risk tide" : "the flood level") : null;
-  if (ws.length) {
-    var lines = ws.slice(0, 5).map(function (w) {
-      var near = null, gap = 0;
+  if (ws.length) {   // a small table (staff, 2026-12-19: the run-on lines were hard to read), with the Atlas 14 storm size
+    var yrs = F ? Object.keys(F).map(Number).sort(function (a, b) { return a - b; }) : [];
+    var rows = ws.slice(0, 5).map(function (w) {
+      var near = null, gap = 0, y = null, at = false;
       (highs || []).forEach(function (h) {
         var g = h.peak < w.a ? w.a - h.peak : h.peak > w.b ? h.peak - w.b : 0;
         if (g <= 6 * 3600000 && (!near || g < gap || (g === gap && h.v > near.v))) { near = h; gap = g; }
       });
-      var y = null; Object.keys(F).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (w.hi >= F[String(yy)]) y = yy; });
-      var t = esc(spanD(w.a, w.b)) + " \u00b7 up to " + w.hi.toFixed(2) + " in in 6 hours (" + (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + " if in one hour) \u00b7 ";
-      if (!near) return t + "no high tide above average within 6 hours";
-      t += "high tide " + near.v.toFixed(1) + " ft at " + esc(clk(near.peak)) + (gap === 0 ? ", during it" : ", " + hrsWord(gap) + (near.peak < w.a ? " before it" : " after it"));
-      if (redWho) { var d = near.v - T.red; t += " (" + (Math.abs(d) < 0.05 ? "at " : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ")) + redWho + ")"; }
-      return t;
+      yrs.forEach(function (yy) { if (w.hi >= F[String(yy)]) y = yy; });
+      var size = (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm</span>";
+      var tide = "<span class='m'>none above average within 6 hrs</span>";
+      if (near) {
+        var sub = gap === 0 ? "during it" : hrsWord(gap) + (near.peak < w.a ? " before" : " after");
+        if (redWho) { var d = near.v - T.red; at = d > -0.05; sub += " \u00b7 " + (Math.abs(d) < 0.05 ? "at " : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ")) + redWho; }
+        tide = near.v.toFixed(1) + " ft at " + esc(clk(near.peak)) + "<br><span class='m'>" + esc(sub) + "</span>";
+      }
+      return "<tr" + (at ? " class='at'" : "") + "><td>" + esc(spanD(w.a, w.b)) + "</td><td class='nw'>" + w.hi.toFixed(2) + " in</td><td>" + size + "</td><td>" + tide + "</td></tr>";
     });
-    out.push("<b>Days to watch</b> (amber bands): times when the wetter possibility has enough rain in 6 hours for a Heavy downpour or worse, if most of it fell in one hour. " +
-      "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead.<br>" + lines.join("<br>") +
-      (ws.length > 5 ? "<br>and " + (ws.length - 5) + " more later" : ""));
+    out.push("<b>Days to watch</b> (amber bands): 6-hour stretches where the wetter possibility would be a Heavy downpour or worse if most of it fell in one hour. " +
+      "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead." +
+      "<div class='htw'><table class='ht'><tr><th>When</th><th>Rain in 6 hours</th><th>If in one hour</th><th>Nearest high tide</th></tr>" + rows.join("") + "</table></div>" +
+      (ws.length > 5 ? "<span class='m'>and " + (ws.length - 5) + " more later</span>" : ""));
   }
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
   if (hi) {
@@ -664,7 +670,7 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
     }
     out.push(line);
   }
-  return out.join("<br>");
+  return "<div class='e6'>" + out.map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div>";
 }
 // The few lines under each graph: when Heavy rain meets a high tide, then the Heavy stretches, then the high tides
 /* How much and for how long (staff, 2026-11-22): the most rain in 15 min (15-minute view), 1, 3 and 6 hours, each with
