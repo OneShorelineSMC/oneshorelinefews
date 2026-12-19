@@ -56,6 +56,7 @@
   /* the answer at the top */
   .hero { border-left: 7px solid var(--muted); }
   .hero.l0 { border-left-color: var(--ok); } .hero.l1 { border-left-color: var(--w1); } .hero.l2 { border-left-color: var(--w2); } .hero.l3 { border-left-color: var(--w3); }
+  .hero .lead { margin: 0 0 8px; font-size: 15px; color: var(--muted); line-height: 1.4; }
   .hero .hd { font-size: 22px; font-weight: 750; color: var(--ink); line-height: 1.3; }
   .hero ul { margin: 10px 0 0; padding: 0; list-style: none; }
   .hero li { padding: 8px 0 0 30px; position: relative; }
@@ -131,13 +132,14 @@
   html.kiosk .hero { border-left-width: 6px; }
   html.kiosk .hero .hd { font-size: 16.5px; line-height: 1.25; }
   html.kiosk .hero .sm { font-size: 11.5px; margin-bottom: 2px; }
+  html.kiosk .hero .lead { font-size: 12px; line-height: 1.3; margin-bottom: 5px; }
   html.kiosk .hero li { padding: 4px 0 0 22px; font-size: 12.5px; line-height: 1.3; } html.kiosk .hero li .ic { top: 5px; width: 18px; }
   html.kiosk h2 { font-size: 15px; margin: 0 0 2px; }
   html.kiosk .glance .rb { height: 58px; }
   html.kiosk .gkey { font-size: 12px; margin: 4px 0 0; line-height: 1.3; columns: 2; column-gap: 14px; }
   html.kiosk .gkey li { margin-top: 2px; break-inside: avoid; }
-  html.kiosk .kup { display: block; font-size: 11px; color: var(--muted); margin-top: 8px; }
-  .kup { display: none; }
+  .kup, .kup2 { display: none; }
+  html.kiosk .kup2 { display: inline; float: right; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
   @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; }
     .day { grid-template-columns: 4.9em 1fr 1fr; gap: 4px 9px; } .row .k { width: 76px; } }
 </style>
@@ -160,6 +162,7 @@
 <main>
   <section class="card hero" id="hero" aria-live="polite">
     <p class="sm">The next 11 days</p>
+    <p class="lead">Expected rain and Bay tides at San Bruno Creek. The creek floods most when heavy rain comes during a high tide of <span id="leadFt">8.9 ft</span> or more, the flood-risk tide.</p>
     <div class="hd" id="heroHd">Loading the forecast…</div>
     <ul id="heroList"></ul>
     <span class="kup" id="kup"></span>
@@ -174,7 +177,7 @@
   </section>
 
   <section class="card">
-    <h2>Day by day</h2>
+    <h2>Day by day<span class="kup2" id="kup2"></span></h2>
     <div class="glance" id="glance" aria-hidden="true"></div>
     <div class="days" id="days"><span class="empty">Loading…</span></div>
     <p class="note" id="dayNote"></p>
@@ -357,7 +360,7 @@ function tideDays(x0, x1) {
 /* ---------- the page ---------- */
 function render() {
   var R = rainDays(), LK = window.LOOKUPS, B = LK && LK.sbTide ? LK.sbTide() : {}, flood = B.flood, mh = B.mhhw;
-  if (flood != null) $("floodFt").textContent = flood.toFixed(1) + " ft";
+  if (flood != null) { $("floodFt").textContent = flood.toFixed(1) + " ft"; $("leadFt").textContent = flood.toFixed(1) + " ft"; }
   if (R && R.F["1"]) { $("f1").textContent = R.F["1"].toFixed(2) + " in"; $("f5").textContent = R.F["5"].toFixed(2) + " in"; }
   renderNow();
   if (!R) { if (S.rfFail) { $("heroHd").textContent = "The rain forecast didn't load. Try again in a few minutes."; $("days").innerHTML = '<span class="empty">The rain forecast didn\u2019t load.</span>'; } return; }
@@ -396,8 +399,9 @@ function render() {
   $("dayNote").textContent = "Rain is the total for the day over the watershed. The flood-risk tide is " + (flood != null ? flood.toFixed(1) + " ft" : "8.9 ft") +
     (mh != null ? "; an average high tide is " + mh.toFixed(1) + " ft" : "") + ". Tide heights are in feet above NAVD88.";
   hero(rows, R, TD, flood);
-  $("kup").textContent = "AQPI forecast (NOAA RRFS and the AQPI ensemble) \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) +
-    ". A forecast, not a warning. The Weather Service\u2019s forecast, on the 3 days \u00b7 NWS tab, can differ.";
+  $("kup2").textContent = "AQPI forecast \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) + " \u00b7 not a warning";
+  $("kup").textContent = "From the Bay Area\u2019s AQPI forecasts (NOAA and Scripps CW3E), checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) +
+    ". Most reliable for the first 3\u00bd days. A forecast, not a warning; the Weather Service\u2019s forecast on the first tab can differ.";
   $("updated").textContent = "Forecast checked " + pac(Date.parse(S.rf.generated_utc), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
     ". This page refreshes every 15 minutes.";
 }
@@ -465,7 +469,7 @@ function hero(rows, R, TD, flood) {
     if (top && top.d.mid >= 0.1) line += ", most on " + dayFull(top.d.k) + " (" + inch(top.d.mid) + " in)";
     line += ".";
     if (heavy.length) line += " Heavy downpours are possible " + (heavy.length > 3 ? "on " + heavy.length + " days from " + dayShort(heavy[0].d.k) + " to " + dayShort(heavy[heavy.length - 1].d.k)
-      : list(heavy.map(function (r) { return when(r.d.k); }))) + (heavy.every(function (r) { return r.d.ens && !r.d.hourly; }) ? ", if the wetter case comes true" : "") + ".";
+      : list(heavy.map(function (r) { return when(r.d.k); }))) + (heavy.every(function (r) { return r.d.ens && !r.d.hourly; }) ? ", if the storms turn out wetter than expected" : "") + ".";
     li.push(["\uD83C\uDF27\uFE0F", line]);
     if (bursts.length) { var B = bursts[0].d.burst;
       li.push(["\u26A1", (B.level >= 3 ? "Intense" : B.level === 2 ? "Very heavy" : "Heavy") + " cloudburst forecast " + when(bursts[0].d.k) + ": " + burstLine(B) +
