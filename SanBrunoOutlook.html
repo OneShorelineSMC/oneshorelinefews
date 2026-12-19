@@ -11,7 +11,7 @@
 <!-- San Bruno Creek outlook (staff, 2026-12-19): one page, phone first, for an elected official or anyone who wants the
      short answer for San Bruno Creek. Linked from staff.html (Beta dashboards) only.
        outlook   a few plain sentences built from everything below
-       now       the creek's status (creeks.json through creek_status.js) and NWS alerts for San Mateo County
+       now       the creek's status (creeks.json through creek_status.js) and NWS alerts for the lower creek (the alerts for a point near First Avenue)
        days      day by day for about 11 days: rain (AQPI: the 15-minute and hourly RRFS runs, then the 6-hour ensemble,
                  from rrfs.json) and the day's highest Bay tide on San Bruno's blended tide (San Francisco, Alameda and
                  Redwood City; NOAA's projection, then the tide table plus the recent offset, as on RainForecast.html)
@@ -165,7 +165,7 @@
     <p id="updated"></p>
     <p>Sources: rain from the Bay Area <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">AQPI</a> forecasts published by CW3E
       (NOAA's RRFS model and AQPI's 6-hour ensemble), averaged over the San Bruno Creek watershed. Tides from NOAA, blended from San Francisco, Alameda and
-      Redwood City. Creek status from OneShoreline's gauges. Weather alerts from the National Weather Service.</p>
+      Redwood City. Creek status from OneShoreline's gauges. Weather alerts from the National Weather Service, for the area around the lower creek.</p>
     <p>More detail: <a href="Creeks.html">Creeks</a> · <a href="Tides.html">Tides</a> · <a href="RainForecast.html">AQPI rain forecast by watershed</a> (graphs, staff).</p>
   </section>
 </main>
@@ -175,6 +175,9 @@
 <script src="creek_status.js?v=20261217b"></script>
 <script>
 "use strict";
+var POINT = "37.630,-122.410";   // San Bruno Creek near First Avenue and the eastern avenues
+var COAST_ONLY = /surf|beach|rip current|sneaker wave|small craft|gale|storm warning|hazardous seas|marine/i;   // (not tsunami: that reaches the Bay)
+function getAlerts(u) { return fetch(u, { headers: { Accept: "application/geo+json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
 var CREEK = "sanbruno", COUNTY_SAME = "006081", DATA = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/";
 var TZ = "America/Los_Angeles", H = 3600000, DAY = 24 * H;
 var S = { rf: null, creeks: null, nws: null, nwsFail: false, tides: {} };
@@ -311,7 +314,7 @@ function render() {
     }
     return { d: d, t: t, hv: hv, tl: tl, worry: near && hv >= 3 && tl >= 3 ? 3 : near && hv >= 1 && tl >= 2 ? 2 : 0 };
   });
-  var h = '<div class="day hd"><div>Day</div><div>Rain</div><div>Highest tide</div></div>', split = false;
+  var h = '<div class="day hd"><div>Day</div><div>Rain, whole day</div><div>Highest tide</div></div>', split = false;
   rows.forEach(function (r) {
     var d = r.d, t = r.t;
     if (d.ens && !d.hourly && !split) { split = true; h += '<div class="split">Further out the forecast is less certain: the most likely amount, and how much could fall in 6 hours in a wetter case</div>'; }
@@ -350,7 +353,7 @@ function hero(rows, R, TD, flood) {
   else if (tot < 0.1) { hd = "Little or no rain is forecast. No flooding is expected from the creek."; lvl = 0; }
   else { hd = "Rain is forecast, but no heavy downpours. No flooding is expected from the creek."; lvl = 0; }
   var fw = floodAlert.filter(function (a) { return /warning/i.test(a.event); })[0];
-  if (fw && lvl < 3) { hd = "The National Weather Service has a " + fw.event + " for San Mateo County."; lvl = 3; }
+  if (fw && lvl < 3) { hd = "The National Weather Service has a " + fw.event + " for the San Bruno area."; lvl = 3; }
   else if (floodAlert.length && lvl < 2) lvl = 2;
   // rain
   if (tot < 0.1) li.push(["\uD83C\uDF24\uFE0F", "Little or no rain through " + dayShort(rows[rows.length - 1].d.k) + "."]);
@@ -374,7 +377,7 @@ function hero(rows, R, TD, flood) {
   } else li.push(["\uD83C\uDF0A", "Tides are loading…"]);
   // the creek and the National Weather Service now
   if (V) li.push([V.key === "none" ? "\u2705" : "\uD83D\uDCA7", V.key === "none" ? "No creek alerts for San Bruno Creek right now." : "The creek now: " + V.word + (V.reasons.length ? ". " + V.reasons[0] : ".")]);
-  if (alerts.length) li.push(["\u26A0\uFE0F", "Weather Service: " + list(alerts.map(function (a) { return a.event; }).filter(function (x, i, a) { return a.indexOf(x) === i; })) + " for San Mateo County."]);
+  if (alerts.length) li.push(["\u26A0\uFE0F", "Weather Service: " + list(alerts.map(function (a) { return a.event; }).filter(function (x, i, a) { return a.indexOf(x) === i; })) + " for the San Bruno area."]);
   $("hero").className = "card hero l" + lvl;
   $("heroHd").textContent = hd;
   $("heroList").innerHTML = li.map(function (x) { return '<li><span class="ic" aria-hidden="true">' + x[0] + "</span>" + esc(x[1]) + "</li>"; }).join("");
@@ -392,7 +395,7 @@ function renderNow() {
   else if (S.creeksFail) $("nowCreek").innerHTML = '<span class="empty">Creek status didn\u2019t load.</span>';
   if (S.nws) $("nowNws").innerHTML = S.nws.length ? S.nws.map(function (a) {
     return '<div class="alert' + (/warning/i.test(a.event) ? " warning" : "") + '">' + esc(a.event) + "<span>" + esc(a.ends || a.expires ? "Until " + pac(Date.parse(a.ends || a.expires), { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Until further notice") + "</span></div>";
-  }).join("") + '<div class="why"><a href="NWSAlertsSanMateo.html">Alert details</a></div>' : "None for San Mateo County.";
+  }).join("") + '<div class="why"><a href="NWSAlertsSanMateo.html">Alert details</a></div>' : "None for the San Bruno area.";
   else if (S.nwsFail) $("nowNws").innerHTML = '<span class="empty">The Weather Service didn\u2019t answer. <a href="NWSAlertsSanMateo.html">Check alerts</a>.</span>';
 }
 
@@ -402,10 +405,16 @@ function load() {
     .then(function (j) { S.rf = j; S.rfFail = false; }).catch(function () { S.rfFail = true; }).then(render);
   (LK && LK.getData ? LK.getData("creeks.json") : fetch(DATA + "creeks.json" + t, { cache: "no-store" }).then(function (r) { return r.json(); }))
     .then(function (j) { S.creeks = window.CREEK_STATUS && CREEK_STATUS.prepare ? CREEK_STATUS.prepare(j) : j; }).catch(function () { S.creeksFail = true; }).then(render);
-  fetch("https://api.weather.gov/alerts/active?area=CA", { headers: { Accept: "application/geo+json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-    .then(function (j) {
-      S.nws = (j.features || []).map(function (f) { return f.properties; })
-        .filter(function (p) { return (p.geocode && p.geocode.SAME || []).indexOf(COUNTY_SAME) >= 0 && p.status === "Actual" && p.messageType !== "Cancel"; });
+  // Only alerts whose area takes in the lower creek (staff, 2026-12-19: the county list brought in coast-only alerts such
+  // as High Surf). The Weather Service answers for a point with the alerts for its forecast zone and county; if that
+  // fails, the county list without the coast and ocean alerts.
+  var actual = function (p) { return p.status === "Actual" && p.messageType !== "Cancel"; };
+  var props = function (j) { return (j.features || []).map(function (f) { return f.properties; }); };
+  getAlerts("https://api.weather.gov/alerts/active?point=" + POINT).then(function (j) { S.nws = props(j).filter(function (p) { return actual(p) && !COAST_ONLY.test(p.event); }); })
+    .catch(function () {
+      return getAlerts("https://api.weather.gov/alerts/active?area=CA").then(function (j) {
+        S.nws = props(j).filter(function (p) { return actual(p) && (p.geocode && p.geocode.SAME || []).indexOf(COUNTY_SAME) >= 0 && !COAST_ONLY.test(p.event); });
+      });
     }).catch(function () { S.nwsFail = true; }).then(render);
   (LK && LK.ready || Promise.resolve()).then(function () {
     var ids = LK && LK.sbTide ? LK.sbTide().ids : [];
