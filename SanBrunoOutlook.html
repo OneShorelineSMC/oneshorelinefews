@@ -307,6 +307,8 @@ function rainDays() {
 }
 // San Bruno's 6-hour storm sizes (NOAA Atlas 14 at First Avenue, from creeks.json), for the days past the hourly forecast
 function freq6() {
+  var r6 = S.rf && S.rf.creeks && S.rf.creeks[CREEK] && S.rf.creeks[CREEK].freq360;   // rrfs.json (from Dec 19)
+  if (r6 && r6["1"]) return r6;
   var D = S.creeks, c = D && (D.creeks || []).concat(D.creeks_preview || []).filter(function (x) { return x.id === CREEK; })[0];
   var g = c && (c.rain || [])[0], f = g && D.sensors && D.sensors[g.key] && D.sensors[g.key].signals && D.sensors[g.key].signals.freq;
   var t = f && f.minutes && f.minutes["360"];
@@ -402,7 +404,18 @@ function render() {
       var a = d.burst ? d.burst.a : blk ? d.blockAt - 6 * H : d.hourAt - H, b = d.burst ? d.burst.b : blk ? d.blockAt : d.hourAt;
       near = t.t >= a - 6 * H && t.t <= b + 6 * H;
     }
-    return { d: d, t: t, hv: hv, tl: tl, worry: near && hv >= 3 && tl >= 3 ? 3 : near && hv >= 1 && tl >= 2 ? 2 : 0 };
+    /* Cloudburst near a high tide (staff 2026-12-19: "the point is cloudburst risk against high tides"). Past the
+       hourly forecast the model can't see bursts, so a day is flagged when its wetter 6 hours would be Heavy or worse
+       if most of it fell in one hour AND those hours come within a few hours of a tide within half a foot of the
+       flood-risk tide. Away from those tides it stays quiet. */
+    var cb = 0;
+    if (d.ens && !d.hourly && t && tl >= 2 && d.blockAt) {
+      var cbl = d.blockHi >= F["5"] ? 3 : d.blockHi >= F["2"] ? 2 : d.blockHi >= F["1"] ? 1 : 0;
+      if (cbl && t.t >= d.blockAt - 12 * H && t.t <= d.blockAt + 6 * H) cb = cbl;
+    }
+    var w = near && hv >= 3 && tl >= 3 ? 3 : near && hv >= 1 && tl >= 2 ? 2 : 0;
+    if (!w && cb) w = cb >= 3 && tl >= 3 ? 3 : 2;
+    return { d: d, t: t, hv: hv, tl: tl, cb: cb, cbOnly: !(near && hv) && !!cb, worry: w };
   });
   var h = '<div class="day hd"><div>Day</div><div>Rain, whole day</div><div>Highest tide</div></div>', split = false;
   rows.forEach(function (r) {
@@ -412,12 +425,14 @@ function render() {
       '<span class="amt">' + (d.mid < 0.01 ? "Little" : inch(d.mid) + " in") + "</span>" + (d.ens && d.blockHi >= 0.05 ? '<span class="sub">could be ' + inch(d.blockHi) + " in in 6 hrs</span>" : "");
     var big = Math.max(d.mid, d.ens ? d.blockHi : 0);
     rain += d.hi >= 0.01 ? '<div class="bar"><i class="hi" style="width:' + Math.min(100, big / maxHi * 100).toFixed(0) + '%"></i><i class="mid" style="width:' + Math.min(100, d.mid / maxHi * 100).toFixed(0) + '%"></i></div>' : "";
+    if (r.cb && !r.hv) rain += '<span class="chip c2">Cloudburst possible</span>';
     if (r.hv) rain += '<span class="chip c' + Math.min(3, r.hv) + '">' + (r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy") + (d.ens && !d.hourly ? " rain possible (6 hrs)" : d.burst ? " burst" : " rain") + "</span>" +
       (d.burst ? '<span class="sub">' + esc(burstLine(d.burst)) + "</span>" : "");
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
     h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + "</small></div><div>" + rain + "</div><div>" + tide + "</div>" +
-      (r.worry ? '<div class="watch c' + r.worry + '">' + (r.worry === 3 ? "Flood risk: a 5-year downpour " + (d.hourly ? "is forecast" : "is possible") + " at the flood-risk tide." : "Keep an eye on this day: heavy rain " + (d.hourly ? "is forecast" : "is possible") + " within hours of a high tide.") + "</div>" : "") + "</div>";
+      (r.worry ? '<div class="watch c' + r.worry + '">' + (r.cbOnly ? "Keep an eye on this day: a cloudburst near the " + t.v.toFixed(1) + " ft high tide can\u2019t be ruled out. If most of the wetter 6 hours (" + d.blockHi.toFixed(2) + " in) fell in one hour, it would be " + (r.cb >= 3 ? "Intense" : r.cb === 2 ? "Very heavy" : "Heavy") + "."
+        : r.worry === 3 ? "Flood risk: a 5-year downpour " + (d.hourly ? "is forecast" : "is possible") + " at the flood-risk tide." : "Keep an eye on this day: heavy rain " + (d.hourly ? "is forecast" : "is possible") + " within hours of a high tide.") + "</div>" : "") + "</div>";
   });
   $("days").innerHTML = h;
   glance(rows, maxHi);
@@ -457,7 +472,8 @@ function glance(rows, maxHi) {
       (r.hv ? ", heavy downpour possible" : "") + (t ? "; highest tide " + t.v.toFixed(1) + " ft at " + clk(t.t) : "");
     h += cell("tp" + (r.tl >= 2 ? " t" + r.tl : ""), c, 2, t ? t.v.toFixed(1) : "\u00a0");
     h += cell("rb", c, 4, (big > d.mid + 0.02 ? '<i class="hi" style="height:' + px(big) + '"></i>' : "") + '<i class="mid" style="height:' + px(d.mid) + '"></i>', ';" title="' + esc(tip));
-    h += cell("ra" + (r.hv ? " hv" + (r.hv >= 3 ? " hv3" : "") : ""), c, 5, r.hv ? "\u26A0\uFE0E" : "");
+    var sg = Math.max(r.hv, r.cb);
+    h += cell("ra" + (sg ? " hv" + (sg >= 3 ? " hv3" : "") : ""), c, 5, sg ? "\u26A0\uFE0E" : "");
     h += cell("dw" + (n === "Today" ? " td" : ""), c, 6, esc(n === "Today" ? "Today" : pac(at(r), { weekday: "narrow" })));
     h += cell("dd", c, 7, esc(pac(at(r), { day: "numeric" })));
   });
@@ -470,11 +486,11 @@ function glance(rows, maxHi) {
   li.push('<li><span class="sw" style="background:var(--rain)"></span><span>Rain expected that day.</span></li>');
   if (any(function (r) { return r.d.ens && Math.max(r.d.mid, r.d.blockHi) > r.d.mid + 0.02; }))
     li.push('<li><span class="sw" style="border:1.5px dashed var(--rain);border-bottom:0"></span><span>Less likely, but this much could fall in just 6 hours.</span></li>');
-  if (any(function (r) { return r.hv; })) li.push('<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>Heavy rain is possible.</span></li>');
+  if (any(function (r) { return r.hv || r.cb; })) li.push('<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>Heavy rain, or a cloudburst near a high tide, is possible.</span></li>');
   if (any(function (r) { return r.tl === 2; })) li.push('<li><span class="sw" style="background:var(--w2bg);box-shadow:inset 0 0 0 1.5px var(--w2);border-radius:3px"></span><span>Tide within half a foot of the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>");
   if (any(function (r) { return r.tl === 3; })) li.push('<li><span class="sw" style="background:var(--w3);border-radius:3px"></span><span>Tide at or above the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>");
-  if (any(function (r) { return r.worry; })) li.push('<li><span class="sw" style="box-shadow:inset 0 0 0 2px var(--w2);border-radius:3px"></span><span>Outlined day: heavy rain and a high tide within hours of each other.</span></li>');
-  if (!any(function (r) { return r.hv; })) li.push('<li><span style="width:14px"></span><span>No heavy rain in the forecast; a \u26A0\uFE0E marks a day when there is.</span></li>');
+  if (any(function (r) { return r.worry; })) li.push('<li><span class="sw" style="box-shadow:inset 0 0 0 2px var(--w2);border-radius:3px"></span><span>Outlined day: heavy rain, or a possible cloudburst, within hours of a high tide.</span></li>');
+  if (!any(function (r) { return r.hv || r.cb; })) li.push('<li><span style="width:14px"></span><span>No heavy rain in the forecast; a \u26A0\uFE0E marks a day when there is.</span></li>');
   key.innerHTML = li.join("");
 }
 // The answer at the top: a headline and up to four short lines
@@ -491,7 +507,9 @@ function hero(rows, R, TD, flood) {
   if (V && V.key === "likely") { hd = "Flooding is likely on San Bruno Creek now."; lvl = 3; }
   else if (risk.length) { hd = "Flood risk " + when(risk[0].d.k) + ": a big downpour is possible during a flood-risk tide."; lvl = 3; }
   else if (V && V.key === "ready") { hd = "San Bruno Creek is high now. Be ready."; lvl = 3; }
-  else if (worry.length) { hd = "Keep an eye on " + list(worry.map(function (r) { return when(r.d.k).replace(/^on /, ""); })) + ": heavy rain " + (worry.every(function (r) { return r.d.hourly; }) ? "is forecast" : "is possible") + " near a high tide."; lvl = 2; }
+  else if (worry.length) { hd = "Keep an eye on " + list(worry.map(function (r) { return when(r.d.k).replace(/^on /, ""); })) + ": " +
+      (worry.every(function (r) { return r.cbOnly; }) ? "a cloudburst near a high tide can\u2019t be ruled out."
+        : "heavy rain " + (worry.every(function (r) { return r.d.hourly; }) ? "is forecast" : "is possible") + " near a high tide."); lvl = 2; }
   else if (bursts.length && bursts[0].d.burst.level >= 2) { var B0 = bursts[0]; hd = (B0.d.burst.level >= 3 ? "An intense" : "A very heavy") + " cloudburst is forecast " + when(B0.d.k) + "."; lvl = B0.d.burst.level >= 3 ? 2 : 1; }
   else if (heavy.length) { hd = "Some heavy rain is possible, but not during the highest tides."; lvl = 1; }
   else if (tot < 0.1) { hd = "Little or no rain is forecast. Nothing in the forecast points to the creek flooding."; lvl = 0; }

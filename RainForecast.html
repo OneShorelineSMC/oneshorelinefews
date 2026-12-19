@@ -164,7 +164,7 @@
         Use it to see when heavy rain might come and whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
       <p><b>Pick a time span</b> with the buttons above the graphs. The next 18 hours (15-minute steps) and the next 3&frac12; days (hourly) are
         from the RRFS model and are the most reliable. The next 11 days adds an experimental outlook in 6-hour blocks after the hourly forecast ends.
-        It's a rougher guide for spotting days to watch.</p>
+        It's a rougher guide for spotting days to keep an eye on.</p>
       <p><b>Reading a graph:</b> purple bars are rain, measured on the left axis. A bar turns orange when the rain would count as Heavy at that creek
         (a storm that happens about once a year), and dark red when Heavy rain comes on a tide high enough to matter for that creek.
         The blue line is the tide, measured on the right axis, and the blue dots mark high tides above average with their times.
@@ -193,7 +193,7 @@
       <span>After the shading, each bar is one 6-hour block, drawn at its average per hour:</span>
       <span><i class="sw" style="background:var(--fcline);width:22px"></i>most likely</span>
       <span><i class="sw" style="background:var(--e6range);width:22px"></i>wetter possibility</span>
-      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to watch</span>
+      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to keep an eye on</span>
     </div>
     <details class="legend">
       <summary>Full legend</summary>
@@ -208,7 +208,7 @@
       <span>Next 11 days (experimental): the shaded first 3&frac12; days are hourly bars, as above. After the shading, <b>each bar is one 6-hour block</b> (4&ndash;10 AM, 10 AM&ndash;4 PM, 4&ndash;10 PM, 10 PM&ndash;4 AM), drawn at its average per hour. The 6-hour totals are in the tooltip and under the graph:</span>
       <span><i class="sw" style="background:var(--fcline);width:22px"></i>most likely</span>
       <span><i class="sw" style="background:var(--e6range);width:22px"></i>wetter possibility (1 in 10 model runs show more)</span>
-      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to watch: the wetter possibility, if most of it fell in one hour, would be a Heavy downpour or more</span>
+      <span><i class="sw" style="background:var(--e6range);border:1.5px solid #d9661f;width:22px"></i>day to keep an eye on: the wetter possibility is Heavy rain over 6 hours, or would be a cloudburst (Heavy in one hour) within a few hours of a tide near the flood-risk tide or flood level</span>
       <span><i class="sw" style="background:var(--amber);width:22px"></i>the same hours, shaded through the tide graph too</span>
     </div>
     <div class="lg">
@@ -516,7 +516,8 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
   c.setLineDash([]); c.globalAlpha = 1;
   // days to watch (staff, 2026-12-18): a light amber band through rain and tide over each flagged stretch, so the high
   // tides inside it are easy to see
-  watchStretches(o.bars, o.f1).forEach(function (w) {
+  var flagged = function (b) { return watchKind(b, o); };
+  watchStretches(o.bars, o).forEach(function (w) {
     var a = Math.max(xs.left, xs.getPixelForValue(w.a)), z = Math.min(xs.right, xs.getPixelForValue(w.b));
     if (z > a) { c.fillStyle = css("--amber"); c.fillRect(a, ys.top, z - a, ys.bottom - ys.top); }
   });
@@ -526,7 +527,7 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
     if (b.hi > b.lo) { c.fillStyle = css("--e6range"); c.fillRect(l, ys.getPixelForValue(b.hi / 6), w, ys.getPixelForValue(b.lo / 6) - ys.getPixelForValue(b.hi / 6)); }
     if (b.mid > 0) { c.fillStyle = css("--fcline"); c.fillRect(l, ys.getPixelForValue(b.mid / 6), w, y0 - ys.getPixelForValue(b.mid / 6)); }
     // burst potential: the wetter possibility's 6 hours hold at least a 1-year one-hour storm (amber outline, as Heavy)
-    if (o.f1 != null && b.hi >= o.f1) { c.strokeStyle = "#d9661f"; c.lineWidth = 1.5; c.strokeRect(l + 0.75, ys.getPixelForValue(b.hi / 6) + 0.75, w - 1.5, y0 - ys.getPixelForValue(b.hi / 6) - 0.75); }
+    if (flagged(b)) { c.strokeStyle = "#d9661f"; c.lineWidth = 1.5; c.strokeRect(l + 0.75, ys.getPixelForValue(b.hi / 6) + 0.75, w - 1.5, y0 - ys.getPixelForValue(b.hi / 6) - 0.75); }
   });
   c.restore(); } };
 function miniSet(boxId, C, P, top, E6) {
@@ -576,7 +577,7 @@ function miniSet(boxId, C, P, top, E6) {
     var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b : null; };
     var opts = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: { legend: { display: false }, ens: E6 ? { bars: eb, split: rrEnd, f1: e.freq60 ? e.freq60["1"] : null } : null,
+      plugins: { legend: { display: false }, ens: E6 ? { bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
         bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
         title: function (it) { return when(new Date(it[0].parsed.x).toISOString()); },
         label: function (it) {
@@ -612,15 +613,27 @@ function spanD(a, b) {
   var sameAP = clk(a).slice(-2) === clk(b).slice(-2);
   return dayDate(a) + ", " + clk(a, !sameAP) + "–" + clk(b);
 }
-// flagged 6-hour blocks (the wetter possibility at least the creek's 1-year one-hour storm), next-door ones merged
-function watchStretches(bars, f1) {
+/* Days to keep an eye on (staff 2026-12-19, the same rule as the San Bruno outlook): a 6-hour block is flagged when
+   - "6h": the wetter possibility is at least the creek's 1-year 6-hour storm (rrfs.json freq360), or
+   - "cb": it would be at least a 1-year one-hour storm if most of it fell in one hour (freq60) AND a high tide within
+     half a foot of the creek's flood-risk tide or flood level (T.red) peaks within 6 hours of it. The point is
+     cloudburst risk against high tides; away from those tides the one-hour test flagged nearly every wet block.
+   o = { F, F6, highs, red }. Returns "6h", "cb" or "". */
+function watchKind(b, o) {
+  var F = o.F, F6 = o.F6;
+  if (F6 && F6["1"] != null && b.hi >= F6["1"]) return "6h";
+  if (F && F["1"] != null && b.hi >= F["1"] && o.red != null && (o.highs || []).some(function (h) {
+    return h.v >= o.red - 0.5 && h.peak >= b.a - 6 * 3600000 && h.peak <= b.b + 6 * 3600000; })) return "cb";
+  return "";
+}
+// the flagged blocks, next-door ones merged
+function watchStretches(bars, o) {
   var out = [];
-  if (f1 == null) return out;
   bars.forEach(function (b) {
-    if (b.hi < f1) return;
+    var k = watchKind(b, o); if (!k) return;
     var w = out[out.length - 1];
-    if (w && b.a <= w.b + 60000) { w.b = b.b; if (b.hi > w.hi) w.hi = b.hi; }
-    else out.push({ a: b.a, b: b.b, hi: b.hi });
+    if (w && b.a <= w.b + 60000) { w.b = b.b; if (b.hi > w.hi) w.hi = b.hi; if (k === "6h") w.kind = "6h"; }
+    else out.push({ a: b.a, b: b.b, hi: b.hi, kind: k });
   });
   return out;
 }
@@ -633,22 +646,26 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   out.push("<b>Most likely:</b> " + (mid < 0.05 ? "little or no rain" : about(mid) + " of rain") + " through " + esc(dayDate(x1)) +
     (wet && wet.mid >= 0.05 ? ", the wettest 6 hours " + esc(spanD(wet.a, wet.b)) + " (" + wet.mid.toFixed(2) + " in)" : "") + ". " +
     (tot < 0.01 ? "The hourly forecast shows no rain through " : "The hourly forecast shows " + inch(tot) + " in through ") + esc(dayClk(rrEnd)) + ".");
+  var F1 = e.freq60, y1 = null;
+  if (top && F1) Object.keys(F1).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (top.hi >= F1[String(yy)]) y1 = yy; });
   if (top && top.hi >= 0.05) out.push("<b>Wetter possibility:</b> up to " + top.hi.toFixed(2) + " in of rain in 6 hours, " + esc(spanD(top.a, top.b)) +
-    ". Only 1 in 10 model runs show more than that.");
+    ". Only 1 in 10 model runs show more than that." +
+    (y1 ? " <span class='m'>If most of it fell in one hour, it would be " + (y1 >= 5 ? "Intense" : y1 >= 2 ? "Very heavy" : "Heavy") + " (about a " + y1 + "-year storm).</span>" : ""));
   else if (eb.length) out.push("<b>Wetter possibility:</b> under 0.05 in in any 6 hours in nearly all model runs.");
-  var F = e.freq60;   // the creek's one-hour storm depths (NOAA Atlas 14), for the days to watch
-  // days to watch: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
-  var ws = watchStretches(eb, F ? F["1"] : null), redWho = T && T.red != null ? (TIDE_OF[id] === "sb" ? "the flood-risk tide" : "the flood level") : null;
+  var F = e.freq60, F6 = e.freq360;   // the creek's one-hour and 6-hour storm depths (NOAA Atlas 14)
+  // days to keep an eye on: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
+  var ws = watchStretches(eb, { F: F, F6: F6, highs: highs, red: T && T.red != null ? T.red : null }), redWho = T && T.red != null ? (TIDE_OF[id] === "sb" ? "the flood-risk tide" : "the flood level") : null;
   if (ws.length) {   // a small table (staff, 2026-12-19: the run-on lines were hard to read), with the Atlas 14 storm size
     var yrs = F ? Object.keys(F).map(Number).sort(function (a, b) { return a - b; }) : [];
     var rows = ws.slice(0, 5).map(function (w) {
       var near = null, gap = 0, y = null, at = false;
       (highs || []).forEach(function (h) {
         var g = h.peak < w.a ? w.a - h.peak : h.peak > w.b ? h.peak - w.b : 0;
-        if (g <= 6 * 3600000 && (!near || g < gap || (g === gap && h.v > near.v))) { near = h; gap = g; }
+        if (g <= 6 * 3600000 && (!near || h.v > near.v || (h.v === near.v && g < gap))) { near = h; gap = g; }   // the highest within 6 hours: the one that matters
       });
-      yrs.forEach(function (yy) { if (w.hi >= F[String(yy)]) y = yy; });
-      var size = (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm</span>";
+      var T6 = w.kind === "6h" ? F6 : F;
+      Object.keys(T6 || {}).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (w.hi >= T6[String(yy)]) y = yy; });
+      var size = (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm " + (w.kind === "6h" ? "over 6 hours" : "if in one hour") + "</span>";
       var tide = "<span class='m'>none above average within 6 hrs</span>";
       if (near) {
         var sub = gap === 0 ? "during it" : hrsWord(gap) + (near.peak < w.a ? " before" : " after");
@@ -657,9 +674,10 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
       }
       return "<tr" + (at ? " class='at'" : "") + "><td>" + esc(spanD(w.a, w.b)) + "</td><td class='nw'>" + w.hi.toFixed(2) + " in</td><td>" + size + "</td><td>" + tide + "</td></tr>";
     });
-    out.push("<b>Days to watch</b> (amber bands): 6-hour stretches where the wetter possibility would be a Heavy downpour or worse if most of it fell in one hour. " +
+    out.push("<b>Days to keep an eye on</b> (amber bands): 6-hour stretches where the wetter possibility is Heavy rain over 6 hours, " +
+      "or where a cloudburst can\u2019t be ruled out near a high tide: it would be Heavy or worse if most of it fell in one hour, within a few hours of a tide within half a foot of " + (redWho || "the creek\u2019s tide of concern") + ". " +
       "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead." +
-      "<div class='htw'><table class='ht'><tr><th>When</th><th>Rain in 6 hours</th><th>If in one hour</th><th>Nearest high tide</th></tr>" + rows.join("") + "</table></div>" +
+      "<div class='htw'><table class='ht'><tr><th>When</th><th>Rain in 6 hours</th><th>How heavy</th><th>Highest tide within 6 hours</th></tr>" + rows.join("") + "</table></div>" +
       (ws.length > 5 ? "<span class='m'>and " + (ws.length - 5) + " more later</span>" : ""));
   }
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
