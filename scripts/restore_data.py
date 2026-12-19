@@ -30,7 +30,10 @@ STATE = ["storm_tracker.json", "creeks_7day.json", "monthly_summary.json", "road
          "bayside.json", "rrfs_review.json", "alert_review.json"]   # these three keep their own storms and alerts
 # keys the run recomputes from the merged data, or that describe only the latest run: the new value is kept
 NEWEST = {"generated", "generated_utc", "summary", "creeks", "track", "open", "active", "problems", "tide_problems",
-          "latest", "obs", "cwf", "runup", "proj", "ranks"}
+          "latest", "obs", "cwf", "runup", "ranks"}
+# Not in NEWEST (staff 2026-12-19, the first merge got these wrong): tide_tracker.json stations[].proj is the season's
+# record of NOAA's projections, and waves.json runup.history the beaches' daily record; both keep every day.
+REPAIR_UNTIL = "2027-02-01"   # repair_history() stops after this date
 
 
 def item_key(x):
@@ -82,6 +85,10 @@ def merge(old, new, key=None):
 
 def merge_state(name, old, new):
     m = merge(old, new)
+    if name == "waves.json":   # runup: today's forecast is the new one; its history keeps every day
+        oh = ((old.get("runup") or {}).get("history")) or {}
+        if isinstance(m.get("runup"), dict):
+            m["runup"]["history"] = merge(oh, (m["runup"].get("history") or {}))
     if name == "storm_tracker.json":
         m["since"] = min(str(old.get("since") or "9"), str(new.get("since") or "9"))
         m["storms"].sort(key=lambda s: (s.get("start", ""), s.get("creek", "")), reverse=True)
@@ -115,9 +122,52 @@ def wiped(old_dir, out_dir):
     return str(n.get("since") or "") > str(o.get("since") or "")
 
 
+def repair_history(old_dir, out_dir, today=None):
+    """The two records the first merge (Dec 19) replaced instead of merging: each tide gauge's projection record
+    (tide_tracker.json stations[].proj) and each beach's runup history (waves.json runup.history). Adds back every day
+    the old copy has and the current file lacks; days already there are kept as they are. Runs every time until
+    REPAIR_UNTIL (the scripts trim their own windows afterwards, so an old day is never kept past them)."""
+    import datetime as dt
+    if (today or dt.date.today().isoformat()) >= REPAIR_UNTIL:
+        return 0
+    n = 0
+    po, pn = os.path.join(old_dir, "tide_tracker.json"), os.path.join(out_dir, "tide_tracker.json")
+    if os.path.exists(po) and os.path.exists(pn):
+        o, t = json.load(open(po, encoding="utf-8")), json.load(open(pn, encoding="utf-8"))
+        old_st = {s.get("id"): s for s in o.get("stations") or []}
+        for s in t.get("stations") or []:
+            op = (old_st.get(s.get("id")) or {}).get("proj") or {}
+            add = {d: v for d, v in op.items() if d not in (s.get("proj") or {})}
+            if add:
+                s["proj"] = dict(sorted({**add, **(s.get("proj") or {})}.items()))
+                n += len(add)
+        if n:
+            with open(pn, "w", encoding="utf-8") as f:
+                json.dump(t, f, separators=(",", ":"))
+            print(f"restore_data: tide_tracker.json: {n} projection days added back")
+    m = 0
+    po, pn = os.path.join(old_dir, "waves.json"), os.path.join(out_dir, "waves.json")
+    if os.path.exists(po) and os.path.exists(pn):
+        o, w = json.load(open(po, encoding="utf-8")), json.load(open(pn, encoding="utf-8"))
+        oh = ((o.get("runup") or {}).get("history")) or {}
+        if isinstance(w.get("runup"), dict):
+            nh = w["runup"].setdefault("history", {})
+            for b, days in oh.items():
+                add = {d: v for d, v in days.items() if d not in (nh.get(b) or {})}
+                if add:
+                    nh[b] = dict(sorted({**add, **(nh.get(b) or {})}.items()))
+                    m += len(add)
+        if m:
+            with open(pn, "w", encoding="utf-8") as f:
+                json.dump(w, f, separators=(",", ":"))
+            print(f"restore_data: waves.json: {m} beach-days of runup history added back")
+    return n + m
+
+
 def main(old_dir, out_dir):
+    repair_history(old_dir, out_dir)
     if not wiped(old_dir, out_dir):
-        print("restore_data: nothing to do (storm_tracker.json already reaches back to the old copy)")
+        print("restore_data: nothing more to do (storm_tracker.json already reaches back to the old copy)")
         return 0
     for name in LOGS:
         po, pn = os.path.join(old_dir, name), os.path.join(out_dir, name)
