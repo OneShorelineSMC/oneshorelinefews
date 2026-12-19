@@ -326,12 +326,13 @@
   #sbabout { position: absolute; left: 8px; top: 76px; width: 784px; height: 352px; box-sizing: border-box; border-radius: 10px; background: var(--panel);
     display: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 12px 18px; gap: 22px; overflow: hidden; font-size: 12.5px; line-height: 1.34; }
   #sbabout.show { display: flex; } #stage.creekalert #sbabout { top: 104px; height: 324px; font-size: 12.5px; }
-  #sbabout .sbcol { flex: 1; min-width: 0; } #sbabout h3 { margin: 0 0 6px; font-size: 18px; } #sbabout h4 { margin: 8px 0 3px; font-size: 14px; }
+  #sbabout .sbcol { flex: 1; min-width: 0; min-height: 0; overflow: hidden; } #sbabout h3 { margin: 0 0 6px; font-size: 1.35em; } #sbabout h4 { margin: 8px 0 3px; font-size: 1.05em; }
   #sbabout p { margin: 0 0 6px; } #sbabout .emerg { color: var(--red); } #sbabout .sbfig { padding: 6px 8px; background: var(--bg); border-radius: 6px; }
   #sbabout .sbtxt { padding: 5px 8px; border-left: 3px solid var(--amber); background: var(--bg); }
   #sbabout .sbsrc { font-size: 11.5px; color: var(--muted); } #sbabout .sbtrial { font-size: 11px; font-weight: normal; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
-  #sbabout .sbam { color: var(--amber); } #sbabout .sbbl { color: #7e57c2; } :root[data-theme="dark"] #sbabout .sbbl { color: #b39ddb; } #sbabout .sbor { color: #b45a00; }
-  html.only #tabs .tab { padding-left: 16px; padding-right: 16px; }
+  #sbabout .sbam { color: var(--amber); } #sbabout .sbbl, #sbabout .sbrd { color: var(--red); } #sbabout .sbor { color: #b45a00; }
+  #sbabout .sbpu { color: #7e57c2; } :root[data-theme="dark"] #sbabout .sbpu { color: #b39ddb; } #sbabout .sbblu { color: #1e88e5; } #sbabout h4 { margin-top: 6px; }
+  html.only #tabs .tab { padding-left: 13px; padding-right: 13px; }
   html.only #brand .b911 { display: none; }   /* the EOC screen: no "call 911" line (staff, 2026-11-17) */
   /* Outlook tab (staff view, in place of About; staff 2026-11-17, trial) */
   #outlook { position: absolute; left: 8px; top: 76px; width: 784px; height: 352px; box-sizing: border-box; border-radius: 10px; background: var(--panel);
@@ -354,7 +355,7 @@
   .olbox { border-radius: 8px; padding: 6px 10px; background: rgba(26,58,92,.05); }
   .olbox.olhit { border: 2px solid #b45a00; background: color-mix(in srgb, #ef9f27 12%, var(--panel)); }
   .ollbl { font-size: 12px; color: var(--muted); } .olv { font-size: 16px; font-weight: bold; line-height: 1.2; }
-  .olv.am { color: #b46800; } .olv.pu { color: #7e57c2; } .olv.or { color: #b45a00; } .olv.m, .olt.m { color: var(--muted); }
+  .olv.am { color: #b46800; } .olv.rd { color: var(--red); } .olv.pu { color: #7e57c2; } .olv.or { color: #b45a00; } .olv.m, .olt.m { color: var(--muted); }
   .olt { font-size: 12px; line-height: 1.3; margin-top: 1px; } .olgrid { display: grid; grid-template-columns: auto auto auto auto auto auto; gap: 0 5px; font-size: 12px; margin: 2px 0; }
   .olgrid b { font-variant-numeric: tabular-nums; }
   .olg { display: flex; flex-direction: column; min-height: 0; flex: 1; } .olg:nth-child(1) { flex: 1.15; } .olg:nth-child(2) { flex: .8; }
@@ -563,17 +564,22 @@
   <div id="sbabout">
     <div class="sbcol">
       <h3>San Bruno Creek flood screen</h3>
-      <p>Readings from OneShoreline’s creek and rain gauge at First Avenue, a blended Bay tide from NOAA’s San Francisco, Alameda and Redwood City gauges (none sits at San Bruno), and the National Weather Service rain forecast, updated about every 5 minutes. The data is provisional. For warnings, follow the National Weather Service and San Mateo County.</p>
+      <p>OneShoreline’s creek and rain gauge at First Avenue, San Bruno’s Bay tide (NOAA’s San Francisco, Alameda and Redwood City gauges blended), and two rain forecasts. Provisional data. For warnings, follow the National Weather Service and San Mateo County.</p>
       <h4>How San Bruno Creek floods</h4>
-      <p>The eastern avenues flood when a storm of about 5-year size or bigger, often a short, intense burst, arrives while the Bay is at a king tide or higher (a <b class="sbbl">flood-risk tide</b>: 8.9 ft or more on San Bruno’s blended tide). The high Bay backs water up the creek, which is why the First Avenue gauge rises and falls with the tide. Flooding can happen at other times too.</p>
+      <p>The eastern avenues flood when an Intense burst of rain (about a 5-year storm or bigger) comes while the Bay is at a <b class="sbbl">flood-risk tide</b> (8.9 ft or more, a king tide). The high Bay backs water up the creek. Flooding can happen at other times too.</p>
       <p class="sbfig" id="sbFive"></p>
-      <p class="sbsrc">Sources: OneShoreline (OneRain) · NOAA 9414290 San Francisco, 9414750 Alameda, 9414523 Redwood City (blended by distance) · NWS · NOAA Atlas 14 · OneShoreline <span data-text="contact_phone"></span></p>
+      <p class="sbsrc">Rain ratings (NOAA Atlas 14 at First Avenue, over 15 minutes to 6 hours): <b>Heavy</b> = 1-year storm, <b>Very heavy</b> = 2-year, <b>Intense</b> = 5-year or rarer.</p>
+      <p class="sbsrc">Sources: OneShoreline (OneRain) · NOAA 9414290, 9414750, 9414523 (blended by distance) · NWS · AQPI (CW3E, NOAA RRFS) · NOAA Atlas 14 · OneShoreline <span data-text="contact_phone"></span></p>
     </div>
     <div class="sbcol">
-      <h4>The live graphs</h4>
-      <p>The top graph is the creek level at First Avenue. Its dashed lines mark the flood levels (<span id="sbLv"></span>). The middle graph is rain per hour at First Avenue. Tall bars close together mean an intense burst, which raises the creek fastest. The bottom graph is San Bruno’s Bay tide, blended from three NOAA gauges, measured and from the tide table; when the measured tide runs above the table, storms or wind are pushing the Bay higher. In the readings on the left, ⚠ Not reporting means a gauge has gone quiet.</p>
-      <h4>The outlook graphs</h4>
-      <p>The Outlook tab shows the same graphs for the last day and next 3 days, with the NWS rain forecast after now. <b class="sbam">Amber</b> shading marks flood-size rain: 6 hours of forecast rain at or above a 1-year storm<span id="sbOne"></span>, enough rain to hold the 5-year bursts. <b class="sbbl">Purple</b> marks high tides, darker for a flood-risk tide: a high tide of 8.9 ft NAVD88 or more, when a storm of 5-year size or smaller can flood the creek (the height of last January’s King Tide at San Bruno; provisional). An <b class="sbor">orange outline</b> marks flood-size rain during a flood-risk tide. The shading is a guide; the creek can flood without it.</p>
+      <h4>On every tab</h4>
+      <p><b class="sbpu">Purple</b> is rain, <b class="sbblu">blue</b> is the Bay tide, and <b class="sbor">orange</b> and <b class="sbrd">red</b> mean near or at a flood level.</p>
+      <h4>Live conditions</h4>
+      <p>The creek at First Avenue with its flood levels (<span id="sbLv"></span>), rain per hour there, and the Bay tide. Measured tide above the tide table means storms or wind are pushing the Bay higher.</p>
+      <h4>3 days · NWS</h4>
+      <p>The same graphs to 3 days ahead: the Weather Service forecast as light bars, the AQPI model as a dark line. <b class="sbam">Amber</b> shading: Heavy rain over 6 hours<span id="sbOne"></span>. <b class="sbblu">Blue</b>: high tides, darker at a flood-risk tide. <b class="sbor">Orange outline</b>: both.</p>
+      <h4>11 days · AQPI</h4>
+      <p>The AQPI model day by day with each day’s highest tide; hourly for 3½ days, then a rougher guide. The two models often differ. Neither is a warning.</p>
     </div>
   </div>
   <div id="about">
@@ -2446,7 +2452,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   document.querySelector('.tab[data-tab="creek"]').textContent = "Live conditions";
   ["tides", "coast", "map"].forEach(function (t) { var e = document.querySelector('#tabs .tab[data-tab="' + t + '"]'); if (e) e.remove(); });
   var ab = document.querySelector('#tabs .tab[data-tab="about"]'); ab.dataset.tab = "sbabout";
-  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="outlook">Outlook</span><span class="tab" data-tab="aqpi">AQPI Forecast</span>');
+  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="outlook">3 days · NWS</span><span class="tab" data-tab="aqpi">11 days · AQPI</span>');
   document.title = "San Bruno Creek – OneShoreline";
 } else if (window.CREEK_STATUS && CREEK_STATUS.staff) {   // staff view: Outlook in place of About (the disclaimer stays on the Outlook tab)
   var aboutTab = document.querySelector('.tab[data-tab="about"]'); aboutTab.dataset.tab = "outlook"; aboutTab.textContent = "San Bruno";
@@ -2473,6 +2479,8 @@ function kingFor(id) {
 }
 function loadOutlook() {
   if (!olStaff()) return;
+  if (ONLY) fetch("https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/rrfs.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { OL.rf = j; if (olShown()) renderOutlook(); }).catch(function () {});
   var now = nowLocal(), ids = {}, toPts = function (a) { return (a || []).map(function (p) { return { t: parseLocal(p.t), v: parseFloat(p.v), type: p.type }; }).filter(function (p) { return !isNaN(p.v); }); };
   var redraw = function () { if (olShown()) renderOutlook(); };
   ["9414750"].forEach(function (id) { ids[id] = 1; });
@@ -2572,20 +2580,30 @@ function tideBands(c, now) {
 function overlaps(rb, tb) {
   var o = []; rb.forEach(function (b) { if (b.r < 1) return; tb.forEach(function (x) { if (!x.king) return; var a = Math.max(b.t0, x.t0), z = Math.min(b.t1, x.t1); if (z > a) o.push({ t0: a, t1: z, b: b, x: x }); }); }); return o;
 }
+// The AQPI (RRFS) hourly forecast for San Bruno Creek's watershed as [{x: hours from now (bar middle), y: in}], from rrfs.json
+function aqpiHours(now) {
+  var D = OL.rf, c = D && D.creeks && D.creeks.sanbruno, P = D && D.products && D.products["60"];
+  if (!c || !c.p60 || !P || !P.steps) return [];
+  var off = olOff(now);
+  return P.steps.map(function (s, i) { return { x: (Date.parse(s) + off - now) / 3600000 - 0.5, y: c.p60.avg[i] || 0 }; });
+}
+function aqpiLine(pts) {   // dry hours left out of the line, so it doesn't read as a second baseline
+  return pts.map(function (p, i) { var wet = function (q) { return q && q.y >= 0.005; }; return wet(p) || wet(pts[i - 1]) || wet(pts[i + 1]) ? p : { x: p.x, y: null }; });
+}
 function hm(t) { return fmt(t, { hour: "numeric" }).replace(" ", "").toLowerCase(); }
 function span(a, b) { return fmt(a, { weekday: "short" }) + " " + hm(a) + "–" + hm(b); }
 function sbSentence(c, now) {
   var R = rainBlocks(c, now), T = tideBands(c, now).filter(function (x) { return x.t > now; }), fut = R.blocks.filter(function (b) { return !b.past && b.t1 > now; });
   var top = fut.slice().sort(function (a, b) { return b.r - a.r; })[0], s = [], ov = overlaps(fut, T);
   if (!R.one) s.push("No storm sizes for its rain gauge.");
-  else if (top && top.r >= 1) s.push("<b>" + span(top.t0, top.t1) + ": flood-size rain forecast</b> (" + top.in.toFixed(2) + " in in 6 hours)." + (ov.length || !T.some(function (x) { return x.king; }) ? "" : " The tide isn't at flood-risk height then."));
+  else if (top && top.r >= 1) s.push("<b>" + span(top.t0, top.t1) + ": heavy rain forecast</b> (" + top.in.toFixed(2) + " in in 6 hours)." + (ov.length || !T.some(function (x) { return x.king; }) ? "" : " The tide isn't at flood-risk height then."));
   else s.push(top && top.in >= 0.05 ? "Most rain forecast in 6 hours: " + top.in.toFixed(2) + " in, " + span(top.t0, top.t1) + "." : "Little or no rain forecast.");   // no "no flood-size rain" (staff 2026-11-19)
   var kt = T.filter(function (x) { return x.king; });
   s.push(kt.length ? "Flood-risk tide " + kt.map(function (x) { return fmt(x.t, { weekday: "short" }) + " " + fTime(x.t); }).join(", ") + "." : "No flood-risk tides in the next 3 days.");
   // the Bay running above the tide table (storm surge, wind): measured minus predicted, San Bruno blend, last hour
   var X = sbSeries(now), ob = X.to.filter(function (p) { return p.t > now - 3600000; }), lo = ob[ob.length - 1], pr = lo && X.tp.filter(function (p) { return Math.abs(p.t - lo.t) <= 360000; })[0];
   if (lo && pr && lo.v - pr.v >= 0.5) s.push("The Bay is running " + (lo.v - pr.v).toFixed(1) + " ft above the tide table.");
-  if (ov.length) s.push("<b>Flood-size rain during a flood-risk tide " + span(ov[0].t0, ov[0].t1) + ": flooding along the eastern avenues is possible.</b>");
+  if (ov.length) s.push("<b>Heavy rain during a flood-risk tide " + span(ov[0].t0, ov[0].t1) + ": flooding along the eastern avenues is possible.</b>");
   else s.push("Local flooding can still happen.");   // never reads as all clear (staff, 2026-11-17)
   return s.join(" ");
 }
@@ -2596,7 +2614,7 @@ var olBands = {
     var ctx = ch.ctx, a = ch.chartArea, xs = ch.scales.x, X = function (t) { return xs.getPixelForValue((t - o.now) / 3600000); };
     ctx.save(); ctx.beginPath(); ctx.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); ctx.clip();
     o.rain.forEach(function (b) { if (b.r < 1) return; ctx.fillStyle = "rgba(239,159,39,.30)"; ctx.fillRect(X(b.t0), a.top, X(b.t1) - X(b.t0), a.bottom - a.top); });
-    o.tide.forEach(function (b) { ctx.fillStyle = b.king ? "rgba(126,87,194,.30)" : "rgba(126,87,194,.11)"; ctx.fillRect(X(b.t0), a.top, X(b.t1) - X(b.t0), a.bottom - a.top); });
+    o.tide.forEach(function (b) { ctx.fillStyle = b.king ? "rgba(30,136,229,.30)" : "rgba(30,136,229,.11)"; ctx.fillRect(X(b.t0), a.top, X(b.t1) - X(b.t0), a.bottom - a.top); });
     o.both.forEach(function (b) { ctx.strokeStyle = "#b45a00"; ctx.lineWidth = 2; ctx.strokeRect(X(b.t0) + 1, a.top + 1, X(b.t1) - X(b.t0) - 2, a.bottom - a.top - 2); });
     ctx.restore();
   },
@@ -2647,10 +2665,12 @@ function renderOutlook() {
   var r = '<div class="olbox"><div class="ollbl">Rain forecast (in) · NWS</div>';
   if (!fc) r += '<div class="olv m">Forecast not available</div>';
   else {
-    r += top && top.r >= 1 ? '<div class="olv am">Flood-size rain</div><div class="olt"><b>' + esc(span(top.t0, top.t1)) + "</b>: " + inch(top.in) + " in in 6 hr</div>"
+    r += top && top.r >= 1 ? '<div class="olv am">Heavy rain (6 hr)</div><div class="olt"><b>' + esc(span(top.t0, top.t1)) + "</b>: " + inch(top.in) + " in in 6 hr</div>"
       : top && top.in >= 0.05 ? '<div class="olv">Wettest 6 hr: ' + inch(top.in) + ' in</div><div class="olt">' + esc(span(top.t0, top.t1)) + "</div>" : '<div class="olv">Little or no rain</div>';
+    var aq3 = aqpiHours(now).filter(function (p) { return p.x >= 0 && p.x <= 72; }).reduce(function (a, p) { return a + p.y; }, null);
     r += '<div class="olt">6 hr <b>' + inch(fc.next6) + '</b> · 24 hr <b>' + inch(fc.next24) + '</b> · 3 days <b>' + inch(fc.next72) + "</b></div>" +
-      '<div class="olt m">Flood-size ' + (R.one ? inch(R.one) + " in / 6 hr" : "–") + (iss ? " · " + esc(fmt(iss, { weekday: "short" }) + " " + fTime(iss)) : "") + "</div>";
+      (aq3 != null ? '<div class="olt">AQPI model, 3 days: <b>' + inch(aq3) + "</b></div>" : "") +
+      '<div class="olt m">Heavy for 6 hr: ' + (R.one ? inch(R.one) + " in (1-year storm)" : "–") + (iss ? " · NWS " + esc(fmt(iss, { weekday: "short" }) + " " + fTime(iss)) : "") + "</div>";
   }
   r += "</div>";
   // tide readout
@@ -2665,14 +2685,15 @@ function renderOutlook() {
   // public wording (staff 2026-11-21): a "flood-risk tide" is a high tide at or above TIDE_FLOOD_FT_SB, when a storm of
   // 5-year size or smaller can flood the creek
   var t = '<div class="olbox"><div class="ollbl">Bay tide · San Bruno (blended)</div>' +
-    (kt.length ? '<div class="olv pu">Flood-risk tide</div><div class="olt"><b>' + esc(fmt(kt[0].t, { weekday: "short" }) + " " + fTime(kt[0].t)) + "</b> · " + kt[0].v.toFixed(1) + " ft" + srcTxt[kt[0].src] + "</div>"
+    (kt.length ? '<div class="olv rd">Flood-risk tide</div><div class="olt"><b>' + esc(fmt(kt[0].t, { weekday: "short" }) + " " + fTime(kt[0].t)) + "</b> · " + kt[0].v.toFixed(1) + " ft" + srcTxt[kt[0].src] + "</div>"
       : '<div class="olv">No flood-risk tide</div>' + (hi ? '<div class="olt">Highest: <b>' + hi.v.toFixed(1) + " ft</b> " + esc(fmt(hi.t, { weekday: "short" }) + " " + fTime(hi.t)) + srcTxt[hi.src] + "</div>" : "")) +
     (lo && pr && lo.v - pr.v >= 0.5 ? '<div class="olt"><b>Bay ' + (lo.v - pr.v).toFixed(1) + " ft above the tide table</b></div>" : "") +
     '<div class="olt m">Flood-risk tide: ' + ft(B.flood) + " or more" + (X.add && fd.length ? " · next " + esc(fd.join(", ")) : "") + "</div></div>";
   // flood case
   var f = ov.length ? '<div class="olbox olhit"><div class="olv or">Heavy rain + flood-risk tide</div><div class="olt"><b>' + esc(span(ov[0].t0, ov[0].t1)) + "</b>: flooding along the eastern avenues is possible.</div></div>"
     : '<div class="olbox"><div class="olt">During a flood-risk tide, a moderate storm can flood the creek. Flooding can happen at other times too.</div></div>';
-  el.innerHTML = '<div class="olhead"><b>San Bruno Creek · outlook</b> <span>last day and next 3 days</span><span class="olkey" id="olKeyTop"></span></div>' +
+  f += '<div class="olt m" style="padding:0 4px">The AQPI model (line) can differ; 11 days on its own tab.</div>';
+  el.innerHTML = '<div class="olhead"><b>San Bruno Creek · next 3 days</b> <span>National Weather Service forecast; the AQPI model as a line</span><span class="olkey" id="olKeyTop"></span></div>' +
     '<div class="olbody"><div class="olleft">' + r + t + f + '</div><div class="olright">' +
     '<div class="olg"><div class="olgt"><span>First Avenue · creek level (ft)</span><span class="olk" id="olK1"></span></div><div class="olc" style="flex:1.15"><canvas id="olC1"></canvas></div></div>' +
     '<div class="olg"><div class="olgt"><span>Rain per hour (in)</span><span class="olk" id="olK2"></span></div><div class="olc" style="flex:.8"><canvas id="olC2"></canvas></div></div>' +
@@ -2683,7 +2704,9 @@ function renderOutlook() {
 function drawSB(c, now, R, T) {
   if (typeof Chart === "undefined") return;
   var H = function (t) { return (t - now) / 3600000; }, t0 = now - OL_PAST * 3600000, t1 = now + OL_AHEAD * 3600000, muted = cssVar("--muted"), line = cssVar("--line"), ink = cssVar("--ink");
-  var tc = document.documentElement.dataset.theme === "dark" ? "#b39ddb" : "#7e57c2";
+  // one color scheme on all the San Bruno tabs (staff, 2026-12-19): purple = rain, blue = tide, orange and red = near or at a flood level
+  var tc = "#1e88e5", rc = document.documentElement.dataset.theme === "dark" ? "#b39ddb" : "#7e57c2", rcF = document.documentElement.dataset.theme === "dark" ? "rgba(179,157,219,.40)" : "rgba(126,87,194,.35)",
+    rcA = document.documentElement.dataset.theme === "dark" ? "#ede7f6" : "#3f1d82";
   var g = (c.stages || [])[0], rg = R.g, both = overlaps(R.blocks, T);
   var sp = g ? pts(g.key).filter(function (p) { return p.t >= t0 - 3600000; }).map(function (p) { return { x: H(p.t), y: p.v }; }) : [];
   var ls = sp[sp.length - 1], gs = g ? creekState(c, now).stages.filter(function (x) { return x.g === g; })[0] : null;
@@ -2729,9 +2752,14 @@ function drawSB(c, now, R, T) {
   d1.push({ label: "Creek level", data: sp, borderColor: ink, backgroundColor: "rgba(26,58,92,0.12)", fill: "origin", borderWidth: 2.4, pointRadius: 0 });
   mk("olC1", { type: "line", data: { datasets: d1 }, options: opts({ nowText: true }, false, 0, Math.ceil(smax), smax > 6 ? 2 : 1, "ft") });
   // 2. rain per hour, with flood-size rain shaded
-  mk("olC2", { type: "bar", data: { datasets: [
-    { label: "Measured", data: rainPast, backgroundColor: "#1e88e5", barPercentage: 1, categoryPercentage: 1, grouped: false },
-    { label: "NWS forecast", data: rainFc, backgroundColor: "rgba(30,136,229,.35)", barPercentage: 1, categoryPercentage: 1, grouped: false }] },
+  // the AQPI forecast (NOAA RRFS, hourly; the 11 days · AQPI tab) as a line over the NWS bars, so the two models can be compared
+  var aq = aqpiHours(now).filter(function (p) { return p.x >= 0 && p.x <= OL_AHEAD; });
+  rtop = Math.max(rtop, Math.ceil(Math.max.apply(null, aq.map(function (p) { return p.y; }).concat([0])) * 10) / 10);
+  var rsets = [
+    { label: "Measured", data: rainPast, backgroundColor: rc, barPercentage: 1, categoryPercentage: 1, grouped: false },
+    { label: "NWS forecast", data: rainFc, backgroundColor: rcF, barPercentage: 1, categoryPercentage: 1, grouped: false }];
+  if (aq.some(function (p) { return p.y >= 0.005; })) rsets.push({ type: "line", label: "AQPI forecast", data: aqpiLine(aq), spanGaps: false, borderColor: rcA, borderWidth: 1.75, stepped: "middle", pointRadius: 0, fill: false });
+  mk("olC2", { type: "bar", data: { datasets: rsets },
     options: opts({ rain: R.blocks }, false, 0, rtop, rtop / 2, "") });
   // 3. the Bay tide, with high tides shaded
   var d3 = [];
@@ -2746,9 +2774,9 @@ function drawSB(c, now, R, T) {
   mk("olC3", { type: "line", data: { datasets: d3 }, options: opts({ tide: T }, true, tlo, thi, thi - tlo > 6 ? 2 : 1, "ft") });
   // key: only what is on the graphs now
   var vis = function (b) { return b.t1 > t0 && b.t0 < t1; }, kt = [];
-  if (R.blocks.some(function (b) { return b.r >= 1 && vis(b); })) kt.push('<i style="background:rgba(239,159,39,.45)"></i>flood-size rain');
-  if (T.some(function (b) { return !b.king && vis(b); })) kt.push('<i style="background:rgba(126,87,194,.18)"></i>high tide');
-  if (T.some(function (b) { return b.king && vis(b); })) kt.push('<i style="background:rgba(126,87,194,.42)"></i>flood-risk tide');
+  if (R.blocks.some(function (b) { return b.r >= 1 && vis(b); })) kt.push('<i style="background:rgba(239,159,39,.45)"></i>heavy rain (6 hr)');
+  if (T.some(function (b) { return !b.king && vis(b); })) kt.push('<i style="background:rgba(30,136,229,.18)"></i>high tide');
+  if (T.some(function (b) { return b.king && vis(b); })) kt.push('<i style="background:rgba(30,136,229,.42)"></i>flood-risk tide');
   if (both.filter(vis).length) kt.push('<i style="border:2px solid #b45a00;background:transparent"></i>both');
   var kEl = document.getElementById("olKeyTop"); if (kEl) kEl.innerHTML = kt.join(" ");
   // a key on each graph (staff 2026-11-19): the lines and bars drawn; flood levels, MHHW and the tide flood threshold are labeled on the graph
@@ -2756,10 +2784,17 @@ function drawSB(c, now, R, T) {
   var sq = function (col, lab) { return '<span><i style="background:' + col + '"></i>' + esc(lab) + "</span>"; };
   var setK = function (id, h) { var e = document.getElementById(id); if (e) e.innerHTML = h; };
   setK("olK1", ln(ink, "solid", 2.4, "Creek level") + ln(muted, "dashed", 2, "Flood levels"));
-  setK("olK2", (rainPast.length ? sq("#1e88e5", "Measured") : "") + (rainFc.length ? sq("rgba(30,136,229,.35)", "NWS forecast") : "") || ln(muted, "solid", 1, "No rain"));
+  setK("olK2", (rainPast.length ? sq(rc, "Measured") : "") + (rainFc.length ? sq(rcF, "NWS forecast") : "") + (aq.length ? ln(rcA, "solid", 1.75, "AQPI forecast") : "") || ln(muted, "solid", 1, "No rain"));
   setK("olK3", ln(tc, "solid", 2.4, "Measured") + (tf.length ? ln(tc, "dotted", 3, LK.text("lbl_expected")) : "") + (te.length ? ln(estc, "dotted", 2, "Estimate") : "") + ln(tblc, "solid", 1.2, LK.text("lbl_tide_table")));
 }
 
+function fitSbAbout() {   // shrink the text until both columns fit the panel (as fitAbout does for the main About)
+  var el = document.getElementById("sbabout"); if (!el.classList.contains("show")) return;
+  el.style.fontSize = "";
+  var size = parseFloat(getComputedStyle(el).fontSize), over = function () { return Array.prototype.some.call(el.querySelectorAll(".sbcol"), function (c) { return c.scrollHeight > c.clientHeight + 1; }) || el.scrollHeight > el.clientHeight + 1; };
+  while (over() && size > 10.5) { size -= 0.5; el.style.fontSize = size + "px"; }
+}
+setInterval(fitSbAbout, 3000);
 function fillSbAbout() {
   var c = creeks().concat(moreCreeks()).filter(function (x) { return x.id === "sanbruno"; })[0]; if (!c) return;
   var g = (c.stages || [])[0], words = { 1: "Stay alert", 2: "Be ready", 3: "Flooding likely" };
@@ -2769,7 +2804,7 @@ function fillSbAbout() {
   var parts = [[15, "15 min"], [60, "1 hour"], [360, "6 hours"]].filter(function (x) { return five(x[0]); }).map(function (x) { return five(x[0]).toFixed(2) + " in in " + x[1]; });
   var o6 = fr && fr["360"] ? fr["360"]["1.0"] || fr["360"]["1"] : null;
   document.getElementById("sbOne").textContent = o6 ? " (" + o6.toFixed(2) + " in at First Avenue)" : "";
-  document.getElementById("sbFive").innerHTML = parts.length ? "<b>A 5-year storm at First Avenue</b> (NOAA Atlas 14): " + esc(parts.join(" · ")) + ". Compare with the rain graph on the Live conditions tab." : "";
+  document.getElementById("sbFive").innerHTML = parts.length ? "<b>Intense (5-year) at First Avenue:</b> " + esc(parts.join(" · ")) + "." : "";
 }
 // AQPI Forecast tab (San Bruno screen only): the outlook page's kiosk layout, loaded the first time the tab opens. The
 // page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
@@ -2799,7 +2834,7 @@ function showTab(name) {
   document.getElementById("sbabout").classList.toggle("show", name === "sbabout");
   document.getElementById("aqpi").classList.toggle("show", name === "aqpi");
   if (name === "aqpi") showAqpi();
-  if (name === "sbabout") fillSbAbout();
+  if (name === "sbabout") { fillSbAbout(); fitSbAbout(); }
   if (name === "outlook") renderOutlook();
   if (name === "map") showMapTab();
   document.getElementById("tides").classList.toggle("hide", !tides);

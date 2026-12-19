@@ -397,7 +397,7 @@ function render() {
     (mh != null ? "; an average high tide is " + mh.toFixed(1) + " ft" : "") + ". Tide heights are in feet above NAVD88.";
   hero(rows, R, TD, flood);
   $("kup").textContent = "AQPI forecast (NOAA RRFS and the AQPI ensemble) \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) +
-    ". A forecast, not a warning.";
+    ". A forecast, not a warning. The Weather Service\u2019s forecast, on the 3 days \u00b7 NWS tab, can differ.";
   $("updated").textContent = "Forecast checked " + pac(Date.parse(S.rf.generated_utc), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
     ". This page refreshes every 15 minutes.";
 }
