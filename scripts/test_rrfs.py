@@ -174,6 +174,8 @@ try:
     if creeks_file.get("sensors"):
         check("11-day outlook: each creek's one-hour storm depths for the burst line (San Bruno: 1-year 0.44 in)",
               abs(sb["freq60"]["1"] - 0.442) < 0.01 and sb["freq60"]["5"] > sb["freq60"]["1"])
+        check("the 6-hour storm depths ride along (San Bruno 1-year 6-hour 1.12 in)",
+              "freq360" in sb and abs(sb["freq360"]["1"] - 1.12) < 0.02 and sb["freq360"]["5"] > sb["freq360"]["1"])
     check("11-day outlook: saved copies of the three files", all(os.path.exists(os.path.join(tmp, f"rrfs_raw_e6{q}.csv")) for q in R.ENSEMBLE))
     ws = d["watersheds"]
     check("ungauged: 8 Atlas 14 lookups on the first run, the rest to come, noted", len(CALLS) == 8 and any("still to fetch" in p for p in d["problems"]))

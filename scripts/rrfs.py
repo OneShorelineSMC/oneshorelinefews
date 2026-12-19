@@ -464,6 +464,8 @@ def build_ungauged(products, wss, sheds, freq, now):
         by_min = freq.get(w["watershed"])
         if by_min and w["graph"] and freq60(by_min):
             e["freq60"] = freq60(by_min)
+            if freq_at(by_min, 360):
+                e["freq360"] = freq_at(by_min, 360)
         if by_min:
             sz = storm_size(windows, by_min, storm_years, w["cap"])
             if sz:
@@ -494,6 +496,8 @@ def build(products, creeks_file, points, sheds, now):
         by_min, g = creek_freq(c, sensors)
         if by_min and freq60(by_min):
             e["freq60"] = freq60(by_min)   # Rain Forecast page, 11-day view: what a 6-hour amount would be in one hour
+        if by_min and freq_at(by_min, 360):
+            e["freq360"] = freq_at(by_min, 360)   # and how a 6-hour amount rates as a 6-hour storm (staff 2026-12-19)
         if by_min:
             from nws_forecast import rating_max_min
             cap = rating_max_min(c)   # the creek's longest rated window (creeks.csv rating_max_min)
@@ -506,10 +510,15 @@ def build(products, creeks_file, points, sheds, now):
     return out
 
 
-def freq60(by_min):
-    """The one-hour storm depths ({"1": in, "2": in, "5": in, ...} by return period, years) for the page's burst line."""
-    d = (by_min or {}).get(60) or {}
+def freq_at(by_min, minutes):
+    """The storm depths for one window ({"1": in, "2": in, "5": in, ...} by return period, years)."""
+    d = (by_min or {}).get(minutes) or {}
     return {("%g" % y): round(v, 3) for y, v in sorted(d.items())} or None
+
+
+def freq60(by_min):
+    """The one-hour storm depths, for the cloudburst test (a 6-hour amount as if most of it fell in one hour)."""
+    return freq_at(by_min, 60)
 
 
 def ensemble_area(ens, point, sheds):
