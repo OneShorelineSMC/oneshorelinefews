@@ -512,7 +512,8 @@ function creekView() {
 }
 function renderNow() {
   var V = creekView(), CS = window.CREEK_STATUS;
-  if (V) $("nowCreek").innerHTML = '<span class="verdict" style="color:' + V.color + '">' + (CS.icon ? CS.icon(V.key) : "") + esc(V.word) + "</span>" +
+  // status color from the page's own light/dark colors (creek_status.js's are for light backgrounds; WCAG 1.4.3, audit 2026-12-19)
+  if (V) $("nowCreek").innerHTML = '<span class="verdict" style="color:' + ({ likely: "var(--w3)", ready: "var(--w2)", alert: "var(--w1)", none: "var(--ok)" }[V.key] || "var(--muted)") + '">' + (CS.icon ? CS.icon(V.key) : "") + esc(V.word) + "</span>" +
     (V.reasons.length ? '<div class="why">' + esc(V.reasons.slice(0, 2).join(" ")) + "</div>" : "") +
     '<div class="why"><a href="Creeks.html">Creek levels and status</a></div>';
   else if (S.creeksFail) $("nowCreek").innerHTML = '<span class="empty">Creek status didn\u2019t load.</span>';

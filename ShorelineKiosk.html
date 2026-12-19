@@ -713,6 +713,7 @@ var TAB_RETURN_MIN = 0;            // 0 = stay; e.g. 10 = return to Creeks after
 //              ?creek=atherton (which creek the Creeks tab shows first)  ?rotate=30 (switch tabs every 30 s)
 var params = new URLSearchParams(location.search);
 if (params.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+else document.documentElement.dataset.theme = "light";   // a screen set to dark mode must not get the shared dark text colors on the light kiosk (WCAG 1.4.3; audit 2026-12-19)
 if (params.get("cursor") === "1") document.body.classList.add("cursor");
 // The pointer is hidden for the touchscreen, but shows while a real mouse is moving (e.g. viewing on a computer)
 // and hides again after 3 seconds without movement. Touches don't show it.
@@ -2612,6 +2613,9 @@ function renderSbNow(c, now, CSv) {
     '<div class="olg"><div class="olgt"><span style="overflow:hidden;text-overflow:ellipsis">' + rainT + '</span><span class="olk" id="olK2"></span></div><div class="olc" style="flex:.8"><canvas id="olC2"></canvas></div></div>' +
     '<div class="olg"><div class="olgt"><span style="overflow:hidden;text-overflow:ellipsis">' + tideT + '</span><span class="olk" id="olK3"></span></div><div class="olc" style="flex:1.05"><canvas id="olC3"></canvas></div></div></div>';
   drawSB(c, now, R, T);
+  // the graphs as text for screen readers (WCAG 1.1.1): each canvas named by its title
+  [["olC1", "Creek level at First Avenue, measured to now, with its flood levels"], ["olC2", rainT.replace(/<[^>]+>/g, "")], ["olC3", tideT.replace(/<[^>]+>/g, "")]].forEach(function (x) {
+    var cv = document.getElementById(x[0]); if (cv) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", x[1]); } });
 }
 // The AQPI (RRFS) hourly forecast for San Bruno Creek's watershed as [{x: hours from now (bar middle), y: in}], from rrfs.json
 function aqpiHours(now) {
@@ -2792,7 +2796,7 @@ function drawSB(c, now, R, T) {
   rtop = Math.max(rtop, Math.ceil(Math.max.apply(null, aq.map(function (p) { return p.y; }).concat([0])) * 10) / 10);
   var rsets = [
     { label: "Measured", data: rainPast, backgroundColor: rc, barPercentage: 1, categoryPercentage: 1, grouped: false },
-    { label: "NWS forecast", data: rainFc, backgroundColor: rcF, barPercentage: 1, categoryPercentage: 1, grouped: false }];
+    { label: "NWS forecast", data: rainFc, backgroundColor: rcF, borderColor: rc, borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 }, barPercentage: 1, categoryPercentage: 1, grouped: false }];   // the light bars get a top edge in the rain color (3:1, WCAG 1.4.11)
   if (aq.some(function (p) { return p.y >= 0.005; })) rsets.push({ type: "line", label: "AQPI forecast", data: aqpiLine(aq), spanGaps: false, borderColor: rcA, borderWidth: 1.75, stepped: "middle", pointRadius: 0, fill: false });
   mk("olC2", { type: "bar", data: { datasets: rsets },
     options: opts({ rain: R.blocks }, false, 0, rtop, rtop / 2, "") });
