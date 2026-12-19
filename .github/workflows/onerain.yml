@@ -55,9 +55,20 @@ jobs:
           persist-credentials: false
 
       - name: Get the previous data (kept if a download fails)
+        # The data branch is rebuilt from these files every run, so a run that can't read them must stop here: on
+        # Dec 18, 2026 one run carried on from nothing and published empty logs over the season's history.
         run: |
           mkdir -p out
-          if git fetch --depth=1 origin data 2>/dev/null; then
+          ok=0
+          for i in 1 2 3; do
+            if git fetch --depth=1 origin data 2>/dev/null; then ok=1; break; fi
+            sleep 15
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::Couldn't read the data branch (3 tries). Stopping without publishing, so the saved history isn't overwritten; the next run tries again."
+            exit 1
+          fi
+          if true; then
             git show FETCH_HEAD:creeks.json > out/creeks.json 2>/dev/null \
               || git show FETCH_HEAD:sanbruno.json > out/creeks.json 2>/dev/null || true
             git show FETCH_HEAD:sites.json > out/sites.json 2>/dev/null || true
@@ -83,6 +94,22 @@ jobs:
             git show FETCH_HEAD:monthly_summary.json > out/monthly_summary.json 2>/dev/null || true
             git show FETCH_HEAD:community_flood_reports.json > out/community_flood_reports.json 2>/dev/null || rm -f out/community_flood_reports.json
             git archive FETCH_HEAD community_flood_reports 2>/dev/null | tar -x -C out 2>/dev/null || true
+          fi
+
+      - name: One-time recovery of the history lost on Dec 18, 2026 (scripts/restore_data.py; remove once confirmed)
+        # Merges the last good copy (data-branch commit 846bcec, Dec 18 10:40 AM) into what the runs have saved since.
+        # Does nothing once storm_tracker.json reaches back to that copy again.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if git fetch -q --depth=1 origin 846bcec3a471967ee47b36d879f7240c9a339c39 2>/dev/null; then
+            mkdir -p restore_old
+            for f in status_log.csv rrfs_log.csv outlet_tides_log.csv storm_tracker.json creeks_7day.json monthly_summary.json road_closures.json waves.json tide_tracker.json tide_tracker_history.json bayside.json rrfs_review.json alert_review.json; do
+              git show FETCH_HEAD:$f > restore_old/$f 2>/dev/null || rm -f restore_old/$f
+            done
+            python3 scripts/restore_data.py restore_old out
+          else
+            echo "the Dec 18 copy isn't available; nothing restored"
           fi
 
       - name: Set up Python
