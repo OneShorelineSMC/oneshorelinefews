@@ -90,7 +90,7 @@
   .watch { grid-column: 1 / -1; font-size: 15px; font-weight: 600; border-radius: 8px; padding: 6px 10px; }
   /* the look-ahead strip (staff, 2026-12-19: plain to someone who has never read a forecast graph): rows with their own
      labels, one column a day; the less certain days shaded behind and named over the rain */
-  .glance { display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(7, auto); column-gap: 3px; margin: 0 0 4px; position: relative; }
+  .glance { display: grid; grid-template-columns: 2.1em repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(7, auto); column-gap: 3px; margin: 0 0 4px; position: relative; }
   .glance .bg { grid-row: 1 / -1; background: var(--soft); border-radius: 8px; }
   .glance .wbox { grid-row: 2 / -1; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--w2); z-index: 1; pointer-events: none; }
   .glance .wbox.w3 { box-shadow: inset 0 0 0 2px var(--w3); }
@@ -101,6 +101,11 @@
   .glance .tp.t2 { background: var(--w2bg); color: var(--w2); box-shadow: inset 0 0 0 1.5px var(--w2); }
   .glance .tp.t3 { background: var(--w3); color: var(--card); }
   .glance .rb { position: relative; height: 64px; display: flex; justify-content: center; align-items: flex-end; border-bottom: 1px solid var(--line); z-index: 1; }
+  .glance .ax { position: relative; height: 64px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .glance .ax span { position: absolute; right: 3px; transform: translateY(50%); line-height: 1; }
+  .glance .gl { position: relative; height: 64px; pointer-events: none; }
+  .glance .gl i { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); }
+  html.kiosk .glance .ax, html.kiosk .glance .gl { height: 58px; }
   .glance .rb i { position: absolute; bottom: 0; width: 62%; max-width: 22px; border-radius: 4px 4px 0 0; }
   .glance .rb i.mid { background: var(--rain); }
   .glance .rb i.hi { border: 1.5px dashed var(--rain); border-bottom: 0; background: transparent; }
@@ -140,6 +145,7 @@
   html.kiosk .gkey li { margin-top: 2px; break-inside: avoid; }
   .kup, .kup2 { display: none; }
   html.kiosk .kup2 { display: inline; float: right; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  @media (max-width: 420px) { .glance .dw.td { font-size: 9.5px; } .glance .tp { font-size: 11px; padding: 1px 1px; } .glance { column-gap: 2px; } .glance .cap { font-size: 12px; } }
   @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; }
     .day { grid-template-columns: 4.9em 1fr 1fr; gap: 4px 9px; } .row .k { width: 76px; } }
 </style>
@@ -407,26 +413,32 @@ function render() {
 }
 // The look-ahead strip above the list
 function glance(rows, maxHi) {
-  var N = rows.length, top = Math.max(maxHi, 0.3), px = function (x) { return Math.max(x >= 0.01 ? 3 : 0, Math.min(64, x / top * 64)).toFixed(0); };
+  // a rain axis on the left (staff, 2026-12-19: amounts under the bars got lost); its top is a round number above the wettest bar
+  var N = rows.length, top = [0.2, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.6, 2, 3, 4, 6].filter(function (v) { return v >= maxHi - 1e-9; })[0] || Math.ceil(maxHi);
+  var px = function (x) { return x < 0.01 ? "0" : Math.max(4, Math.min(100, x / top * 100)).toFixed(1) + "%"; };
+  var lab = function (v) { return String(+v.toFixed(2)); };
   var firstEns = -1; rows.forEach(function (r, i) { if (firstEns < 0 && r.d.ens && !r.d.hourly) firstEns = i; });
   var at = function (r) { return Date.parse(r.d.k + "T20:00:00Z"); }, cell = function (cls, col, row, inner, extra) {
     return '<div class="' + cls + '" style="grid-column:' + col + ';grid-row:' + row + (extra || "") + '">' + inner + "</div>"; };
-  var h = "";
-  if (firstEns >= 0) h += '<div class="bg" style="grid-column:' + (firstEns + 1) + " / " + (N + 1) + '"></div>';
-  rows.forEach(function (r, i) { if (r.worry) h += '<div class="wbox' + (r.worry === 3 ? " w3" : "") + '" style="grid-column:' + (i + 1) + '"></div>'; });
-  // row 1: caption; row 2: tides; row 3: caption(s); row 4: bars; row 5: amounts or the heavy sign; rows 6-7: the day
-  h += cell("cap", "1 / " + (N + 1), 1, "Highest tide each day (feet)");
+  var h = "", C0 = 2, CN = N + 2;   // column 1 is the rain axis; the days are columns 2 to N+1
+  if (firstEns >= 0) h += '<div class="bg" style="grid-column:' + (firstEns + C0) + " / " + CN + '"></div>';
+  rows.forEach(function (r, i) { if (r.worry) h += '<div class="wbox' + (r.worry === 3 ? " w3" : "") + '" style="grid-column:' + (i + C0) + '"></div>'; });
+  // row 1: caption; row 2: tides; row 3: caption(s); row 4: bars, with the axis; row 5: the heavy sign; rows 6-7: the day
+  h += cell("cap", C0 + " / " + CN, 1, "Highest tide each day (feet)");
   var k = firstEns < 0 ? N : firstEns;
-  if (k > 0) h += cell("cap", "1 / " + (k + 1), 3, "Rain each day");
-  if (firstEns >= 0) h += cell("cap" + (k > 0 ? " r" : ""), (firstEns + 1) + " / " + (N + 1), 3, (k > 0 ? "" : "Rain each day \u00b7 ") + "harder to forecast \u2192");
+  h += cell("cap", C0 + " / " + CN, 3, "Rain each day (in)");
+  if (firstEns >= 0) h += cell("cap r", (firstEns + C0) + " / " + CN, 3, "harder to forecast \u2192");
+  var ticks = [0, top / 2, top];
+  h += cell("ax", 1, 4, ticks.map(function (v) { return '<span style="bottom:' + (v / top * 100) + '%">' + lab(+v.toFixed(3)) + "</span>"; }).join(""));
+  h += cell("gl", C0 + " / " + CN, 4, ticks.slice(1).map(function (v) { return '<i style="bottom:' + (v / top * 100) + '%"></i>'; }).join(""));
   rows.forEach(function (r, i) {
-    var d = r.d, t = r.t, c = i + 1, big = Math.max(d.mid, d.ens ? d.blockHi : 0), n = dayName(d.k);
+    var d = r.d, t = r.t, c = i + C0, big = Math.max(d.mid, d.ens ? d.blockHi : 0), n = dayName(d.k);
     var tip = dayFull(d.k) + ": rain " + (d.mid < 0.01 ? "little or none" : inch(d.mid) + " in") + (d.ens && d.blockHi >= 0.05 ? ", could be " + inch(d.blockHi) + " in in 6 hours" : "") +
       (r.hv ? ", heavy downpour possible" : "") + (t ? "; highest tide " + t.v.toFixed(1) + " ft at " + clk(t.t) : "");
     h += cell("tp" + (r.tl >= 2 ? " t" + r.tl : ""), c, 2, t ? t.v.toFixed(1) : "\u00a0");
-    h += cell("rb", c, 4, (big > d.mid + 0.02 ? '<i class="hi" style="height:' + px(big) + 'px"></i>' : "") + '<i class="mid" style="height:' + px(d.mid) + 'px"></i>', ';" title="' + esc(tip));
-    h += cell("ra" + (r.hv ? " hv" + (r.hv >= 3 ? " hv3" : "") : ""), c, 5, r.hv ? "\u26A0\uFE0E" : d.mid >= 0.05 ? inch(d.mid) : "");
-    h += cell("dw", c, 6, esc(n === "Today" ? "Today" : pac(at(r), { weekday: "narrow" })));
+    h += cell("rb", c, 4, (big > d.mid + 0.02 ? '<i class="hi" style="height:' + px(big) + '"></i>' : "") + '<i class="mid" style="height:' + px(d.mid) + '"></i>', ';" title="' + esc(tip));
+    h += cell("ra" + (r.hv ? " hv" + (r.hv >= 3 ? " hv3" : "") : ""), c, 5, r.hv ? "\u26A0\uFE0E" : "");
+    h += cell("dw" + (n === "Today" ? " td" : ""), c, 6, esc(n === "Today" ? "Today" : pac(at(r), { weekday: "narrow" })));
     h += cell("dd", c, 7, esc(pac(at(r), { day: "numeric" })));
   });
   var g = $("glance"); g.style.setProperty("--n", N); g.innerHTML = h;
