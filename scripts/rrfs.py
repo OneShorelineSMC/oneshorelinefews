@@ -427,7 +427,7 @@ def watershed_freq(cache_path, wss, fetcher=pfds, per_run=PFDS_PER_RUN):
             cache = json.load(f)
     except (OSError, ValueError):
         cache = {}
-    problems, n = [], 0
+    problems, n, errs = [], 0, []
     for w in wss:
         c = cache.get(w["watershed"])
         if c and abs(c["lat"] - w["lat"]) < 1e-4 and abs(c["lon"] - w["lon"]) < 1e-4:
@@ -439,14 +439,16 @@ def watershed_freq(cache_path, wss, fetcher=pfds, per_run=PFDS_PER_RUN):
             mins = fetcher(w["lat"], w["lon"])
             cache[w["watershed"]] = {"lat": w["lat"], "lon": w["lon"], "minutes": {str(m): {str(a): d for a, d in t.items()} for m, t in mins.items()}}
         except Exception as e:  # noqa: BLE001 - tried again next run
-            problems.append(f"Atlas 14 for {w['watershed']}: {type(e).__name__}: {e}"[:160])
+            r = getattr(e, "reason", e)
+            errs.append("certificate error" if "CERTIFICATE_VERIFY_FAILED" in str(r) else "timed out" if "timed out" in str(r) else type(r).__name__)
     if n:
         with open(cache_path, "w") as f:
             json.dump(cache, f, separators=(",", ":"))
     freq = {k: {int(m): {float(a): d for a, d in t.items()} for m, t in v["minutes"].items()} for k, v in cache.items()}
     missing = [w["watershed"] for w in wss if w["watershed"] not in freq]
-    if missing:
-        problems.append(f"Atlas 14 still to fetch for {len(missing)} watersheds (no ratings for them yet)")
+    if missing:   # one short line for all of them (staff, 2026-12-18: eight long error lines filled the page)
+        why = f"NOAA's Atlas 14 site didn't answer for {len(errs)} this check ({', '.join(sorted(set(errs)))}); " if errs else ""
+        problems.append(f"Ratings for watersheds without a creek gauge: {why}Atlas 14 still to fetch for {len(missing)}, which have no ratings yet")
     return freq, problems
 
 

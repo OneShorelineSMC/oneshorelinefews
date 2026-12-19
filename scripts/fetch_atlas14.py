@@ -10,7 +10,11 @@ Output: out/atlas14_fews_sites.csv (long format:
 
 import csv
 import os
+import ssl
+import tempfile
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 SITES = [
@@ -57,10 +61,62 @@ URL = ("https://hdsc.nws.noaa.gov/cgi-bin/hdsc/new/fe_text_mean.csv"
        "?lat={lat}&lon={lon}&data=depth&units=english&series=pds")
 
 
+_CTX = {}
+
+
+def _issuers(pem):
+    """The 'CA Issuers' links (AIA) in a certificate, read with Python's own decoder (no extra packages)."""
+    fd, path = tempfile.mkstemp(suffix=".pem")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(pem)
+        return list(ssl._ssl._test_decode_cert(path).get("caIssuers", ()))  # noqa: SLF001
+    finally:
+        os.remove(path)
+
+
+def chain_context(host, port=443, cafile=None, timeout=30):
+    """An SSL context that also trusts the intermediate certificate(s) a server leaves out of its chain.
+
+    NOAA's hdsc server (Dec 2026) sends its certificate without the intermediate, so Python fails with
+    CERTIFICATE_VERIFY_FAILED (browsers fill the gap themselves). This does what browsers do: it reads the
+    'CA Issuers' link in the server's certificate and downloads the intermediate. The intermediate still has
+    to chain to a root Python already trusts, so verification is not weakened."""
+    ctx = ssl.create_default_context(cafile=cafile)
+    if hasattr(ssl, "VERIFY_X509_PARTIAL_CHAIN"):   # an intermediate must not count as a root by itself
+        ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    pem = ssl.get_server_certificate((host, port), timeout=timeout)
+    seen = set()
+    for _ in range(3):   # at most 3 intermediates up the chain
+        urls = [u for u in _issuers(pem) if u not in seen]
+        if not urls:
+            break
+        seen.add(urls[0])
+        with urllib.request.urlopen(urls[0], timeout=timeout) as r:
+            raw = r.read()
+        pem = raw.decode("ascii") if raw.lstrip().startswith(b"-----BEGIN") else ssl.DER_cert_to_PEM_cert(raw)
+        ctx.load_verify_locations(cadata=pem)
+    return ctx
+
+
+def open_url(req, timeout=60, cafile=None):
+    """urlopen, and on a certificate-chain failure one more try with the missing intermediate filled in."""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.URLError as e:
+        if not isinstance(e.reason, ssl.SSLCertVerificationError):
+            raise
+    u = urllib.parse.urlsplit(req.full_url if hasattr(req, "full_url") else req)
+    key = (u.hostname, u.port or 443)
+    if key not in _CTX:
+        _CTX[key] = chain_context(u.hostname, u.port or 443, cafile=cafile)
+    return urllib.request.urlopen(req, timeout=timeout, context=_CTX[key])
+
+
 def fetch(lat, lon):
     req = urllib.request.Request(URL.format(lat=lat, lon=lon),
                                  headers={"User-Agent": "FEWS-atlas14-pull"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with open_url(req, timeout=60) as r:
         return r.read().decode("utf-8", errors="replace")
 
 
