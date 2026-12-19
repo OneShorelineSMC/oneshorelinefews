@@ -465,12 +465,17 @@ function glance(rows, maxHi) {
   var key = $("gkey");
   if (!key) { key = document.createElement("ul"); key.className = "gkey"; key.id = "gkey"; g.after(key); }
   var fl = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide().flood : null;
-  key.innerHTML = '<li><span class="sw" style="background:var(--rain)"></span><span>Rain expected that day.</span></li>' +
-    '<li><span class="sw" style="border:1.5px dashed var(--rain);border-bottom:0"></span><span>Less likely, but this much could fall in just 6 hours.</span></li>' +
-    '<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>Heavy rain is possible.</span></li>' +
-    '<li><span class="sw" style="background:var(--w2bg);box-shadow:inset 0 0 0 1.5px var(--w2);border-radius:3px"></span><span>Tide within half a foot of the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>" +
-    '<li><span class="sw" style="background:var(--w3);border-radius:3px"></span><span>Tide at or above that level.</span></li>' +
-    '<li><span class="sw" style="box-shadow:inset 0 0 0 2px var(--w2);border-radius:3px"></span><span>Outlined day: heavy rain and a high tide within hours of each other.</span></li>';
+  // only what the strip shows today (staff 2026-12-19: a ⚠ in the key with none on the strip looked like a fault)
+  var any = function (f) { return rows.some(f); }, li = [];
+  li.push('<li><span class="sw" style="background:var(--rain)"></span><span>Rain expected that day.</span></li>');
+  if (any(function (r) { return r.d.ens && Math.max(r.d.mid, r.d.blockHi) > r.d.mid + 0.02; }))
+    li.push('<li><span class="sw" style="border:1.5px dashed var(--rain);border-bottom:0"></span><span>Less likely, but this much could fall in just 6 hours.</span></li>');
+  if (any(function (r) { return r.hv; })) li.push('<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>Heavy rain is possible.</span></li>');
+  if (any(function (r) { return r.tl === 2; })) li.push('<li><span class="sw" style="background:var(--w2bg);box-shadow:inset 0 0 0 1.5px var(--w2);border-radius:3px"></span><span>Tide within half a foot of the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>");
+  if (any(function (r) { return r.tl === 3; })) li.push('<li><span class="sw" style="background:var(--w3);border-radius:3px"></span><span>Tide at or above the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>");
+  if (any(function (r) { return r.worry; })) li.push('<li><span class="sw" style="box-shadow:inset 0 0 0 2px var(--w2);border-radius:3px"></span><span>Outlined day: heavy rain and a high tide within hours of each other.</span></li>');
+  if (!any(function (r) { return r.hv; })) li.push('<li><span style="width:14px"></span><span>No heavy rain in the forecast; a \u26A0\uFE0E marks a day when there is.</span></li>');
+  key.innerHTML = li.join("");
 }
 // The answer at the top: a headline and up to four short lines
 function hero(rows, R, TD, flood) {
