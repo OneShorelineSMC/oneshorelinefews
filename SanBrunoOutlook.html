@@ -77,26 +77,32 @@
   .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
   .bar i.hi { background: var(--rain2); } .bar i.mid { background: var(--rain); }
   .chip { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-top: 5px; }
-  .c1 { background: var(--w1bg); color: var(--w1); } .c2 { background: var(--w2bg); color: var(--w2); } .c3 { background: var(--w3bg); color: var(--w3); }
+  .c1 { background: var(--w1bg); color: var(--w1); } .c2 { background: var(--w2bg); color: var(--w2); box-shadow: inset 0 0 0 1.5px var(--w2); } .c3 { background: var(--w3); color: var(--card); }
   .ct { background: var(--soft); color: var(--tide); }
   .watch { grid-column: 1 / -1; font-size: 15px; font-weight: 600; border-radius: 8px; padding: 6px 10px; }
-  /* the look-ahead strip: one column a day, rain bars up from the line, the day's highest tide above */
-  .glance { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; margin: 0 0 6px; }
-  .gc { display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 8px; padding: 4px 0 5px; }
-  .gc.ens { background: var(--soft); }
-  .gc .tp { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 6px; padding: 1px 3px; color: var(--tide); line-height: 1.3; }
-  .gc .tp.t2 { background: var(--w2bg); color: var(--w2); } .gc .tp.t3 { background: var(--w3bg); color: var(--w3); }
-  .gc .rb { position: relative; height: 64px; width: 100%; display: flex; justify-content: center; align-items: flex-end; border-bottom: 1px solid var(--line); margin-top: 4px; }
-  .gc .rb i { position: absolute; bottom: 0; width: 62%; max-width: 22px; border-radius: 4px 4px 0 0; }
-  .gc .rb i.hi { background: var(--rain2); } .gc .rb i.mid { background: var(--rain); }
-  .gc .rb i.hv { box-shadow: 0 0 0 2px var(--w2); } .gc .rb i.hv3 { box-shadow: 0 0 0 2px var(--w3); }
-  .gc .ra { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; height: 14px; }
-  .gc .dw { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.2; margin-top: 2px; }
-  .gc .dd { font-size: 11px; color: var(--muted); line-height: 1.2; }
-  .gc.watch2 { box-shadow: inset 0 0 0 2px var(--w2); } .gc.watch3 { box-shadow: inset 0 0 0 2px var(--w3); }
-  .gkey { font-size: 13px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
-  .gkey i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 8px; }
-  .gkey i:first-child { margin-left: 0; }
+  /* the look-ahead strip (staff, 2026-12-19: plain to someone who has never read a forecast graph): rows with their own
+     labels, one column a day; the less certain days shaded behind and named over the rain */
+  .glance { display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(7, auto); column-gap: 3px; margin: 0 0 4px; position: relative; }
+  .glance .bg { grid-row: 1 / -1; background: var(--soft); border-radius: 8px; }
+  .glance .wbox { grid-row: 2 / -1; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--w2); z-index: 1; pointer-events: none; }
+  .glance .wbox.w3 { box-shadow: inset 0 0 0 2px var(--w3); }
+  .glance .cap { font-size: 12.5px; font-weight: 650; color: var(--muted); padding: 4px 4px 2px; z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .glance .cap.r { text-align: right; }
+  .glance .tp { justify-self: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 6px; padding: 1px 3px; color: var(--tide); z-index: 1; }
+  /* near the flood-risk tide: outlined; at it: filled. Told apart by shape, not just color (WCAG 1.4.1 and 1.4.11) */
+  .glance .tp.t2 { background: var(--w2bg); color: var(--w2); box-shadow: inset 0 0 0 1.5px var(--w2); }
+  .glance .tp.t3 { background: var(--w3); color: var(--card); }
+  .glance .rb { position: relative; height: 64px; display: flex; justify-content: center; align-items: flex-end; border-bottom: 1px solid var(--line); z-index: 1; }
+  .glance .rb i { position: absolute; bottom: 0; width: 62%; max-width: 22px; border-radius: 4px 4px 0 0; }
+  .glance .rb i.mid { background: var(--rain); }
+  .glance .rb i.hi { border: 1.5px dashed var(--rain); border-bottom: 0; background: transparent; }
+  .glance .ra { justify-self: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; height: 16px; line-height: 16px; z-index: 1; }
+  .glance .ra.hv { color: var(--w2); font-weight: 700; font-size: 13px; } .glance .ra.hv3 { color: var(--w3); }
+  .glance .dw { justify-self: center; font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.2; z-index: 1; }
+  .glance .dd { justify-self: center; font-size: 11px; color: var(--muted); line-height: 1.2; padding-bottom: 5px; z-index: 1; }
+  .gkey { list-style: none; padding: 0; margin: 4px 0 14px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .gkey li { display: flex; gap: 8px; align-items: baseline; margin-top: 3px; }
+  .gkey .sw { flex: none; width: 14px; height: 12px; border-radius: 2px 2px 0 0; display: inline-block; }
   .split { font-size: 13px; color: var(--muted); text-align: center; padding: 8px 0 2px; border-top: 1px dashed var(--line); }
   details { border-top: 1px solid var(--line); padding: 10px 0 0; margin-top: 10px; }
   details:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
@@ -356,27 +362,38 @@ function render() {
 }
 // The look-ahead strip above the list
 function glance(rows, maxHi) {
-  var top = Math.max(maxHi, 0.3), px = function (x) { return Math.max(x >= 0.01 ? 3 : 0, Math.min(64, x / top * 64)).toFixed(0); };
-  var h = rows.map(function (r) {
-    var d = r.d, t = r.t, at = Date.parse(d.k + "T20:00:00Z"), big = Math.max(d.mid, d.ens ? d.blockHi : 0);
-    var hvc = r.hv >= 3 ? " hv3" : " hv";
-    var n = dayName(d.k), lab = n === "Today" ? "Today" : pac(at, { weekday: "narrow" });
-    var tip = dayFull(d.k) + ": rain " + (d.mid < 0.01 ? "little or none" : inch(d.mid) + " in") + (d.ens && d.blockHi >= 0.05 ? " (wetter case " + inch(d.blockHi) + " in in 6 hrs)" : "") +
-      (t ? "; highest tide " + t.v.toFixed(1) + " ft at " + clk(t.t) : "");
-    return '<div class="gc' + (d.ens && !d.hourly ? " ens" : "") + (r.worry ? " watch" + r.worry : "") + '" title="' + esc(tip) + '">' +
-      '<span class="tp' + (r.tl >= 2 ? " t" + r.tl : "") + '">' + (t ? t.v.toFixed(1) : "\u00a0") + "</span>" +
-      // the Heavy outline goes on the bar it comes from: the wetter case further out, the forecast itself in the first days
-      '<div class="rb">' + (big > d.mid ? '<i class="hi' + (r.hv && d.blockHi > d.hourMax ? hvc : "") + '" style="height:' + px(big) + 'px"></i>' : "") +
-      '<i class="mid' + (r.hv && !(big > d.mid && d.blockHi > d.hourMax) ? hvc : "") + '" style="height:' + px(d.mid) + 'px"></i></div>' +
-      '<span class="ra">' + (d.mid >= 0.05 ? inch(d.mid) : "") + "</span>" +
-      '<span class="dw">' + esc(lab) + '</span><span class="dd">' + esc(pac(at, { day: "numeric" })) + "</span></div>";
-  }).join("");
-  $("glance").innerHTML = h;
+  var N = rows.length, top = Math.max(maxHi, 0.3), px = function (x) { return Math.max(x >= 0.01 ? 3 : 0, Math.min(64, x / top * 64)).toFixed(0); };
+  var firstEns = -1; rows.forEach(function (r, i) { if (firstEns < 0 && r.d.ens && !r.d.hourly) firstEns = i; });
+  var at = function (r) { return Date.parse(r.d.k + "T20:00:00Z"); }, cell = function (cls, col, row, inner, extra) {
+    return '<div class="' + cls + '" style="grid-column:' + col + ';grid-row:' + row + (extra || "") + '">' + inner + "</div>"; };
+  var h = "";
+  if (firstEns >= 0) h += '<div class="bg" style="grid-column:' + (firstEns + 1) + " / " + (N + 1) + '"></div>';
+  rows.forEach(function (r, i) { if (r.worry) h += '<div class="wbox' + (r.worry === 3 ? " w3" : "") + '" style="grid-column:' + (i + 1) + '"></div>'; });
+  // row 1: caption; row 2: tides; row 3: caption(s); row 4: bars; row 5: amounts or the heavy sign; rows 6-7: the day
+  h += cell("cap", "1 / " + (N + 1), 1, "Highest tide each day (feet)");
+  var k = firstEns < 0 ? N : firstEns;
+  if (k > 0) h += cell("cap", "1 / " + (k + 1), 3, "Rain each day");
+  if (firstEns >= 0) h += cell("cap" + (k > 0 ? " r" : ""), (firstEns + 1) + " / " + (N + 1), 3, (k > 0 ? "" : "Rain each day \u00b7 ") + "harder to forecast \u2192");
+  rows.forEach(function (r, i) {
+    var d = r.d, t = r.t, c = i + 1, big = Math.max(d.mid, d.ens ? d.blockHi : 0), n = dayName(d.k);
+    var tip = dayFull(d.k) + ": rain " + (d.mid < 0.01 ? "little or none" : inch(d.mid) + " in") + (d.ens && d.blockHi >= 0.05 ? ", could be " + inch(d.blockHi) + " in in 6 hours" : "") +
+      (r.hv ? ", heavy downpour possible" : "") + (t ? "; highest tide " + t.v.toFixed(1) + " ft at " + clk(t.t) : "");
+    h += cell("tp" + (r.tl >= 2 ? " t" + r.tl : ""), c, 2, t ? t.v.toFixed(1) : "\u00a0");
+    h += cell("rb", c, 4, (big > d.mid + 0.02 ? '<i class="hi" style="height:' + px(big) + 'px"></i>' : "") + '<i class="mid" style="height:' + px(d.mid) + 'px"></i>', ';" title="' + esc(tip));
+    h += cell("ra" + (r.hv ? " hv" + (r.hv >= 3 ? " hv3" : "") : ""), c, 5, r.hv ? "\u26A0\uFE0E" : d.mid >= 0.05 ? inch(d.mid) : "");
+    h += cell("dw", c, 6, esc(n === "Today" ? "Today" : pac(at(r), { weekday: "narrow" })));
+    h += cell("dd", c, 7, esc(pac(at(r), { day: "numeric" })));
+  });
+  var g = $("glance"); g.style.setProperty("--n", N); g.innerHTML = h;
   var key = $("gkey");
-  if (!key) { key = document.createElement("p"); key.className = "gkey"; key.id = "gkey"; $("glance").after(key); }
-  key.innerHTML = 'Top: the day\u2019s highest tide (ft); <b style="color:var(--w2)">orange</b> near and <b style="color:var(--w3)">red</b> at the flood-risk tide. ' +
-    'Bars: rain <i style="background:var(--rain)"></i>most likely<i style="background:var(--rain2)"></i>wetter case (6 hrs)' +
-    '<i style="box-shadow:0 0 0 2px var(--w2)"></i>Heavy possible. Shaded days are the less certain outlook. A day with an outline is a day to watch.';
+  if (!key) { key = document.createElement("ul"); key.className = "gkey"; key.id = "gkey"; g.after(key); }
+  var fl = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide().flood : null;
+  key.innerHTML = '<li><span class="sw" style="background:var(--rain)"></span><span>Rain expected that day.</span></li>' +
+    '<li><span class="sw" style="border:1.5px dashed var(--rain);border-bottom:0"></span><span>Less likely, but this much could fall in just 6 hours.</span></li>' +
+    '<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>A heavy downpour is possible.</span></li>' +
+    '<li><span class="sw" style="background:var(--w2bg);box-shadow:inset 0 0 0 1.5px var(--w2);border-radius:3px"></span><span>Tide within half a foot of the level where the creek can flood' + (fl != null ? " (" + fl.toFixed(1) + " ft)" : "") + ".</span></li>" +
+    '<li><span class="sw" style="background:var(--w3);border-radius:3px"></span><span>Tide at or above that level.</span></li>' +
+    '<li><span class="sw" style="box-shadow:inset 0 0 0 2px var(--w2);border-radius:3px"></span><span>Day to watch: heavy rain and a high tide within hours of each other.</span></li>';
 }
 // The answer at the top: a headline and up to four short lines
 function hero(rows, R, TD, flood) {
