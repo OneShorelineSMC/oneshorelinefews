@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0A5587">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<title>RRFS rain forecast · OneShoreline staff</title>
+<title>AQPI rain forecast by watershed · OneShoreline staff</title>
 <!-- Staff page (2026-11-20): the RRFS model rain forecast for every creek's watershed side by side, and a map of the
      county grid with the points each creek uses. Linked from staff.html only; never on the kiosks or the public pages.
      Data: rrfs.json on the data branch, written every 20 minutes by scripts/rrfs.py from AQPI / CW3E's San Mateo County
@@ -136,7 +136,7 @@
 <body>
 <header><div class="wrap">
   <img src="img/oneshoreline-mark-white.png" alt="">
-  <div><h1>RRFS rain forecast <span class="tag">BETA</span></h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning · <a href="https://scripps.ucsd.edu/news/groundbreaking-atmospheric-river-forecasting-collaboration-crosses-finish-line" target="_blank" rel="noopener">About RRFS</a></div></div>
+  <div><h1>AQPI rain forecast by watershed <span class="tag">BETA</span></h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning</div></div>
   <div class="h911">In an emergency, call 911.</div>
 </div></header>
 <nav aria-label="Pages">
@@ -149,8 +149,15 @@
 </nav>
 <main>
   <div class="card">
-    <p style="margin:0">The RRFS model's rain forecast for each creek's watershed: the average of the model's grid points in the watershed.
-      It's a model forecast, so it never changes a creek's status, and it isn't shown on the public pages or the kiosks.</p>
+    <p style="margin:0">Forecast rain for each San Mateo County creek watershed, from the Bay Area
+      <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">AQPI</a> forecast files that CW3E publishes:
+      the RRFS model hourly for 3&frac12; days and every 15 minutes for 18 hours, plus AQPI's 6-hour ensemble outlook for 11 days.
+      Each forecast is averaged over the model grid points in the watershed and, for creeks that reach the Bay, lined up with the tide.</p>
+    <p style="margin:6px 0 0" class="meta">More from AQPI:
+      <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">CW3E's AQPI page</a> (dashboard, radar, watershed forecasts) ·
+      <a href="https://psl.noaa.gov/aqpi/" target="_blank" rel="noopener">NOAA's AQPI page</a> ·
+      <a href="https://scripps.ucsd.edu/news/groundbreaking-atmospheric-river-forecasting-collaboration-crosses-finish-line" target="_blank" rel="noopener">About RRFS</a>.
+      This page is a OneShoreline staff tool. It never changes a creek's status, and the public pages and kiosks don't show it.</p>
     <details class="guide">
       <summary>What is this page, and how do I read it?</summary>
       <p>It shows how much rain a computer model expects over each creek's watershed, lined up with the Bay tide for the creeks that reach the Bay.
