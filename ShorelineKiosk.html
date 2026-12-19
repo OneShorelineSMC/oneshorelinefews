@@ -338,6 +338,11 @@
     display: none; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 6px 10px 4px; overflow: hidden; }
   #outlook.show { display: flex; }
   #stage.creekalert #outlook { top: 104px; height: 324px; }
+  /* AQPI Forecast tab (San Bruno screen, staff 2026-12-19): SanBrunoOutlook.html in its kiosk layout, in a frame */
+  #aqpi { position: absolute; left: 8px; top: 76px; width: 784px; height: 352px; box-sizing: border-box; border-radius: 10px; background: var(--panel);
+    display: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); overflow: hidden; }
+  #aqpi.show { display: block; } #stage.creekalert #aqpi { top: 104px; height: 324px; }
+  #aqpi iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
   .olhead { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
   .olhead b { font-size: 16px; color: var(--ink); } .olkey { margin-left: auto; display: flex; align-items: center; gap: 4px; }
   .olkey i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-left: 6px; box-sizing: border-box; }
@@ -554,6 +559,7 @@
   </div>
 
   <div id="outlook"></div>
+  <div id="aqpi"></div>
   <div id="sbabout">
     <div class="sbcol">
       <h3>San Bruno Creek flood screen</h3>
@@ -2440,7 +2446,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   document.querySelector('.tab[data-tab="creek"]').textContent = "Live conditions";
   ["tides", "coast", "map"].forEach(function (t) { var e = document.querySelector('#tabs .tab[data-tab="' + t + '"]'); if (e) e.remove(); });
   var ab = document.querySelector('#tabs .tab[data-tab="about"]'); ab.dataset.tab = "sbabout";
-  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="outlook">Outlook</span>');
+  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="outlook">Outlook</span><span class="tab" data-tab="aqpi">AQPI Forecast</span>');
   document.title = "San Bruno Creek – OneShoreline";
 } else if (window.CREEK_STATUS && CREEK_STATUS.staff) {   // staff view: Outlook in place of About (the disclaimer stays on the Outlook tab)
   var aboutTab = document.querySelector('.tab[data-tab="about"]'); aboutTab.dataset.tab = "outlook"; aboutTab.textContent = "San Bruno";
@@ -2765,6 +2771,18 @@ function fillSbAbout() {
   document.getElementById("sbOne").textContent = o6 ? " (" + o6.toFixed(2) + " in at First Avenue)" : "";
   document.getElementById("sbFive").innerHTML = parts.length ? "<b>A 5-year storm at First Avenue</b> (NOAA Atlas 14): " + esc(parts.join(" · ")) + ". Compare with the rain graph on the Live conditions tab." : "";
 }
+// AQPI Forecast tab (San Bruno screen only): the outlook page's kiosk layout, loaded the first time the tab opens. The
+// page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
+var aqpiAt = 0;
+function showAqpi() {
+  var box = document.getElementById("aqpi");
+  if (box.firstChild && Date.now() - aqpiAt < 2 * 3600000) return;
+  aqpiAt = Date.now();
+  var f = document.createElement("iframe");
+  f.title = "AQPI forecast for San Bruno Creek";
+  f.src = "SanBrunoOutlook.html?kiosk=1&embed=1" + (document.documentElement.dataset.theme === "dark" ? "&theme=dark" : "");
+  box.replaceChildren(f);
+}
 function showTab(name) {
   if (name === "outlook" && !olStaff()) name = "about";
   if (ONLY && ["tides", "coast", "map", "about"].indexOf(name) >= 0) name = name === "about" ? "sbabout" : "creek";
@@ -2779,6 +2797,8 @@ function showTab(name) {
   document.getElementById("maptab").classList.toggle("show", name === "map");
   document.getElementById("outlook").classList.toggle("show", name === "outlook");
   document.getElementById("sbabout").classList.toggle("show", name === "sbabout");
+  document.getElementById("aqpi").classList.toggle("show", name === "aqpi");
+  if (name === "aqpi") showAqpi();
   if (name === "sbabout") fillSbAbout();
   if (name === "outlook") renderOutlook();
   if (name === "map") showMapTab();
@@ -2801,7 +2821,7 @@ setInterval(function () {
   var secs = (Date.now() - tabChangedAt) / 1000;
   if ((currentTab === "about" || currentTab === "disclaimer" || currentTab === "sbabout") && secs >= ABOUT_RETURN_SEC) { showTab("creek"); return; }
   if (ROTATE_SECONDS > 0 && currentTab !== "about" && currentTab !== "disclaimer" && currentTab !== "sbabout" && secs >= ROTATE_SECONDS && !document.getElementById("detail").classList.contains("show")) {
-    showTab(ONLY ? (currentTab === "creek" ? "outlook" : "creek") : olStaff() ? { creek: "tides", tides: "outlook" }[currentTab] || "creek" : currentTab === "tides" ? "creek" : "tides"); return;
+    showTab(ONLY ? ({ creek: "outlook", outlook: "aqpi" }[currentTab] || "creek") : olStaff() ? { creek: "tides", tides: "outlook" }[currentTab] || "creek" : currentTab === "tides" ? "creek" : "tides"); return;
   }
   if (TAB_RETURN_MIN > 0 && (currentTab === "tides" || currentTab === "coast") && secs >= TAB_RETURN_MIN * 60) showTab("creek");
   // a single creek goes back to the "All creeks" summary after a while
