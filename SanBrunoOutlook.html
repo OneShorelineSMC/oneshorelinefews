@@ -171,7 +171,9 @@
       <summary>What do "Heavy" and "5-year storm" mean?</summary>
       <p>They're measures of how hard rain falls, from NOAA's rainfall records (Atlas 14) for the San Bruno Creek watershed.
         <b>Heavy</b> means at least <span id="f1">0.44 in</span> in one hour, about once a year on average.
-        A <b>5-year storm</b> is <span id="f5">0.67 in</span> in one hour, about a 1-in-5 chance in any year.</p>
+        A <b>5-year storm</b> is <span id="f5">0.67 in</span> in one hour, about a 1-in-5 chance in any year.
+        For the next 3&frac12; days the forecast is also checked for shorter bursts, down to 15 minutes, against the same records:
+        a cloudburst can be Heavy over 15 minutes even when the hour as a whole isn't. <b>Intense</b> means a 5-year storm or rarer.</p>
     </details>
     <details>
       <summary>How sure is this forecast?</summary>
@@ -255,12 +257,24 @@ function rainDays() {
     var d = get(dayKey(e - 3 * H)), m = e6.p50[i] || 0, h = e6.p90[i] || 0;
     d.mid += m; d.hi += h; d.ens = true; if (h > d.blockHi) { d.blockHi = h; d.blockAt = e; }
   });
+  // Bursts the hourly forecast flags itself (rrfs.py heavy_spans): any window from 15 minutes to 6 hours that reaches a
+  // 1-year storm or more at the creek's rain gauge (NOAA Atlas 14). Short cloudbursts show here even when no whole hour does.
+  (c.heavy || []).forEach(function (h) {
+    var a = Date.parse(h.start), b = Date.parse(h.end); if (!(b > Date.now())) return;
+    var d = get(dayKey(a + Math.min(b - a, 30 * 60000)));
+    if (!d.burst || h.level > d.burst.level || (h.level === d.burst.level && (h.years || 0) > (d.burst.years || 0))) d.burst = { level: h.level, minutes: h.minutes, inch: h["in"], years: h.years, a: a, b: b };
+  });
   order.sort();
   return { days: order.map(function (k) { return days[k]; }), F: F, rrEnd: rrEnd };
 }
-function heavyOf(d, F) {   // 0 none, 1 Heavy, 2 Very heavy, 3 5-year or more; hourly forecast or (later) the wetter case if it fell in one hour
+function heavyOf(d, F) {   // 0 none, 1 Heavy, 2 Very heavy, 3 Intense (5-year or more); the forecast's bursts, its wettest hour, or (later) the wetter case if it fell in one hour
   var x = d.ens && !d.hourly ? d.blockHi : Math.max(d.hourMax, d.blockHi);
-  return x >= F["5"] ? 3 : x >= F["2"] ? 2 : x >= F["1"] ? 1 : 0;
+  var h = x >= F["5"] ? 3 : x >= F["2"] ? 2 : x >= F["1"] ? 1 : 0;
+  return Math.max(h, d.burst ? Math.min(3, d.burst.level) : 0);
+}
+function winWord(m) { return m < 60 ? m + " minutes" : m === 60 ? "1 hour" : m / 60 + " hours"; }
+function burstLine(b) {   // "0.35 in in 15 minutes around 3 PM, about a 2-year storm"
+  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + " around " + clk(b.a + (b.b - b.a) / 2) + (b.years ? ", about a " + (b.years >= 2 ? Math.round(b.years) : b.years) + "-year storm" : "");
 }
 
 /* ---------- San Bruno's tide: three NOAA gauges blended by distance (same method as RainForecast.html) ---------- */
@@ -333,7 +347,8 @@ function render() {
     // the downpour and the high tide within 6 hours of each other (the hour, or the 6-hour block it may fall in)
     var near = false;
     if (t && hv) {
-      var a = d.ens && !d.hourly || d.blockHi > d.hourMax ? d.blockAt - 6 * H : d.hourAt - H, b = d.ens && !d.hourly || d.blockHi > d.hourMax ? d.blockAt : d.hourAt;
+      var blk = d.ens && !d.hourly || (!d.burst && d.blockHi > d.hourMax);
+      var a = d.burst ? d.burst.a : blk ? d.blockAt - 6 * H : d.hourAt - H, b = d.burst ? d.burst.b : blk ? d.blockAt : d.hourAt;
       near = t.t >= a - 6 * H && t.t <= b + 6 * H;
     }
     return { d: d, t: t, hv: hv, tl: tl, worry: near && hv >= 3 && tl >= 3 ? 3 : near && hv >= 1 && tl >= 2 ? 2 : 0 };
@@ -346,7 +361,8 @@ function render() {
       '<span class="amt">' + (d.mid < 0.01 ? "Little" : inch(d.mid) + " in") + "</span>" + (d.ens && d.blockHi >= 0.05 ? '<span class="sub">could be ' + inch(d.blockHi) + " in in 6 hrs</span>" : "");
     var big = Math.max(d.mid, d.ens ? d.blockHi : 0);
     rain += d.hi >= 0.01 ? '<div class="bar"><i class="hi" style="width:' + Math.min(100, big / maxHi * 100).toFixed(0) + '%"></i><i class="mid" style="width:' + Math.min(100, d.mid / maxHi * 100).toFixed(0) + '%"></i></div>' : "";
-    if (r.hv) rain += '<span class="chip c' + Math.min(3, r.hv) + '">' + (r.hv >= 3 ? "5-year downpour" : r.hv === 2 ? "Very heavy" : "Heavy") + (d.ens && !d.hourly ? " possible" : "") + "</span>";
+    if (r.hv) rain += '<span class="chip c' + Math.min(3, r.hv) + '">' + (r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy") + (d.ens && !d.hourly ? " possible" : " burst") + "</span>" +
+      (d.burst ? '<span class="sub">' + esc(burstLine(d.burst)) + "</span>" : "");
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
     h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + "</small></div><div>" + rain + "</div><div>" + tide + "</div>" +
@@ -401,6 +417,7 @@ function hero(rows, R, TD, flood) {
   var wet = rows.filter(function (r) { return r.d.mid >= 0.05; }), tot = rows.reduce(function (a, r) { return a + r.d.mid; }, 0);
   var heavy = rows.filter(function (r) { return r.hv >= 1; }), worry = rows.filter(function (r) { return r.worry; });
   var risk = rows.filter(function (r) { return r.worry === 3; }), nearT = rows.filter(function (r) { return r.tl >= 2; });
+  var bursts = rows.filter(function (r) { return r.d.burst; }).sort(function (a, b) { return b.d.burst.level - a.d.burst.level || (b.d.burst.years || 0) - (a.d.burst.years || 0); });
   var top = rows.slice().sort(function (a, b) { return b.d.mid - a.d.mid; })[0];
   var V = creekView(), alerts = (S.nws || []);
   var floodAlert = alerts.filter(function (a) { return /flood/i.test(a.event); });
@@ -409,6 +426,7 @@ function hero(rows, R, TD, flood) {
   else if (risk.length) { hd = "Flood risk " + when(risk[0].d.k) + ": a big downpour is possible during a flood-risk tide."; lvl = 3; }
   else if (V && V.key === "ready") { hd = "San Bruno Creek is high now. Be ready."; lvl = 3; }
   else if (worry.length) { hd = "Watch " + list(worry.map(function (r) { return when(r.d.k).replace(/^on /, ""); })) + ": heavy rain " + (worry[0].d.hourly ? "is forecast" : "is possible") + " near a high tide."; lvl = 2; }
+  else if (bursts.length && bursts[0].d.burst.level >= 2) { var B0 = bursts[0]; hd = (B0.d.burst.level >= 3 ? "An intense" : "A very heavy") + " cloudburst is forecast " + when(B0.d.k) + "."; lvl = B0.d.burst.level >= 3 ? 2 : 1; }
   else if (heavy.length) { hd = "Some heavy rain is possible, but not during the highest tides."; lvl = 1; }
   else if (tot < 0.1) { hd = "Little or no rain is forecast. No flooding is expected from the creek."; lvl = 0; }
   else { hd = "Rain is forecast, but no heavy downpours. No flooding is expected from the creek."; lvl = 0; }
@@ -424,6 +442,9 @@ function hero(rows, R, TD, flood) {
     if (heavy.length) line += " Heavy downpours are possible " + (heavy.length > 3 ? "on " + heavy.length + " days from " + dayShort(heavy[0].d.k) + " to " + dayShort(heavy[heavy.length - 1].d.k)
       : list(heavy.map(function (r) { return when(r.d.k); }))) + (heavy.every(function (r) { return r.d.ens && !r.d.hourly; }) ? ", if the wetter case comes true" : "") + ".";
     li.push(["\uD83C\uDF27\uFE0F", line]);
+    if (bursts.length) { var B = bursts[0].d.burst;
+      li.push(["\u26A1", (B.level >= 3 ? "Intense" : B.level === 2 ? "Very heavy" : "Heavy") + " cloudburst forecast " + when(bursts[0].d.k) + ": " + burstLine(B) +
+        ". Short bursts like this make the creek rise fast." + (bursts.length > 1 ? " " + (bursts.length - 1) + " more day" + (bursts.length > 2 ? "s" : "") + " with heavy bursts." : "")]); }
   }
   // tides
   if (TD) {
