@@ -576,8 +576,8 @@
       <p><b class="sbpu">Purple</b> is rain, <b class="sbblu">blue</b> is the Bay tide, and <b class="sbor">orange</b> and <b class="sbrd">red</b> mean near or at a flood level.</p>
       <h4>Now · next 3 days</h4>
       <p>On the left, the creek’s status and readings right now. On the right, the creek at First Avenue with its flood levels (<span id="sbLv"></span>), rain per hour, and the Bay tide: measured up to the gray “Now” line, forecast after it. Forecast rain: the Weather Service as light bars, the AQPI model as a dark line. <b class="sbam">Amber</b> shading: Heavy rain over 6 hours<span id="sbOne"></span>. <b class="sbblu">Blue</b>: high tides, darker at a flood-risk tide. <b class="sbor">Orange outline</b>: both. While it rains, the graphs zoom in to 12 hours either side of now.</p>
-      <h4>11 days · AQPI</h4>
-      <p>The AQPI model day by day with each day’s highest tide; hourly for 3½ days, then a rougher guide. The two models often differ. Neither is a warning.</p>
+      <h4>Outlook</h4>
+      <p>The next 11 days from the AQPI model, day by day with each day’s highest tide; hourly for 3½ days, then a rougher guide. The two models often differ. Neither is a warning.</p>
     </div>
   </div>
   <div id="about">
@@ -2452,7 +2452,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   document.querySelector('.tab[data-tab="creek"]').textContent = "Now · next 3 days";
   ["tides", "coast", "map"].forEach(function (t) { var e = document.querySelector('#tabs .tab[data-tab="' + t + '"]'); if (e) e.remove(); });
   var ab = document.querySelector('#tabs .tab[data-tab="about"]'); ab.dataset.tab = "sbabout";
-  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="aqpi">11 days · AQPI</span>');
+  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="aqpi">Outlook</span>');
   document.title = "San Bruno Creek – OneShoreline";
 } else if (window.CREEK_STATUS && CREEK_STATUS.staff) {   // staff view: Outlook in place of About (the disclaimer stays on the Outlook tab)
   var aboutTab = document.querySelector('.tab[data-tab="about"]'); aboutTab.dataset.tab = "outlook"; aboutTab.textContent = "San Bruno";
@@ -2787,7 +2787,7 @@ function drawSB(c, now, R, T) {
   d1.push({ label: "Creek level", data: sp, borderColor: ink, backgroundColor: "rgba(26,58,92,0.12)", fill: "origin", borderWidth: 2.4, pointRadius: 0 });
   mk("olC1", { type: "line", data: { datasets: d1 }, options: opts({ nowText: true }, false, 0, Math.ceil(smax), smax > 6 ? 2 : 1, "ft") });
   // 2. rain per hour, with flood-size rain shaded
-  // the AQPI forecast (NOAA RRFS, hourly; the 11 days · AQPI tab) as a line over the NWS bars, so the two models can be compared
+  // the AQPI forecast (NOAA RRFS, hourly; the Outlook tab) as a line over the NWS bars, so the two models can be compared
   var aq = aqpiHours(now).filter(function (p) { return p.x >= 0 && p.x <= OL_AHEAD; });
   rtop = Math.max(rtop, Math.ceil(Math.max.apply(null, aq.map(function (p) { return p.y; }).concat([0])) * 10) / 10);
   var rsets = [
