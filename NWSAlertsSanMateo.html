@@ -9,7 +9,7 @@
     --bg: #ffffff;
     --fg: #212529;
     --muted: #6c757d;
-    --link: #0d6efd;
+    --link: #0a58ca;   /* 4.5:1 on the light blue sign-up box too (WCAG 1.4.3; audit 2026-12-19) */
     --rule: #dee2e6;
   }
   :root[data-theme="dark"] {
@@ -34,7 +34,7 @@
   .status.warning { background: #b71c1c; }
   .status.watch, .status.advisory { background: #c77700; }
   .status.statement { background: #455a75; }
-  .status.unknown { background: #6b7a8c; }
+  .status.unknown { background: #55616e; }   /* white text 4.5:1 or more (WCAG 1.4.3) */
   .sicon { font-size: 24px; line-height: 1; }
   .stext { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
   .smain { font-size: 19px; font-weight: bold; letter-spacing: .01em; }
@@ -58,10 +58,13 @@
   }
   .empty, .error, .updated, .loading { color: var(--muted); }
   .updated { font-size: 11px; }
+  .signup a, main a { text-decoration: underline; }   /* links in text told apart without color (WCAG 1.4.1) */
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }   /* the page's heading, for screen readers (WCAG 1.3.1) */
 
 </style>
 </head>
 <body>
+<h1 class="vh">National Weather Service alerts for San Mateo County</h1>
 <div class="status unknown" id="status">
   <span class="sicon" id="sIcon">…</span>
   <span class="stext"><span class="smain" id="sMain">Checking NWS alerts…</span><span class="ssub" id="sSub"></span></span>

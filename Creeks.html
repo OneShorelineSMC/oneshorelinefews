@@ -393,10 +393,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261217b"></script>
-<script src="severity.js?v=20261217b"></script>
-<script src="creek_status.js?v=20261217b"></script>
-<script src="hero.js?v=20261217b"></script>
+<script src="lookups.js?v=20261219a"></script>
+<script src="severity.js?v=20261219a"></script>
+<script src="creek_status.js?v=20261219a"></script>
+<script src="hero.js?v=20261219a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Creeks, gauges and flood thresholds come from the data file (lookups/creeks.csv, creek_gauges.csv, thresholds.csv).
@@ -1176,9 +1176,9 @@ function renderMoreRows(now) {
         wet.map(function (r) { return "<b>" + inch(r.w[wl]) + " in</b>" + (st.rains.length > 1 ? " at " + esc(r.g.label) : ""); }).join(", "));
     }
     grid.insertAdjacentHTML("beforeend", '<article class="cs-card cs-brief cs-rowc cs-none cs-ro" data-creek="' + esc(c.id) + '" data-sev="0" data-ns="' + CS.nsKey(c, 50 + i) +
-      '" data-az="' + esc(c.name.toLowerCase()) + '"><a class="cs-rowa" href="#' + esc(c.id) + '" aria-label="' + esc(c.name + ": " + LK.text("more_creeks_badge") + ". Graphs and readings") + '">' +
+      '" data-az="' + esc(c.name.toLowerCase()) + '"><a class="cs-rowa" href="#' + esc(c.id) + '">' +   // named by its own text (WCAG 2.5.3); the hint is hidden text at the end
       '<span class="cs-rowt"><span class="cs-rown"><b>' + esc(c.name) + '</b><span class="ro-tag">' + esc(LK.text("more_creeks_badge")) + "</span></span>" +
-      d.map(function (x) { return '<span class="cs-rowd">' + x + "</span>"; }).join("") + '</span><span class="cs-go" aria-hidden="true">›</span></a></article>');
+      d.map(function (x) { return '<span class="cs-rowd">' + x + "</span>"; }).join("") + '</span><span class="cs-sr">Graphs and readings</span><span class="cs-go" aria-hidden="true">›</span></a></article>');
   });
 }
 

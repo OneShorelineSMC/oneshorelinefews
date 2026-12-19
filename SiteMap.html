@@ -126,6 +126,7 @@
 
   /* list */
   .grp { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 12px 4px 6px; }
+  .row:focus-visible { outline: 3px solid var(--link, #0A5587); outline-offset: 2px; }
   .row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 10px; padding: 10px 12px;
     margin-bottom: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor: pointer; }
   .row .ld { flex: none; width: 13px; height: 13px; }
@@ -186,11 +187,11 @@
   <span id="rpnote"></span>
   <span id="sub" class="upd">Loading…</span>
 </div>
-<div id="main">
+<div id="main" role="main">
   <div id="map"></div>
   <div class="mapbtn" id="mapbtns">
     <div class="rwin" id="rainWin" role="group" aria-label="Rain totals on the map">
-      <span class="rwl" aria-hidden="true">Rain</span><button data-w="0" aria-pressed="true">Off</button><button data-w="0.25" aria-pressed="false" aria-label="15 minutes">15m</button><button data-w="0.5" aria-pressed="false" aria-label="30 minutes">30m</button><button data-w="1" aria-pressed="false" aria-label="1 hour">1 h</button><button data-w="3" aria-pressed="false" aria-label="3 hours">3 h</button><button data-w="6" aria-pressed="false" aria-label="6 hours">6 h</button><button data-w="24" aria-pressed="false" aria-label="24 hours">24 h</button></div>
+      <span class="rwl" aria-hidden="true">Rain</span><button data-w="0" aria-pressed="true">Off</button><button data-w="0.25" aria-pressed="false" aria-label="15m (15 minutes)">15m</button><button data-w="0.5" aria-pressed="false" aria-label="30m (30 minutes)">30m</button><button data-w="1" aria-pressed="false" aria-label="1 h (1 hour)">1 h</button><button data-w="3" aria-pressed="false" aria-label="3 h (3 hours)">3 h</button><button data-w="6" aria-pressed="false" aria-label="6 h (6 hours)">6 h</button><button data-w="24" aria-pressed="false" aria-label="24 h (24 hours)">24 h</button></div>
     <button id="rpBtn" title="Show flood reports reviewed by OneShoreline staff" hidden>Flood reports</button>
     <button id="allBtn" title="Close the open site and zoom out to every site">Reset view</button>
     <button id="wsBtn" aria-pressed="false" title="Show watershed boundaries" hidden>Watersheds</button>
@@ -201,7 +202,7 @@
 </div>
 
 
-<script src="lookups.js?v=20261217b"></script>
+<script src="lookups.js?v=20261219a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Published every 15 minutes by the GitHub Action (.github/workflows/onerain.yml, scripts/fetch_sites.py)
@@ -482,7 +483,7 @@ function drawList(now) {
           var r1 = rainOver(s, 1); return "Rain " + (r1 != null ? r1.toFixed(2) + " in/1 h · " : "") + s.rain24.toFixed(2) + " in/24 h"; }
         return esc(s.name) + " " + num(s.value, s.unit) + " " + esc(s.unit);
       }).join(" · ");
-      h += '<div class="row" data-id="' + esc(site.site) + '"><i class="ld' + (o.st.rainOnly ? " sq" : "") + '" style="background:' + o.st.color + '"></i>' +
+      h += '<div class="row" role="button" tabindex="0" data-id="' + esc(site.site) + '"><i class="ld' + (o.st.rainOnly ? " sq" : "") + '" style="background:' + o.st.color + '"></i>' +
         '<div class="rmain"><div class="rname">' + esc(site.name) + '</div><div class="rvals">' + vals + '</div></div>' +
         '<div class="rage">' + (o.st.newest ? ago(now - o.st.newest) : "–") + '</div></div>';
     });
@@ -494,6 +495,8 @@ function drawList(now) {
   el.innerHTML = h;
   Array.prototype.forEach.call(el.querySelectorAll(".row"), function (r) {
     r.addEventListener("click", function () { openSite(r.dataset.id, true); });
+    // keyboard: Enter or Space opens the site, as a click does (WCAG 2.1.1; audit 2026-12-19)
+    r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSite(r.dataset.id, true); } });
   });
 }
 

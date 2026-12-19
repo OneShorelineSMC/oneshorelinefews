@@ -207,7 +207,7 @@
       (det ? '<span class="cs-rowd">' + det + "</span>" : "") + (c.preview_only ? '<span class="cs-rowd cs-dim">' + esc(T("method_review_short")) + "</span>" : "") + "</span>";
     var lab = c.name + ": " + v.word;
     return '<article class="cs-card cs-brief cs-rowc cs-' + v.key + '" data-creek="' + esc(c.id) + '">' +
-      (opts.link ? '<a class="cs-rowa" href="' + esc(opts.link) + '" aria-label="' + esc(lab + ". " + T("card_more_aria", { creek: c.name })) + '">' + inner + '<span class="cs-go" aria-hidden="true">›</span></a>' : '<div class="cs-rowa">' + inner + "</div>") +
+      (opts.link ? '<a class="cs-rowa" href="' + esc(opts.link) + '">' + inner + '<span class="cs-sr">' + esc(T("card_more_aria", { creek: c.name })) + '</span><span class="cs-go" aria-hidden="true">›</span></a>' : '<div class="cs-rowa">' + inner + "</div>") +
       "</article>";
   }
 
@@ -658,7 +658,7 @@
     ".cs-rowt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cs-rown{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}",
     ".cs-rown b{font-size:17px;color:var(--ink,#16202b)}.cs-rowc .cs-verdict{font-size:14px;padding:1px 9px 1px 6px;margin:0;border-radius:999px;min-height:0}",
     ".cs-rowc .cs-verdict .cs-ic,.cs-rowc .cs-verdict svg{width:15px;height:15px}.cs-rowd{font-size:14px;color:var(--muted,#5b6877);line-height:1.35}",
-    ".cs-go{color:var(--muted,#5b6877);font-size:22px}.cs-rowa:focus-visible{outline:3px solid #1e6fd9;outline-offset:-3px;border-radius:10px}",
+    ".cs-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cs-go{color:var(--muted,#5b6877);font-size:22px}.cs-rowa:focus-visible{outline:3px solid #1e6fd9;outline-offset:-3px;border-radius:10px}",
     ".cs-quiet,.cs-staff{margin:4px 0 14px}.cs-quiet>summary,.cs-staff>summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;color:var(--ink,#16202b)}",
     ".cs-tw{overflow-x:auto;background:var(--card,var(--panel,#fff));border:1px solid var(--line,#d5dae1);border-radius:10px}",
     ".cs-tbl{border-collapse:collapse;min-width:980px;width:100%;font-size:13px}.cs-tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#556274);padding:8px 10px;border-bottom:1px solid var(--line,#d5dae1)}",
