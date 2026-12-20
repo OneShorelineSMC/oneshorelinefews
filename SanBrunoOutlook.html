@@ -484,10 +484,11 @@ function ktable(rows, F, flood) {
   var h = "<thead><tr><th>Day</th><th>Day’s rain</th><th>Heaviest rain</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
   rows.forEach(function (r) {
     var d = r.d, t = r.t, at = Date.parse(d.k + "T20:00:00Z");
-    if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out, less certain: the most likely amount for the day, and how much could fall in 6 hours in a wetter case</td></tr>'; }
+    if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out, less certain: the most likely amount for the day, then “up to” what a wetter case could bring</td></tr>'; }
     var rain = d.hi < 0.01 ? "Dry" : d.mid < 0.01 ? "Little" : inch(d.mid) + " in";
+    if (d.ens && !d.hourly && d.hi >= 0.05 && d.hi > d.mid + 0.04) rain += ' <span class="sub">up to ' + inch(d.hi) + "</span>";
     var most = d.burst ? esc(burstLine(d.burst))
-      : d.ens && !d.hourly ? (d.blockHi >= 0.05 ? inch(d.blockHi) + ' in in 6 hrs <span class="sub">' + esc(rng(d.blockAt - 6 * H, d.blockAt)) + "</span>" : "")
+      : d.ens && !d.hourly ? (d.blockHi >= 0.05 ? "up to " + inch(d.blockHi) + ' in in 6 hrs <span class="sub">' + esc(rng(d.blockAt - 6 * H, d.blockAt)) + "</span>" : "")
       : d.hourMax >= 0.01 ? inch(d.hourMax) + ' in in 1 hr <span class="sub">' + esc(rng(d.hourAt - H, d.hourAt)) + "</span>" : "";
     var tide = t ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + t.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">–</span>';
     var hvw = r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy", nt = "";
@@ -505,7 +506,7 @@ function ktable(rows, F, flood) {
   kfit();
   var F6 = freq6();
   $("kfoot").textContent = "Heavy rain: " + (F["1"] ? F["1"].toFixed(2) + " in in 1 hr" : "a 1-year storm") + (F6 && F6["1"] ? " or " + F6["1"].toFixed(2) + " in in 6 hrs" : "") +
-    " (1-year storm). Flood-risk tide " + (flood != null ? flood.toFixed(1) : "8.9") + " ft: orange within half a foot, red at or above. Feet above NAVD88.";
+    " (1-year storm). Flood-risk tide " + (flood != null ? flood.toFixed(1) : "8.9") + " ft (NAVD88): orange within half a foot, red at or above.";
 }
 // (the frame starts hidden, so this runs again when it is shown and gets a size)
 function kfit() {

@@ -535,8 +535,9 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
   c.setLineDash([]); c.globalAlpha = 1;
   // days to watch (staff, 2026-12-18): a light amber band through rain and tide over each flagged stretch, so the high
   // tides inside it are easy to see
-  var flagged = function (b) { return watchKind(b, o); };
-  watchStretches(o.bars, o).forEach(function (w) {
+  // (the 3½-day view's filled end is plain: no flags there, staff 2026-12-20; they are the 11-day view's job)
+  var flagged = function (b) { return !o.plain && watchKind(b, o); };
+  (o.plain ? [] : watchStretches(o.bars, o)).forEach(function (w) {
     var a = Math.max(xs.left, xs.getPixelForValue(w.a)), z = Math.min(xs.right, xs.getPixelForValue(w.b));
     if (z > a) { c.fillStyle = css("--amber"); c.fillRect(a, ys.top, z - a, ys.bottom - ys.top); }
   });
@@ -597,7 +598,7 @@ function miniSet(boxId, C, P, top, E6) {
     var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b : null; };
     var opts = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: { legend: { display: false }, ens: ENS ? { bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
+      plugins: { legend: { display: false }, ens: ENS ? { plain: !E6, bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
         bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 || eb.length ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
         title: function (it) { return when(new Date(it[0].parsed.x).toISOString()); },
         label: function (it) {
@@ -750,10 +751,9 @@ function rainLine(e, avg, sm, P) {
 // The 3½-day view's filled end: one line on the outlook part, with any stretch flagged by the 11-day view's rule
 function extNote(e, eb, rrEnd, highs, T) {
   var mid = eb.reduce(function (a, b) { return a + b.mid; }, 0), o = { F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null };
-  var w = watchStretches(eb, o), hi = Math.max.apply(null, eb.map(function (b) { return b.hi; }));
+  var hi = Math.max.apply(null, eb.map(function (b) { return b.hi; }));
   return '<p class="m" style="margin-top:4px">After ' + esc(dayClk(rrEnd)) + " the hourly run ends; AQPI’s 6-hour outlook fills the rest of the graph: " +
-    (mid < 0.01 && hi < 0.05 ? "dry." : "most likely " + about(mid) + ", up to " + inch(hi) + " in in 6 hours in a wetter case." +
-      (w.length ? " <b>Keep an eye on " + esc(dayClk(w[0].a)) + "–" + esc(clk(w[0].b)) + "</b> (see the Next 11 days view)." : "")) + "</p>";
+    (mid < 0.01 && hi < 0.05 ? "dry." : "most likely " + about(mid) + ", up to " + inch(hi) + " in in 6 hours in a wetter case.") + "</p>";
 }
 function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   var out = [], lv = function (h) { return HW[Math.min(3, h.level)] || "Heavy"; }, sbF = T && T.flood;

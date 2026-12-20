@@ -2043,7 +2043,8 @@ function rrfsHours(id, now, nh) {
     return last;
   };
   var q = e.p15 && pz("15") > pz("60") ? fill("15", now) : 0;   // the 15-minute run when it's the newer one
-  fill("60", Math.max(now, q));                                    // the hourly run for the hours after it
+  var lh = fill("60", Math.max(now, q));                           // the hourly run for the hours after it
+  ensHours(d, e, Math.max(lh, q, now) - off, Infinity).forEach(function (h) { var b = out.filter(function (o) { return o.t === h.t + off; })[0]; if (b && !b.n) { b.v = h.v; b.n = 1; b.e = 1; } });   // then the 6-hour outlook
   var vis = out.filter(function (o) { return o.n; });
   if (!vis.length) return null;
   return { hours: out, total: vis.reduce(function (a, o) { return a + o.v; }, 0), heavy: (e.heavy || []).map(function (h) { return { a: U(h.start), b: U(h.end), level: h.level }; }),
@@ -2704,7 +2705,22 @@ function aqpiHours(now) {
   var D = OL.rf, c = D && D.creeks && D.creeks.sanbruno, P = D && D.products && D.products["60"];
   if (!c || !c.p60 || !P || !P.steps) return [];
   var off = olOff(now);
-  return P.steps.map(function (s, i) { return { x: (Date.parse(s) + off - now) / 3600000 - 0.5, y: c.p60.avg[i] || 0 }; });
+  var out = P.steps.map(function (s, i) { return { x: (Date.parse(s) + off - now) / 3600000 - 0.5, y: c.p60.avg[i] || 0 }; });
+  ensHours(D, c, Date.parse(P.steps[P.steps.length - 1]), Date.now() + OL_AHEAD * 3600000).forEach(function (h) { out.push({ x: (h.t + off - now) / 3600000 - 0.5, y: h.v, e: 1 }); });
+  return out;
+}
+/* Where the hourly run ends before the graph does (only the 6-hourly long runs reach 84 hours, and they arrive hours
+   late), AQPI's 6-hour outlook fills the rest: its most likely amount spread evenly over the 6 hours, plain, no flags
+   (staff 2026-12-20: a blank end reads as "dry"). Real UTC ms in, [{t: end of hour (UTC ms), v}] out. */
+function ensHours(D, e, from, to) {
+  var E = D && D.ensemble, g = e && e.e6, out = [];
+  if (!E || !E.steps || !g || !g.p50) return out;
+  E.steps.forEach(function (s, k) {
+    var b = Date.parse(s), m = g.p50[k];
+    if (m == null) return;
+    for (var t = b - 5 * 36e5; t <= b; t += 36e5) if (t > from && t <= to) out.push({ t: t, v: m / 6 });
+  });
+  return out;
 }
 /* Forecast rain bars are striped (staff 2026-12-19: pale bars with a dark top edge looked like measured rain). The stripes
    are the full rain purple, so the bars still stand out from the background (3:1, WCAG 1.4.11). fcFill() for the
