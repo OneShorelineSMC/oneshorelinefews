@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0A5587">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<title>San Bruno Creek outlook · OneShoreline</title>
+<title>San Bruno Rain &amp; Tide Outlook · OneShoreline</title>
 <!-- San Bruno Creek outlook (staff, 2026-12-19): one page, phone first, for an elected official or anyone who wants the
      short answer for San Bruno Creek. Linked from staff.html (Beta dashboards) only.
        outlook   a few plain sentences built from everything below
@@ -228,7 +228,7 @@
 <body>
 <header><div class="wrap">
   <img src="img/oneshoreline-mark-white.png" alt="">
-  <div><h1>San Bruno Creek outlook <span class="tag">BETA</span></h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning</div></div>
+  <div><h1>San Bruno Rain &amp; Tide Outlook <span class="tag">BETA</span></h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning</div></div>
   <div class="h911">In an emergency, call 911.</div>
 </div></header>
 <nav aria-label="Pages">
@@ -803,8 +803,8 @@ function hero(rows, R, TD, flood) {
         : "heavy rain " + (worry.every(function (r) { return r.d.hourly; }) ? "is forecast" : "is possible") + " near a high tide."); lvl = 2; }
   else if (bursts.length && bursts[0].d.burst.level >= 2) { var B0 = bursts[0]; hd = (B0.d.burst.level >= 3 ? "An intense" : "A very heavy") + " cloudburst is forecast " + when(B0.d.k) + "."; lvl = B0.d.burst.level >= 3 ? 2 : 1; }
   else if (heavy.length) { hd = "Some heavy rain is possible, but not during the highest tides."; lvl = 1; }
-  else if (tot < 0.1) { hd = "Little or no rain is forecast. Nothing in the forecast points to the creek flooding."; lvl = 0; }
-  else { hd = "Rain is forecast, but no heavy rain. Nothing in the forecast points to the creek flooding."; lvl = 0; }
+  else if (tot < 0.1) { hd = "Little or no rain is forecast, and no heavy rain near a high tide."; lvl = 0; }
+  else { hd = "Rain is forecast, but no heavy rain near a high tide."; lvl = 0; }
   var KIOSK = document.documentElement.classList.contains("kiosk");   // the kiosk shows the creek and the alerts on its own tabs
   var fw = floodAlert.filter(function (a) { return /warning/i.test(a.event); })[0] || floodAlert[0], ours = null;
   if (fw && !KIOSK && !(V && (V.key === "likely" || V.key === "ready")) && !risk.length) {
