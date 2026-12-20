@@ -1938,13 +1938,18 @@ function creekStatus(st) {
    blue at half of it, red at or above it. Under it, San Francisquito's three Palo Alto gauges from
    SFCJPA (statuses assumed) and the storm road closures. Tap a creek for its graphs; tap the closures for the list. */
 var SFQ = { d: null }, ROADS = { d: null }, RF = { d: null };
+// the AQPI rain forecast (NOAA RRFS via CW3E, scripts/rrfs.py): the staff board's strip, and on every county screen the
+// next 12 hours on a creek's rain graph (staff 2026-12-19). The San Bruno screen reads it on its own (OL.rf).
+function loadRF() {
+  if (ONLY) return;
+  fetch("https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/rrfs.json?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { RF.d = j; if (C.data) { C.chartsFor = null; renderCreek(); } }).catch(function () {});
+}
 function loadExtras() {
   if (!(window.CREEK_STATUS && CREEK_STATUS.staff)) return;
   var base = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/", t = "?t=" + Math.floor(Date.now() / 6e4);
   // San Francisquito (SFCJPA) is for the county screen's staff board only; the San Bruno screen never reads it (staff, 2026-11-30)
   if (!ONLY) fetch(base + "sfcjpa.json" + t, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { SFQ.d = j; if (C.data) renderCreek(); }).catch(function () {});
-  // the RRFS model rain forecast (AQPI / CW3E, scripts/rrfs.py) for the board's strip; the county screen's board only
-  if (!ONLY) fetch(base + "rrfs.json" + t, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { RF.d = j; if (C.data) renderCreek(); }).catch(function () {});
   fetch(base + "road_closures.json" + t, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { ROADS.d = j; if (C.data) renderCreek(); }).catch(function () {});
 }
 function mainGauge(c) { var s = c.stages || []; return s.filter(function (g) { return (g.thresholds || []).length; })[0] || s[0] || null; }
@@ -2275,7 +2280,8 @@ function drawCreekCharts(st, now) {
   // Build the graph boxes for this creek once; after that, just update them
   // Dry for the whole window: the rain graphs fold to one line and give their height to stage and tide
   var since = now - CREEK_PAST_HOURS * 3600000;
-  var dry = !st.rains.some(function (r) { return r.p.some(function (x) { return x.t > since && x.t <= now && x.v > 0; }); });
+  var aqf = rrfsHours(c.id, now), aqH = aqf ? aqf.hours.filter(function (o) { return o.n && o.v >= 0.005 && o.t <= now + CREEK_AHEAD_HOURS * 3600000; }) : [];
+  var dry = !aqH.length && !st.rains.some(function (r) { return r.p.some(function (x) { return x.t > since && x.t <= now && x.v > 0; }); });
   var layoutKey = c.id + (dry ? ":dry" : "");
   if (C.chartsFor !== layoutKey) {
     destroyCreekCharts();
@@ -2292,7 +2298,7 @@ function drawCreekCharts(st, now) {
     }
     if (tideFor(c)) parts.push({ id: "chTide", w: 1.05, title: esc(tideFor(c).st.name) + " tide (ft NAVD88)", key: "cTideKey" });
     var html = parts.map(function (p) {
-      if (p.dryLine) return '<div class="ctitle"><span>Rain: none in the last ' + CREEK_PAST_HOURS + ' hours</span><span class="ck">' +
+      if (p.dryLine) return '<div class="ctitle"><span>Rain: none in the last ' + CREEK_PAST_HOURS + ' hours' + (aqf ? ", none forecast in the next " + CREEK_AHEAD_HOURS + " (AQPI)" : "") + '</span><span class="ck">' +
         (c.rain_running && c.rain_running.line ? esc(c.rain_running.label.replace(/ \(in\)$/, "")) + " trigger " + c.rain_running.line.toFixed(2) + " in" : "") + "</span></div>";
       return '<div class="ctitle"><span>' + p.title + '</span><span class="ck" id="' + p.key + '"></span></div>' +
         '<div class="cchart" data-w="' + p.w + '"><canvas id="' + p.id + '"></canvas></div>';
@@ -2351,7 +2357,8 @@ function drawCreekCharts(st, now) {
   C.nowTagged = false;
   var RAIN_COLORS = st.rains.length > 1 ? ["#7e57c2", "#1e88e5", "#00897b"] : ["#1e88e5"];
   var series = st.rains.map(function (r) { return hourly(r.p); });
-  var rmax = Math.max(0.1, Math.max.apply(null, [].concat.apply([], series).map(function (p) { return p.y; }).concat([0])));
+  var fcB = aqH.map(function (o) { return { x: H(o.t) - 0.5, y: o.v }; });   // AQPI, the watershed average, an hour a bar
+  var rmax = Math.max(0.1, Math.max.apply(null, [].concat.apply([], series).concat(fcB).map(function (p) { return p.y; }).concat([0])));
   var ropt = base(false);
   ropt.scales.y = yScale(0, Math.ceil(rmax * 10) / 10, Math.ceil(rmax * 10) / 20);
   ropt.datasets = { bar: { barPercentage: 1, categoryPercentage: 1 } };
@@ -2360,12 +2367,13 @@ function drawCreekCharts(st, now) {
   put("chRain", { type: "bar", data: { datasets: series.map(function (sr, i) {
     var off = (i - (n - 1) / 2) * (thick + 1.2) / pxPerHr;
     return { data: sr.map(function (p) { return { x: p.x + off, y: p.y }; }), backgroundColor: RAIN_COLORS[i % RAIN_COLORS.length], barThickness: thick };
-  }) }, options: ropt });
+  }).concat(fcB.length ? [{ data: fcB, backgroundColor: "rgba(126,87,194,.32)", borderColor: "#7e57c2", borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 }, barThickness: Math.max(2, pxPerHr * 0.8) }] : []) }, options: ropt });
   document.getElementById("cRainKey").innerHTML = st.rains.map(function (r, i) {
     var w = null; for (var k = r.p.length - 1; k >= 0; k--) if (r.p[k].v > 0) { w = r.p[k].t; break; }   // a rain gauge only reports rain: say when it last rained
     return "<span style='color:" + RAIN_COLORS[i % RAIN_COLORS.length] + "'>■</span> " + esc(r.g.label) + (st.rains.length > 1 ? " (" + esc(r.g.where.replace(" watershed", "")) + ")" : "") +
       " <span style='color:var(--muted)'>· " + (w ? "last rain " + esc(fTime(w)) + (now - w > 864e5 ? " " + esc(fmt(w, { month: "short", day: "numeric" })) : "") : "no rain in 2 days") + "</span>";
-  }).join(" &nbsp;");
+  }).join(" &nbsp;") + (aqf ? " &nbsp;<span><span style='color:#a98bd8'>■</span> AQPI forecast" +
+    " <span style='color:var(--muted)'>· next " + CREEK_AHEAD_HOURS + " hr " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
 
   // Running rain total (e.g. Belmont's 4-hour rain) with its trigger line
   if (c.rain_running && c.rain_running.line) {
@@ -2472,9 +2480,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   document.title = "San Bruno Creek – OneShoreline";
   document.getElementById("kioskH1").textContent = "San Bruno Creek flood screen, OneShoreline";
   setTimeout(function () { if (typeof showAqpi === "function") { showAqpi(); showAqpi("kdays"); } }, 0);   // load the Outlook tab's page now, hidden, so it opens ready
-} else if (window.CREEK_STATUS && CREEK_STATUS.staff) {   // staff view: Outlook in place of About (the disclaimer stays on the Outlook tab)
-  var aboutTab = document.querySelector('.tab[data-tab="about"]'); aboutTab.dataset.tab = "outlook"; aboutTab.textContent = "San Bruno";
-}
+}   // (the staff view's San Bruno tab was removed 2026-12-19: San Bruno has its own screen, ?only=sanbruno)
 /* ---------- Outlook tab (staff view, ?preview=1, in place of About; staff 2026-11-17, TRIAL) ----------
    San Bruno Creek's graph for the last day and the next 3 days (Bay tide at Alameda, the creek at First Avenue, rain at
    First Avenue with the NWS forecast), then one strip per creek. Shaded bands mark when conditions that can lead to
@@ -2488,7 +2494,7 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
      expected high reaches its flood threshold (TIDE_FLOOD_FT_SB, provisional, 8.9 ft: last January's King Tide).
    - both: flood-size rain during a king tide (San Bruno: a flood-threshold tide), outlined. */
 var OL = { tides: {}, kings: null, g: {}, chart: null }, OL_PAST = 24, OL_AHEAD = 72, H6 = 6 * 3600000;
-function olStaff() { return !!ONLY || !!(window.CREEK_STATUS && CREEK_STATUS.staff); }
+function olStaff() { return !!ONLY; }
 function olShown() { return currentTab === "outlook"; }
 function olOff(now) { return Math.round((now - Date.now()) / 9e5) * 9e5; }   // Pacific clock minus UTC (nowLocal() drops the seconds)
 function kingFor(id) {
@@ -2983,13 +2989,14 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
   t.addEventListener("click", function (e) { e.stopPropagation(); closeDetail(); showTab(t.dataset.tab); });
 });
 (function creekLoop() { loadCreek().then(function () { setTimeout(creekLoop, LK.stormy && LK.stormy(C.data) ? 60000 : CREEK_EVERY_MIN * 60000); }); })();
+every(10, loadRF);
 every(10, loadExtras);   // team board: SFCJPA and road closures (staff view only)
 every(30, loadOutlook);   // Outlook tab: tide tables (staff view only)
 setInterval(function () {
   var secs = (Date.now() - tabChangedAt) / 1000;
   if ((currentTab === "about" || currentTab === "disclaimer" || currentTab === "sbabout") && secs >= ABOUT_RETURN_SEC) { showTab("creek"); return; }
   if (ROTATE_SECONDS > 0 && Date.now() - lastTouch > ROTATE_HOLD_MS && currentTab !== "about" && currentTab !== "disclaimer" && currentTab !== "sbabout" && secs >= ROTATE_SECONDS && !document.getElementById("detail").classList.contains("show")) {
-    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kdays" }[currentTab] || "creek") : olStaff() ? { creek: "tides", tides: "outlook" }[currentTab] || "creek" : currentTab === "tides" ? "creek" : "tides"); return;
+    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kdays" }[currentTab] || "creek") : currentTab === "tides" ? "creek" : "tides"); return;
   }
   if (TAB_RETURN_MIN > 0 && (currentTab === "tides" || currentTab === "coast") && secs >= TAB_RETURN_MIN * 60) showTab("creek");
   // a single creek goes back to the "All creeks" summary after a while
