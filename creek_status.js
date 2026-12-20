@@ -117,10 +117,20 @@
     for (var i = 1; i <= 3; i++) b += "<i" + (i <= level ? ' class="on"' : "") + "></i>";
     return '<span class="cs-chip ' + k + '"><span class="cs-meter" aria-hidden="true">' + b + "</span>" + esc(rainWord(level)) + "</span>";
   }
+  /* Rising fast is said as the rise the check measured, "up 1.2 ft in the last hour" (staff 2026-12-20: "+2.3 ft/hr"
+     didn't match the graph when most of the rise came in one jump). Signals' rising_fast: {rise_ft, minutes}; null
+     when the gauge isn't rising fast. */
+  function riseText(sig) {
+    var r = sig && sig.rising_fast;
+    if (!r || r.rise_ft == null) return null;
+    var m = r.minutes || 60;
+    return "up " + r.rise_ft.toFixed(1) + " ft in the last " + (m === 60 ? "hour" : m % 60 ? m + " min" : m / 60 + " hours");
+  }
   function trendText(t, short) {
     if (!t || !t.trend) return "";
     var w = T("trend_" + t.trend), arrow = { fast: "↑↑", rising: "↑", steady: "→", falling: "↓" }[t.trend] || "";
-    return '<span aria-hidden="true">' + arrow + "</span> " + esc(w) + (!short && t.ft_per_hr != null && t.trend !== "steady" ? ' <span class="cs-dim">(' + (t.ft_per_hr > 0 ? "+" : "") + t.ft_per_hr.toFixed(1) + " ft/hr)</span>" : "");
+    var rt = t.trend === "fast" ? riseText(t) : null;
+    return '<span aria-hidden="true">' + arrow + "</span> " + esc(w) + (short ? "" : rt ? ' <span class="cs-dim">(' + rt + ")</span>" : t.ft_per_hr != null && t.trend !== "steady" ? ' <span class="cs-dim">(' + (t.ft_per_hr > 0 ? "+" : "") + t.ft_per_hr.toFixed(1) + " ft/hr)</span>" : "");
   }
   // A gauge's flood levels (1 Monitoring … 4 Major), low to high. A gauge with any level counts as having levels
   // (some have only Watch and Warning, e.g. Pescadero and San Mateo; Pilarcitos and San Gregorio add Major).
@@ -251,7 +261,7 @@
     (c.stages || []).forEach(function (g) {
       var e = data.sensors[g.key] || {}, s = e.signals || {}, p = e.points && e.points.length ? e.points[e.points.length - 1] : null;
       if (e.latest && e.latest[0] && (!p || e.latest[0] > p[0])) p = e.latest;
-      row(g.label + " (gauge reading)", p ? p[1].toFixed(2) + " ft" + (s.ft_per_hr != null && s.trend && s.trend !== "steady" ? " · " + (s.ft_per_hr > 0 ? "+" : "") + s.ft_per_hr.toFixed(1) + " ft/hr" : "") +
+      row(g.label + " (gauge reading)", p ? p[1].toFixed(2) + " ft" + (s.trend === "fast" && riseText(s) ? " · " + riseText(s) : s.ft_per_hr != null && s.trend && s.trend !== "steady" ? " · " + (s.ft_per_hr > 0 ? "+" : "") + s.ft_per_hr.toFixed(1) + " ft/hr" : "") +
         '<span class="cs-sm">reading at ' + esc(dated(p[0])) + "</span>" : "—");
     });
     (c.rain || []).concat(c.rain_support || []).forEach(function (g) {
@@ -856,6 +866,6 @@
     return { ok: true, head: "Working", line: line + (/unchanged since/.test(line) ? "" : " · last " + fmtT(last.t)), how: how };
   }
 
-  window.CREEK_STATUS = { stillWatching: stillWatching, prepare: prepare, levelsOnly: levelsOnly, chip: chip, rainWord: rainWord, staff: STAFF, review: review, kiosk: kiosk, view: view, card: card, summary: summary, page: page, staffTable: staffTable, tile: tile, badge: badge, icon: icon, home: home, board: board, plain: plain, brief: brief, forecast: forecastRow, nsKey: nsKey, sortCards: sortCards, gaugeHealth: gaugeHealth };
+  window.CREEK_STATUS = { riseText: riseText, stillWatching: stillWatching, prepare: prepare, levelsOnly: levelsOnly, chip: chip, rainWord: rainWord, staff: STAFF, review: review, kiosk: kiosk, view: view, card: card, summary: summary, page: page, staffTable: staffTable, tile: tile, badge: badge, icon: icon, home: home, board: board, plain: plain, brief: brief, forecast: forecastRow, nsKey: nsKey, sortCards: sortCards, gaugeHealth: gaugeHealth };
   Object.defineProperty(window.CREEK_STATUS, "preview", { get: shown });   // true when the status layer shows on this page
 })();

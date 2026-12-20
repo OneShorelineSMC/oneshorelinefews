@@ -783,7 +783,7 @@ function levelNow(id) {
   var tw = t && TREND[t.trend];
   return '<span class="sm" style="color:var(--text)">Creek now <b>' + p[1].toFixed(2) + " ft</b>" +
     (tw ? ' · <b style="' + (t.trend === "fast" ? "color:var(--lv3)" : t.trend === "rising" ? "color:var(--lv2)" : "") + '"><span aria-hidden="true">' + tw[0] + "</span> " + tw[1] + "</b>" +
-      (t.ft_per_hr != null && t.trend !== "steady" ? " (" + (t.ft_per_hr > 0 ? "+" : "") + t.ft_per_hr.toFixed(1) + " ft/hr)" : "") : "") +
+      (t.trend === "fast" && window.CREEK_STATUS && CREEK_STATUS.riseText && CREEK_STATUS.riseText(t) ? " (" + CREEK_STATUS.riseText(t) + ")" : t.ft_per_hr != null && t.trend !== "steady" ? " (" + (t.ft_per_hr > 0 ? "+" : "") + t.ft_per_hr.toFixed(1) + " ft/hr)" : "") : "") +
     '<span style="color:var(--muted)"> · ' + (g.reports === "on change" ? "last change " : "") + esc((dd ? day(p[0]) + " " : "") + hm) + (g.tidal ? " · tidal" : "") + "</span></span>";
 }
 function creekCards() {

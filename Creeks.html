@@ -393,10 +393,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261219a"></script>
-<script src="severity.js?v=20261219a"></script>
-<script src="creek_status.js?v=20261219a"></script>
-<script src="hero.js?v=20261219a"></script>
+<script src="lookups.js?v=20261220a"></script>
+<script src="severity.js?v=20261220a"></script>
+<script src="creek_status.js?v=20261220a"></script>
+<script src="hero.js?v=20261220a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Creeks, gauges and flood thresholds come from the data file (lookups/creeks.csv, creek_gauges.csv, thresholds.csv).
@@ -1078,7 +1078,8 @@ function staffReadings(c, st, now) {
         (s.next ? " · " + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) : "") +
         '<span class="sm blk">' + th.map(function (t) { return esc(t.name.replace(/^Flood | Flood Stage$/g, "")) + " " + t.value.toFixed(2); }).join(" · ") + " ft</span>";
     var arrow = { fast: "↑↑", rising: "↑", steady: "→", falling: "↓" }[sig.trend] || "", rf = sig.rising_fast;
-    var trend = sig.trend ? arrow + " " + esc(LK.text("trend_" + sig.trend)) + (sig.ft_per_hr != null && sig.trend !== "steady" ? " " + (sig.ft_per_hr > 0 ? "+" : "") + sig.ft_per_hr.toFixed(1) + " ft/hr" : "") : "";
+    var rtx = sig.trend === "fast" ? (window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null) : null;   // rising fast: the measured rise, not ft/hr (staff 2026-12-20)
+    var trend = sig.trend ? arrow + " " + esc(LK.text("trend_" + sig.trend)) + (rtx ? " · " + rtx : sig.ft_per_hr != null && sig.trend !== "steady" ? " " + (sig.ft_per_hr > 0 ? "+" : "") + sig.ft_per_hr.toFixed(1) + " ft/hr" : "") : "";
     if (rf && rf.rise_ft != null) trend += '<span class="sm">rose ' + rf.rise_ft.toFixed(2) + " ft in " + rf.minutes + " min" + (rf.held ? " (up to " + esc(fTime(parseLocal(rf.at))) + ")" : "") + "</span>";
     row(name, "<b>" + s.last.v.toFixed(2) + "</b> ft", lv, trend, esc(when(s.last.t)) + (g.reports === "interval" ? "" : '<span class="sm">reports on change</span>'));
   });
@@ -1612,7 +1613,7 @@ function fillTiles(st, now) {
     var word = !th.length ? "" : s.lvl ? s.lvl.name.replace(/^Flood | Flood Stage$/g, "") : LK.text("status_normal");
     set("tlStage" + i, !th.length ? "" : "l" + lv, '<span class="tv">' + s.last.v.toFixed(2) + "<small> ft " + arrow + "</small></span>" +
       (word ? '<span class="tw">' + (s.lvl ? lvIcon(s.lvl.level) : "") + esc(word) + "</span>" : '<span class="tx">' + esc(LK.text(D.creek.creeks_readings && readingsOnly(st.c) ? "more_creeks_badge" : "no_flood_level_title")) + "</span>") +
-      (sig.trend === "fast" || sig.rising_fast ? '<span class="tt"><b>' + esc(LK.text("trend_fast")) + "</b>" + (sig.ft_per_hr > 0 ? " · +" + sig.ft_per_hr.toFixed(1) + " ft/hr" : "") + "</span>" : "") +   // same words as the kiosk tile
+      (sig.trend === "fast" || sig.rising_fast ? '<span class="tt"><b>' + esc(LK.text("trend_fast")) + "</b>" + ((window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null) ? " · " + (window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null) : sig.ft_per_hr > 0 ? " · +" + sig.ft_per_hr.toFixed(1) + " ft/hr" : "") + "</span>" : "") +   // same words as the kiosk tile
       (s.next && th.length ? '<span class="tt">' + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) + "</span>" : "") +
       '<span class="tt">' + healthLine(c, s) + "</span>");
   });

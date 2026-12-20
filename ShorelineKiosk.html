@@ -647,11 +647,11 @@
   </div>
 </div>
 
-<script src="lookups.js?v=20261219a"></script>
-<script src="tide_season.js?v=20261219a"></script>
-<script src="creek_status.js?v=20261219a"></script>
-<script src="severity.js?v=20261219a"></script>
-<script src="hero.js?v=20261219a"></script>
+<script src="lookups.js?v=20261220a"></script>
+<script src="tide_season.js?v=20261220a"></script>
+<script src="creek_status.js?v=20261220a"></script>
+<script src="severity.js?v=20261220a"></script>
+<script src="hero.js?v=20261220a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Settings marked (lookups), MHHW and the wording come from the lookups/ folder through lookups.js; edit those
@@ -1765,7 +1765,7 @@ function creekState(c, now) {
     var arrow = quiet ? "" : fast ? " ↑↑" : sig.trend ? { rising: " ↑", falling: " ↓" }[sig.trend] || ""
       : !prev ? "" : (last.v > prev.v + 0.04 ? " ↑" : last.v < prev.v - 0.04 ? " ↓" : "");
     var lvl = last && !quiet ? stageLevel(g, last.v) : null;
-    var s = { g: g, p: p, last: last, quiet: quiet, arrow: arrow, lvl: lvl, fast: fast, out: (C.data.sensors[g.key] || {}).out_of_service || null, rate: fast && sig.ft_per_hr > 0 ? sig.ft_per_hr : null,
+    var s = { g: g, p: p, last: last, quiet: quiet, arrow: arrow, lvl: lvl, fast: fast, out: (C.data.sensors[g.key] || {}).out_of_service || null, rate: fast && sig.ft_per_hr > 0 ? sig.ft_per_hr : null, rise: fast && window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null,
       next: last ? (g.thresholds || []).filter(function (t) { return t.value > last.v; })[0] : null };
     st.stages.push(s);
     // the creek's level for the alert strip: only from a current reading in current data
@@ -1895,7 +1895,7 @@ function renderCreek() {
         (s.out ? '<div class="kv">–</div><div class="kw">' + esc(LK.text("gauge_out")) + "</div>" + (s.out.note ? '<div class="kt">' + esc(s.out.note) + "</div>" : "")
           : !s.last || s.quiet ? '<div class="kv">' + (s.last ? s.last.v.toFixed(2) + '<small> ft</small>' : "–") + '</div><div class="kw">⚠ Not reporting' + (s.last ? " since " + esc(fTime(s.last.t)) + (now - s.last.t > 864e5 ? " " + esc(fmt(s.last.t, { month: "short", day: "numeric" })) : "") : "") + "</div>"
           : '<div class="kv">' + s.last.v.toFixed(2) + "<small> ft" + s.arrow + '</small><span class="kw">' + (!hl ? '<span class="knl">' + esc(LK.text(noLvTitle())) + "</span>" : s.lvl ? lvIcon(s.lvl.level) + esc(s.lvl.name.replace(/^Flood | Flood Stage$/g, "")) : esc(LK.text("status_normal"))) + "</span></div>" +
-            (s.fast ? '<div class="kfast">↑↑ ' + esc(LK.text("trend_fast")) + (s.rate ? " · +" + s.rate.toFixed(1) + " ft/hr" : "") + "</div>" : "") +
+            (s.fast ? '<div class="kfast">↑↑ ' + esc(LK.text("trend_fast")) + (s.rise ? " · " + s.rise : s.rate ? " · +" + s.rate.toFixed(1) + " ft/hr" : "") + "</div>" : "") +
             (s.next ? '<div class="kt">' + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) + "</div>" : "") +
             '<div class="kt">' + kHealth(c, s) + "</div>") + "</div>";   // ✓ working, and why the time may be old (staff 2026-11-18)
       return;
@@ -2096,7 +2096,7 @@ function teamBoard(now) {
     if (others) lvl = '<span style="color:var(--amber)" title="another gauge on this creek is not reporting">⚠</span> ' + lvl;
     // trend (staff 2026-11-17: in place of the distance to the next level): rising fast in red with its rate
     var sig = s ? (C.data.sensors[s.g.key] || {}).signals || {} : {};
-    var trend = !s || !s.last || s.quiet || s.out ? "" : s.fast ? '<b style="color:var(--red)">↑↑ fast' + (s.rate ? " +" + s.rate.toFixed(1) + " ft/hr" : "") + "</b>"
+    var trend = !s || !s.last || s.quiet || s.out ? "" : s.fast ? '<b style="color:var(--red)">↑↑ fast' + (s.rise ? " · " + s.rise : s.rate ? " +" + s.rate.toFixed(1) + " ft/hr" : "") + "</b>"
       : sig.trend === "rising" ? "↑ rising" + (sig.ft_per_hr > 0 ? ' <span class="m">+' + sig.ft_per_hr.toFixed(2) + " ft/hr</span>" : "") : sig.trend === "falling" ? '<span class="m">↓ falling</span>' : '<span class="m">steady</span>';
     // rain intensity: the creek's wettest gauge by its rating (Heavy / Very heavy / Intense) and the amount behind it
     var rs = (c.rain || []).concat(c.rain_support || []).map(function (rg) { return ((C.data.sensors[rg.key] || {}).signals) || {}; });
