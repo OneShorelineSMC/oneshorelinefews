@@ -393,6 +393,19 @@ function dayTicks(short) {
     ax.ticks = out;
   };
 }
+// 11-day view: a tick at every midnight (grid line, no label) and at noon for the days that get a label (every day, or
+// every 2nd or 3rd on a narrow screen)
+function dayTicksMid(ax) {
+  var w = ax.chart.width - 90, days = (ax.max - ax.min) / 864e5, every = 1;
+  while (every < 3 && w / (days / every) < 34) every++;
+  var off = localOff(), out = [], t = Math.ceil((ax.min + off) / 864e5) * 864e5 - 864e5, n = 0;
+  for (; t - off <= ax.max; t += 864e5) {
+    if (t - off >= ax.min) out.push({ value: t - off });
+    var noon = t + 432e5 - off;
+    if (noon >= ax.min && noon <= ax.max && (n++ % every === 0)) out.push({ value: noon });
+  }
+  ax.ticks = out;
+}
 function tickLabel(v) {
   var h = hourOf(v), d = new Date(v);
   if (h === 0) return d.toLocaleString("en-US", { timeZone: TZ, weekday: "short" });
@@ -400,7 +413,8 @@ function tickLabel(v) {
 }
 // the 11-day view: the day of the month under each day ("Fri" over "18"; "Jan 1" when the month changes; staff 2026-12-17)
 function tickLabelD(v) {
-  if (hourOf(v) !== 0) return tickLabel(v);
+  if (hourOf(v) === 0) return "";   // midnight: the grid line only
+  if (hourOf(v) !== 12) return tickLabel(v);
   var d = Number(new Date(v).toLocaleString("en-US", { timeZone: TZ, day: "numeric" }));
   return [new Date(v).toLocaleString("en-US", { timeZone: TZ, weekday: "short" }), d === 1 ? new Date(v).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric" }) : String(d)];
 }
@@ -586,7 +600,12 @@ function miniSet(boxId, C, P, top, E6) {
           else out.push("Rain " + (r ? r.y.toFixed(2) + " in this " + (P === "15" ? "15 min" : "hour") + " (watershed average)" : "–"));
           if (t) out.push("Tide " + t.y.toFixed(1) + " ft NAVD88 (" + t.src + ")");
           return out; } } } },
-      scales: { x: { type: "linear", min: x0, max: x1, offset: false, grid: { color: grid }, ticks: { color: muted, autoSkip: false, maxRotation: 0, font: { size: 10.5 }, align: "inner", callback: E6 ? tickLabelD : tickLabel }, afterBuildTicks: dayTicks(P === "15") },
+      // 11-day view (staff 2026-12-19: "Fri" sat on the Thu/Fri midnight line, so Thursday evening looked like Friday):
+      // a grid line at each midnight, and each day's name at its noon, in the middle of the day it names
+      scales: { x: { type: "linear", min: x0, max: x1, offset: false,
+        grid: { color: E6 ? function (c) { return c.tick && hourOf(c.tick.value) === 12 ? "transparent" : grid; } : grid },
+        ticks: { color: muted, autoSkip: false, maxRotation: 0, font: { size: 10.5 }, align: E6 ? "center" : "inner", callback: E6 ? tickLabelD : tickLabel },
+        afterBuildTicks: E6 ? dayTicksMid : dayTicks(P === "15") },
         y: { position: "left", min: 0, max: T && T.ok ? yTop / RAIN_SHARE : yTop, grid: { color: grid }, afterFit: function (ax) { ax.width = 40; },
           afterBuildTicks: function (ax) { ax.ticks = [0, yTop / 2, yTop].map(function (v) { return { value: v }; }); },
           ticks: { color: "#6b4fa8", font: { size: 10.5 }, callback: function (v) { return (v ? String(+v.toFixed(3)).replace(/^0\./, ".") : "0") + '"'; } } } } };
