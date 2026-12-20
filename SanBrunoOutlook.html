@@ -22,6 +22,7 @@
   // ?theme=dark / light as on the kiosk.
   (function () { var q = new URLSearchParams(location.search), r = document.documentElement;
     if (q.get("kiosk") === "1") r.classList.add("kiosk");
+    if (q.get("kiosk") === "1" && q.get("view") === "days") r.classList.add("kdays");   // the kiosk's Day by day tab: the table only
     if (q.get("theme") === "dark" || q.get("theme") === "light") r.dataset.theme = q.get("theme"); })();
 </script>
 <style>
@@ -148,6 +149,23 @@
   html.kiosk .gkey { font-size: 12px; margin: 4px 0 0; line-height: 1.3; columns: 2; column-gap: 14px; }
   html.kiosk .gkey li { margin-top: 2px; break-inside: avoid; }
   .kup, .kup2 { display: none; }
+  /* the kiosk's Day by day tab (?kiosk=1&view=days, 784 x 352): one table, a row a day */
+  #ktab { display: none; }
+  html.kdays main { grid-template-columns: 1fr; }
+  html.kdays main > section { display: none !important; }
+  html.kdays main > #ktab { display: block !important; padding: 6px 10px 4px; }
+  .kt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text); }
+  .kt th { text-align: left; font-size: .92em; font-weight: 600; color: var(--muted); padding: 0 6px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .kt td { padding: 1px 6px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: middle; }
+  .kt td.dn { font-weight: 700; color: var(--ink); white-space: nowrap; } .kt td.dn small { font-weight: 400; color: var(--muted); margin-left: 4px; font-size: .96em; }
+  .kt td.n { white-space: nowrap; }
+  .kt .sub { display: inline; color: var(--muted); font-size: .96em; margin: 0 0 0 3px; }
+  .kt tr.sp td { font-size: .92em; color: var(--muted); text-align: center; padding: 2px; border-bottom: 1px dashed var(--line); }
+  .kt .tl2 { color: var(--w2); font-weight: 700; } .kt .tl3 { color: var(--w3); font-weight: 700; }
+  .kt tr.w2 td { background: var(--w2bg); } .kt tr.w3 td { background: var(--w3bg); }
+  .kt tr.w2 td:first-child { box-shadow: inset 4px 0 0 var(--w2); } .kt tr.w3 td:first-child { box-shadow: inset 4px 0 0 var(--w3); }
+  .kt .nt { font-size: .96em; line-height: 1.2; } .kt .nt b { color: var(--w2); } .kt tr.w3 .nt b { color: var(--w3); }
+  .kfoot { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.3; }
   html.kiosk .kup2 { display: inline; float: right; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
   @media (max-width: 420px) { .glance .dw.td { font-size: 9.5px; } .glance .tp { font-size: 11px; padding: 1px 1px; } .glance { column-gap: 2px; } .glance .cap { font-size: 12px; } }
   @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; }
@@ -191,6 +209,12 @@
     <div class="glance" id="glance" aria-hidden="true"></div>
     <div class="days" id="days"><span class="empty">Loading…</span></div>
     <p class="note" id="dayNote"></p>
+  </section>
+
+  <section class="card" id="ktab">
+    <h2>Day by day<span class="kup2" id="kup3"></span></h2>
+    <table class="kt" id="ktable"></table>
+    <p class="kfoot" id="kfoot"></p>
   </section>
 
   <section class="card" id="explain">
@@ -439,16 +463,55 @@ function render() {
   });
   $("days").innerHTML = h;
   glance(rows, maxHi);
+  if (document.documentElement.classList.contains("kdays")) ktable(rows, F, flood);
   $("dayNote").textContent = "Rain is the total for the day over the watershed. The flood-risk tide is " + (flood != null ? flood.toFixed(1) + " ft" : "8.9 ft") +
     (mh != null ? "; an average high tide is " + mh.toFixed(1) + " ft" : "") + ". Tide heights are in feet above NAVD88.";
   hero(rows, R, TD, flood);
   if (S.tidesDone && (S.creeks || S.creeksFail) && (S.nws || S.nwsFail || document.documentElement.classList.contains("kiosk"))) document.documentElement.classList.add("ready");
+  $("kup3").textContent = "AQPI forecast \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) + " \u00b7 not a warning";
   $("kup2").textContent = "AQPI forecast \u00b7 checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) + " \u00b7 not a warning";
   $("kup").textContent = "From the Bay Area\u2019s AQPI forecasts (NOAA and Scripps CW3E), checked " + pac(Date.parse(S.rf.generated_utc), { hour: "numeric", minute: "2-digit" }) +
     ". Most reliable for the first 3\u00bd days. A forecast, not a warning; the Weather Service\u2019s forecast on the first tab can differ.";
   $("updated").textContent = "Forecast checked " + pac(Date.parse(S.rf.generated_utc), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
     ". This page refreshes every 15 minutes.";
 }
+// The kiosk's Day by day tab (staff 2026-12-19: more of the day-by-day list on the kiosk): a row a day, the same
+// readings and flags as the list on the phone page, in short words
+function ktable(rows, F, flood) {
+  var rng = function (a, b) { var x = clk(a), y = clk(b); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + "–" + y; };   // 4–5 PM
+  var h = "<thead><tr><th>Day</th><th>Day’s rain</th><th>Heaviest rain</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
+  rows.forEach(function (r) {
+    var d = r.d, t = r.t, at = Date.parse(d.k + "T20:00:00Z");
+    if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out, less certain: the most likely amount for the day, and how much could fall in 6 hours in a wetter case</td></tr>'; }
+    var rain = d.hi < 0.01 ? "Dry" : d.mid < 0.01 ? "Little" : inch(d.mid) + " in";
+    var most = d.burst ? esc(burstLine(d.burst))
+      : d.ens && !d.hourly ? (d.blockHi >= 0.05 ? inch(d.blockHi) + ' in in 6 hrs <span class="sub">' + esc(rng(d.blockAt - 6 * H, d.blockAt)) + "</span>" : "")
+      : d.hourMax >= 0.01 ? inch(d.hourMax) + ' in in 1 hr <span class="sub">' + esc(rng(d.hourAt - H, d.hourAt)) + "</span>" : "";
+    var tide = t ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + t.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">–</span>';
+    var hvw = r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy", nt = "";
+    if (r.worry === 3) nt = "<b>⚠︎ Flood risk:</b> 5-year downpour possible";
+    else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> cloudburst possible near the tide";
+    else if (r.worry) nt = "<b>⚠︎ Keep an eye on it:</b> heavy rain " + (d.hourly ? "forecast" : "possible") + " near the tide";
+    else if (r.hv) nt = "<b>⚠︎</b> " + hvw + (d.ens && !d.hourly ? " rain possible" : d.burst ? " burst" : " rain") + ", away from high tide";
+    else if (r.tl === 3) nt = "Flood-risk tide, no heavy rain";
+    else if (r.tl === 2) nt = "Near flood-risk tide, no heavy rain";
+    h += '<tr' + (r.worry ? ' class="w' + r.worry + '"' : "") + '><td class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(at)) + '</small></td><td class="n">' + rain + '</td><td class="n">' + most +
+      '</td><td class="n">' + tide + '</td><td class="nt">' + nt + "</td></tr>";
+  });
+  $("ktable").innerHTML = h + "</tbody>";
+  // the frame is 352 px tall (324 with a creek alert above it): shrink the table's text until it fits
+  kfit();
+  var F6 = freq6();
+  $("kfoot").textContent = "Heavy rain: " + (F["1"] ? F["1"].toFixed(2) + " in in 1 hr" : "a 1-year storm") + (F6 && F6["1"] ? " or " + F6["1"].toFixed(2) + " in in 6 hrs" : "") +
+    " (1-year storm). Flood-risk tide " + (flood != null ? flood.toFixed(1) : "8.9") + " ft: orange within half a foot, red at or above. Feet above NAVD88.";
+}
+// (the frame starts hidden, so this runs again when it is shown and gets a size)
+function kfit() {
+  var tb = $("ktable"), sz = 12.5, k = $("ktab"), fit = function () { return k.scrollHeight <= k.clientHeight + 1; };
+  if (!tb || window.innerHeight < 150) return;
+  tb.style.fontSize = ""; while (!fit() && sz > 11) { sz -= 0.5; tb.style.fontSize = sz + "px"; }
+}
+window.addEventListener("resize", function () { if (document.documentElement.classList.contains("kdays")) kfit(); });
 // The look-ahead strip above the list
 function glance(rows, maxHi) {
   // a rain axis on the left (staff, 2026-12-19: amounts under the bars got lost); its top is a round number above the wettest bar
