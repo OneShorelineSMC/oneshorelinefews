@@ -155,9 +155,9 @@
   #ktab { display: none; }
   html.kdays main { grid-template-columns: 1fr; }
   html.kdays main > section { display: none !important; }
-  html.kdays main > #ktab { display: block !important; padding: 6px 10px 4px; }
-  .kt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text); }
-  .kt th { text-align: left; font-size: .92em; font-weight: 600; color: var(--muted); padding: 0 6px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  html.kdays main > #ktab { display: block !important; padding: 6px 10px 4px; font-size: 12.5px; }
+  .kt { width: 100%; border-collapse: collapse; font-size: 1em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .kt th { text-align: left; font-size: .92em; font-weight: 600; color: var(--muted); padding: 0 6px 3px; border-bottom: 1px solid var(--line); vertical-align: bottom; line-height: 1.15; }
   .kt td { padding: 1px 6px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: middle; }
   .kt td.dn { font-weight: 700; color: var(--ink); white-space: nowrap; } .kt td.dn small { font-weight: 400; color: var(--muted); margin-left: 4px; font-size: .96em; }
   .kt td.n { white-space: nowrap; }
@@ -167,7 +167,7 @@
   .kt tr.w2 td { background: var(--w2bg); } .kt tr.w3 td { background: var(--w3bg); }
   .kt tr.w2 td:first-child { box-shadow: inset 4px 0 0 var(--w2); } .kt tr.w3 td:first-child { box-shadow: inset 4px 0 0 var(--w3); }
   .kt .nt { font-size: .96em; line-height: 1.2; } .kt .nt b { color: var(--w2); } .kt tr.w3 .nt b { color: var(--w3); }
-  .kfoot { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.3; }
+  .kfoot { font-size: .92em; color: var(--muted); margin: 4px 0 0; line-height: 1.3; }
   html.kiosk .kup2 { display: inline; float: right; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 3px; }
   @media (max-width: 420px) { .glance .dw.td { font-size: 9.5px; } .glance .tp { font-size: 11px; padding: 1px 1px; } .glance { column-gap: 2px; } .glance .cap { font-size: 12px; } }
   @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; }
@@ -481,7 +481,7 @@ function render() {
 // readings and flags as the list on the phone page, in short words
 function ktable(rows, F, flood) {
   var rng = function (a, b) { var x = clk(a), y = clk(b); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + "–" + y; };   // 4–5 PM
-  var h = "<thead><tr><th>Day</th><th>Expected rain</th><th>High end</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
+  var h = "<thead><tr><th>Day</th><th>Expected<br>rain</th><th>High<br>end</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
   rows.forEach(function (r) {
     var d = r.d, t = r.t, at = Date.parse(d.k + "T20:00:00Z");
     if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out the forecast is less certain. High end: a 1 in 10 chance of more rain than this.</td></tr>'; }
@@ -494,8 +494,8 @@ function ktable(rows, F, flood) {
     var hvw = r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy", nt = "";
     var win = far ? (r.cbB ? rng(r.cbB.a, r.cbB.b) : d.blockAt ? rng(d.blockAt - 6 * H, d.blockAt) : "") : "", wn = win ? ', <span style="white-space:nowrap">' + esc(win) + "</span>" : "";
     if (r.worry === 3) nt = "<b>⚠︎ Flood risk:</b> very heavy rain " + (far ? "possible" : "expected") + " at high tide" + wn;
-    else if (r.worry && far) nt = "<b>⚠︎ Keep an eye on it:</b> a downpour is possible near high tide" + wn;
-    else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> a downpour is possible near high tide";
+    else if (r.worry && far) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide" + wn;
+    else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide";
     else if (r.worry) nt = "<b>⚠︎ Keep an eye on it:</b> heavy rain expected near high tide";
     else if (r.hv) nt = "<b>⚠︎</b> " + (far ? "A downpour is possible" + wn : hvw + (d.burst ? " burst" : " rain") + " expected") + ", not near high tide";
     else if (r.tl === 3) nt = "Flood-risk tide, no heavy rain expected";
@@ -508,14 +508,16 @@ function ktable(rows, F, flood) {
   // the frame is 352 px tall (324 with a creek alert above it): shrink the table's text until it fits
   kfit();
   var F6 = freq6();
-  $("kfoot").textContent = "Heavy rain: " + (F["1"] ? F["1"].toFixed(2) + " in in an hour" : "a downpour") + (F6 && F6["1"] ? " or " + F6["1"].toFixed(2) + " in in 6 hours" : "") +
-    ". The creek can flood at a tide of " + (flood != null ? flood.toFixed(1) : "8.9") + " ft (orange = close, red = reached).";
+  // what the reader should take away (staff 2026-12-20: say it in more words)
+  $("kfoot").textContent = "San Bruno Creek floods when heavy rain falls while the Bay tide is high, because the high Bay backs water up the creek. " +
+    "Heavy rain here means " + (F["1"] ? F["1"].toFixed(2) + " in or more in an hour" : "a hard downpour") + (F6 && F6["1"] ? ", or " + F6["1"].toFixed(2) + " in over 6 hours" : "") + ". " +
+    "The tide to watch is " + (flood != null ? flood.toFixed(1) : "8.9") + " ft: orange means the tide comes close to it, red means it reaches it.";
 }
 // (the frame starts hidden, so this runs again when it is shown and gets a size)
 function kfit() {
-  var tb = $("ktable"), sz = 12.5, k = $("ktab"), fit = function () { return k.scrollHeight <= k.clientHeight + 1; };
+  var tb = $("ktab"), sz = 12.5, k = $("ktab"), fit = function () { return k.scrollHeight <= k.clientHeight + 1; };
   if (!tb || window.innerHeight < 150) return;
-  tb.style.fontSize = ""; while (!fit() && sz > 11) { sz -= 0.5; tb.style.fontSize = sz + "px"; }
+  tb.style.fontSize = ""; while (!fit() && sz > 10.5) { sz -= 0.5; tb.style.fontSize = sz + "px"; }
 }
 window.addEventListener("resize", function () { if (document.documentElement.classList.contains("kdays")) kfit(); });
 // The look-ahead strip above the list
