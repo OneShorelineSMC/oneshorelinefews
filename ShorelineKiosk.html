@@ -725,7 +725,7 @@ var ABOUT_RETURN_SEC = 120;        // the About tab returns to Creeks on its own
 var PIXEL_SHIFT_MIN = 10;          // screen-burn protection: nudge the picture this often (0 = off)
 var PIXEL_SHIFT_PX = 2;            // ...by up to this many pixels
 var ROTATE_SECONDS = 0;
-var ROTATE_HOLD_MS = 5 * 60000, lastTouch = 0;   // a tap, click or key stops the rotation for 5 minutes (WCAG 2.2.2; audit 2026-12-19)            // 0 = stay on the chosen tab; e.g. 30 = switch tabs every 30 seconds
+var ROTATE_HOLD_MS = 5 * 60000, lastTouch = 0, kdaysHold = 0;   // a tap, click or key stops the rotation for 5 minutes (WCAG 2.2.2; audit 2026-12-19)            // 0 = stay on the chosen tab; e.g. 30 = switch tabs every 30 seconds
 var TAB_RETURN_MIN = 0;            // 0 = stay; e.g. 10 = return to Creeks after 10 min on a tides tab
 
 // URL options: ?theme=dark  ?cursor=1 (always show the mouse pointer; otherwise it shows while a mouse moves)
@@ -3070,6 +3070,17 @@ document.addEventListener("keydown", function (e) {
   var t = e.target;
   if ((e.key === "Enter" || e.key === " ") && t && t.dataset && t.dataset.kb) { e.preventDefault(); t.click(); }
 });
+/* Day by day (San Bruno screen, staff 2026-12-20): when the rotation brings it up, the page plays its flagged days' graphs
+   and says how long that takes; the rotation waits. A touch inside the frame counts as a touch here. */
+function kdaysPlay() {
+  var f = document.querySelector("#kdays iframe"); kdaysHold = Date.now() + 3000;   // until the page answers
+  try { if (f && f.contentWindow) f.contentWindow.postMessage({ kplay: 1 }, "*"); } catch (e) {}
+}
+window.addEventListener("message", function (e) {
+  var f = document.querySelector("#kdays iframe"); if (!f || e.source !== f.contentWindow || !e.data) return;
+  if (e.data.kplayMs != null) kdaysHold = Date.now() + e.data.kplayMs;
+  if (e.data.ktouch) { lastTouch = Date.now(); kdaysHold = 0; }
+});
 ["pointerdown", "touchstart"].forEach(function (ev) { document.addEventListener(ev, function () { lastTouch = Date.now(); }, { passive: true }); });
 if (window.MutationObserver) new MutationObserver(function () { kbMark(); }).observe(document.getElementById("stage"), { childList: true, subtree: true });
 setTimeout(kbMark, 0);
@@ -3113,7 +3124,10 @@ setInterval(function () {
   var secs = (Date.now() - tabChangedAt) / 1000;
   if ((currentTab === "about" || currentTab === "disclaimer" || currentTab === "sbabout") && secs >= ABOUT_RETURN_SEC) { showTab("creek"); return; }
   if (ROTATE_SECONDS > 0 && Date.now() - lastTouch > ROTATE_HOLD_MS && currentTab !== "about" && currentTab !== "disclaimer" && currentTab !== "sbabout" && secs >= ROTATE_SECONDS && !document.getElementById("detail").classList.contains("show")) {
-    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kdays" }[currentTab] || "creek") : currentTab === "tides" ? "creek" : "tides"); return;
+    if (currentTab === "kdays" && Date.now() < kdaysHold) return;   // still playing the flagged days
+    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kdays" }[currentTab] || "creek") : currentTab === "tides" ? "creek" : "tides");
+    if (currentTab === "kdays") kdaysPlay();
+    return;
   }
   if (TAB_RETURN_MIN > 0 && (currentTab === "tides" || currentTab === "coast") && secs >= TAB_RETURN_MIN * 60) showTab("creek");
   // a single creek goes back to the "All creeks" summary after a while

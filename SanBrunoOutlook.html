@@ -161,6 +161,8 @@
   .kt td { padding: 1px 6px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: middle; }
   .kt td.dn { font-weight: 700; color: var(--ink); white-space: nowrap; } .kt td.dn small { font-weight: 400; color: var(--muted); margin-left: 4px; font-size: .96em; }
   .kt td.n { white-space: nowrap; }
+  .ktap { font-size: 12.5px; font-weight: 600; color: var(--link); }
+  .kt tr[data-k] td:last-child::after { content: "\203A"; float: right; margin-left: 6px; color: var(--muted); font-weight: 700; }
   .kt .lo2 { color: var(--muted); font-size: .92em; white-space: nowrap; }
   .kt tr[data-k] { cursor: pointer; } .kt tr[data-k]:focus-visible td { outline: 2px solid var(--link); outline-offset: -2px; }
   #ktab { position: relative; }
@@ -228,7 +230,7 @@
   </section>
 
   <section class="card" id="ktab">
-    <h2>Day by day<span class="kup2" id="kup3"></span></h2>
+    <h2>Day by day <span class="ktap">· tap a day to see its tide and rain</span><span class="kup2" id="kup3"></span></h2>
     <table class="kt" id="ktable"></table>
     <div id="kday" hidden tabindex="-1"></div>
     <p class="kfoot" id="kfoot"></p>
@@ -564,7 +566,7 @@ function dayRain(k, a, b) {   // [{a, b, mid, hi}] for the day: hourly steps, el
   if (c && c.e6 && E) E.steps.forEach(function (s, i) { var e = Date.parse(s), a0 = e - 6 * H; if (a0 >= rrEnd - 60000 && e > a && a0 < b) out.push({ a: a0, b: e, mid: (c.e6.p50[i] || 0) / 6, hi: (c.e6.p90[i] || 0) / 6, six: true }); });
   return out;
 }
-function openDay(k) {
+function openDay(k, note) {
   var r = KT.rows.filter(function (x) { return x.d.k === k; })[0]; if (!r) return;
   var a = dayStart(k), b = a + 24 * H, W = 760, PL = 44, PR = 16, top = 30, th = 150, rg = 34, rh = 76, Hh = top + th + rg + rh + 26;
   var X = function (t) { return PL + (t - a) / (b - a) * (W - PL - PR); };
@@ -601,12 +603,32 @@ function openDay(k) {
     if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
   var head = dayFull(k) + (r.worry === 3 ? " · Flood risk" : r.worry ? " · Keep an eye on it" : "");
   var box = $("kday");
-  box.innerHTML = '<div class="kdh"><b>' + esc(head) + '</b><span>San Bruno tide (blended) and rain · tap to close</span></div>' +
+  box.innerHTML = '<div class="kdh"><b>' + esc(head) + '</b><span>' + esc(note ? note + " · " : "") + 'San Bruno tide (blended) and rain · tap to close</span></div>' +
     '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(dayFull(k)) + ': tide and rain"><defs><pattern id="kstr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
     '<rect width="6" height="6" fill="var(--rain2)"/><rect width="1.8" height="6" fill="var(--rain)"/></pattern></defs>' + g.join("") + "</svg>";
   box.hidden = false; box.focus();
   clearTimeout(KT.timer); KT.timer = setTimeout(closeDay, 60000);
 }
+/* Auto-play: when the kiosk's rotation (not a person) brings up this tab, the table shows for 8 seconds, then each
+   flagged day's graph for 10 seconds; quiet weeks show only the table. A touch here stops it and tells the kiosk, which
+   holds its rotation as for any touch. The kiosk waits for the time this reports before moving on. */
+var KP = { t: [] };
+function kplayStop() { KP.t.forEach(clearTimeout); KP.t = []; }
+function kplay() {
+  kplayStop(); closeDay();
+  var fl = (KT.rows || []).filter(function (r) { return r.worry; }).slice(0, 4), ms = 8000;
+  fl.forEach(function (r, i) { KP.t.push(setTimeout(function () { openDay(r.d.k, "Day to watch " + (i + 1) + " of " + fl.length); }, ms)); ms += 10000; });
+  if (fl.length) KP.t.push(setTimeout(closeDay, ms));
+  return fl.length ? ms + 1500 : 0;
+}
+window.addEventListener("message", function (e) {
+  if (e.source !== window.parent || !e.data || !e.data.kplay) return;
+  var ms = kplay(); try { window.parent.postMessage({ kplayMs: ms }, "*"); } catch (x) {}
+});
+document.addEventListener("pointerdown", function () {
+  if (!document.documentElement.classList.contains("kdays")) return;
+  kplayStop(); try { window.parent.postMessage({ ktouch: 1 }, "*"); } catch (x) {}
+}, true);
 function closeDay() { clearTimeout(KT.timer); var b = $("kday"); if (b) b.hidden = true; }
 document.addEventListener("click", function (e) {
   if (!document.documentElement.classList.contains("kdays")) return;
