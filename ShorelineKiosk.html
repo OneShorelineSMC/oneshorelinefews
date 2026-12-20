@@ -2851,7 +2851,8 @@ function drawSB(c, now, R, T) {
   // on its line where it covers no water level and no other label
   var flat = function (v, col, dash, lab, w, icon) { return { label: lab, data: [{ x: H(t0), y: v }, { x: H(t1), y: v }], borderColor: col, borderWidth: w || 1.5, borderDash: dash, pointRadius: 0, pointHoverRadius: 0, refLabel: lab, refIcon: icon }; };
   var x = function (show) {
-    return { type: "linear", min: -OL_PAST, max: OL_AHEAD, grid: { color: function (cx) { return cx.tick && new Date(now + cx.tick.value * 3600000).getUTCHours() === 0 ? "#b9c4d0" : line; } },
+    return { type: "linear", min: -OL_PAST, max: OL_AHEAD, offset: false,   // bar graphs pad their ends by default, which moved the rain graph's Now line (staff 2026-12-19)
+      grid: { offset: false, color: function (cx) { return cx.tick && new Date(now + cx.tick.value * 3600000).getUTCHours() === 0 ? "#b9c4d0" : line; } },
       afterBuildTicks: function (ax) { var o = [], f = Math.ceil(t0 / H6) * H6; for (var t = f; t <= t1; t += H6) o.push({ value: H(t) }); ax.ticks = o; },
       ticks: { display: show, color: muted, font: { size: 11 }, maxRotation: 0, autoSkip: false, callback: function (v) { var t = Math.round((now + v * 3600000) / 3600000) * 3600000;
         var hh = new Date(t).getUTCHours();
