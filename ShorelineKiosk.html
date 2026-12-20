@@ -331,7 +331,7 @@
   #sbabout .sbcol { flex: 1; min-width: 0; min-height: 0; overflow: hidden; } #sbabout h3 { margin: 0 0 6px; font-size: 1.35em; } #sbabout h4 { margin: 8px 0 3px; font-size: 1.05em; }
   #sbabout p { margin: 0 0 6px; } #sbabout .emerg { color: var(--red); } #sbabout .sbfig { padding: 6px 8px; background: var(--bg); border-radius: 6px; }
   #sbabout .sbtxt { padding: 5px 8px; border-left: 3px solid var(--amber); background: var(--bg); }
-  #sbabout .sbsrc { font-size: 11.5px; color: var(--muted); } #sbabout .sbtrial { font-size: 11px; font-weight: normal; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+  #sbabout .sbsrc { font-size: .86em; color: var(--muted); } #sbabout .sbsrcs { font-size: .76em; line-height: 1.3; } #sbabout .sbtrial { font-size: 11px; font-weight: normal; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
   #sbabout .sbam { color: var(--amber); } #sbabout .sbbl, #sbabout .sbrd { color: var(--red); } #sbabout .sbor { color: #b45a00; }
   #sbabout .sbpu { color: #7e57c2; } :root[data-theme="dark"] #sbabout .sbpu { color: #b39ddb; } #sbabout .sbblu { color: #1e88e5; } #sbabout h4 { margin-top: 6px; }
   html.only #tabs .tab { padding-left: 13px; padding-right: 13px; }
@@ -571,23 +571,22 @@
   <div id="sbabout">
     <div class="sbcol">
       <h3>San Bruno Creek flood screen</h3>
-      <p>OneShoreline’s creek and rain gauge at First Avenue, San Bruno’s Bay tide (NOAA’s San Francisco, Alameda and Redwood City gauges blended), and the AQPI rain forecast. Provisional data. For warnings, follow the National Weather Service and San Mateo County.</p>
+      <p>Creek and rain readings from OneShoreline’s First Avenue gauge, San Bruno’s Bay tide (NOAA’s San Francisco, Alameda and Redwood City gauges, blended), and the AQPI rain forecast. The data are provisional. For warnings, follow the National Weather Service and San Mateo County.</p>
       <h4>How San Bruno Creek floods</h4>
-      <p>The eastern avenues flood when a very hard burst of rain (<b>Intense</b>) comes while the Bay is at a <b class="sbbl">flood-risk tide</b> (8.9 ft or more, a king tide). The high Bay backs water up the creek. Flooding can happen at other times too.</p>
+      <p>The eastern avenues flood when a very hard burst of rain (<b>Intense</b>) falls while the Bay is at a <b class="sbbl">flood-risk tide</b> of 8.9 ft or more, about a king tide. The high Bay backs water up the creek. The creek can flood at other times too.</p>
       <p class="sbfig" id="sbFive"></p>
-      <p class="sbsrc">How often rain this hard falls at First Avenue (NOAA rainfall records): <b>Heavy</b> about once a year, <b>Very heavy</b> about once in 2 years, <b>Intense</b> about once in 5 years or less often.</p>
-      <p class="sbsrc">Sources: OneShoreline (OneRain) · NOAA 9414290, 9414750, 9414523 (blended by distance) · NWS · AQPI (CW3E, NOAA RRFS) · NOAA Atlas 14 · OneShoreline <span data-text="contact_phone"></span></p>
+      <p class="sbsrc">How often rain this hard falls at First Avenue, from NOAA rainfall records: <b>Heavy</b> about once a year, <b>Very heavy</b> about once in 2 years, <b>Intense</b> about once in 5 years or less often.</p>
+      <h4>Colors</h4>
+      <p><b class="sbpu">Purple</b> is rain and striped bars are forecast rain. <b class="sbblu">Blue</b> is the Bay tide. <b class="sbor">Orange</b> and <b class="sbrd">red</b> mean near or at a flood level.</p>
+      <p class="sbsrc sbsrcs">Sources: OneShoreline (OneRain) · NOAA 9414290, 9414750, 9414523 (blended by distance) · NWS · AQPI (CW3E, NOAA RRFS) · NOAA Atlas 14 · OneShoreline <span data-text="contact_phone"></span></p>
     </div>
     <div class="sbcol">
-      <h4>On every tab</h4>
-      <p><b class="sbpu">Purple</b> is rain, <b class="sbblu">blue</b> is the Bay tide, and <b class="sbor">orange</b> and <b class="sbrd">red</b> mean near or at a flood level.</p>
       <h4>Now</h4>
-      <p>On the left, the creek’s status and readings right now. On the right, the creek at First Avenue with its flood levels (<span id="sbLv"></span>), rain per hour, and the Bay tide: measured up to the gray “Now” line, forecast after it. There is no forecast for the creek level itself. Forecast rain is the AQPI model, as light bars; the National Weather Service (NWS) total for the same days is in brackets in the title, for comparison. <b class="sbam">Amber</b> shading: Heavy rain, in 1 hour or over 6 hours<span id="sbOne"></span>. <b class="sbblu">Blue</b>: high tides, darker at a flood-risk tide. <b class="sbor">Orange outline</b>: both. While it rains, the graphs zoom in to 12 hours either side of now.</p>
+      <p>The left side has the creek’s status, its latest readings and the coming high tides. The graphs on the right show the creek at First Avenue (flood levels <span id="sbLv"></span>), rain per hour and the Bay tide, measured up to the gray Now line and forecast after it. The creek level itself has no forecast. The rain forecast is AQPI’s, with the National Weather Service total in brackets for comparison. <b class="sbam">Amber</b> shading marks heavy rain<span id="sbOne"></span>. An <b class="sbor">orange outline</b> means heavy rain within 6 hours of a high tide near the flood-risk tide, and a <b class="sbrd">red</b> one means flood risk. While it rains, the graphs zoom in to 12 hours either side of now.</p>
       <h4>11-day outlook</h4>
-      <p>The next 11 days from the AQPI model at a glance, with each day’s highest tide; hourly for 3½ days, then a rougher guide. Not a warning. Tap <b>See it as a table</b> for each day’s expected rain, high end and high tides; tap a day there to open it on Day detail.</p>
-
+      <p>The AQPI forecast for the next 11 days with each day’s highest tide: hourly for the first 3½ days, then rougher. It is not a warning. <b>See it as a table</b> gives each day’s numbers, and tapping a day there opens it in Day detail.</p>
       <h4>Day detail</h4>
-      <p>One day at a time: San Bruno's tide, its highs and lows, over that day's rain, with any stretch to keep an eye on shaded. Pick a day with the buttons; it opens on the first ⚠ day.</p>
+      <p>One day’s tide, with its highs and lows, over that day’s rain. Any stretch to keep an eye on is shaded. It opens on the first ⚠ day, and the buttons pick another.</p>
     </div>
   </div>
   <div id="about">
@@ -3038,7 +3037,7 @@ function fillSbAbout() {
   var parts = [[15, "15 min"], [60, "1 hour"], [360, "6 hours"]].filter(function (x) { return five(x[0]); }).map(function (x) { return five(x[0]).toFixed(2) + " in in " + x[1]; });
   var o6 = fr && fr["360"] ? fr["360"]["1.0"] || fr["360"]["1"] : null;
   var D = OL.rf, cr = D && D.creeks && D.creeks.sanbruno, o1 = cr && cr.freq60 ? cr.freq60["1"] : null;
-  document.getElementById("sbOne").textContent = o6 ? " (" + (o1 ? o1.toFixed(2) + " in or " : "") + o6.toFixed(2) + " in)" : "";
+  document.getElementById("sbOne").textContent = o6 ? " (" + (o1 ? o1.toFixed(2) + " in in an hour or " : "") + o6.toFixed(2) + " in over 6 hours)" : "";
   document.getElementById("sbFive").innerHTML = parts.length ? "<b>Intense rain at First Avenue:</b> " + esc(parts.join(" · ")) + "." : "";
 }
 // AQPI Forecast tab (San Bruno screen only): the outlook page's kiosk layout, loaded the first time the tab opens. The
