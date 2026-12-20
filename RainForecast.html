@@ -501,14 +501,19 @@ function renderMinis() {
   var E6 = VIEW === "e6" && D.ensemble && D.products["60"] ? D.ensemble : null;
   var P = E6 ? "60" : D.products[VIEW] ? VIEW : (D.products["60"] ? "60" : "15"), prod = D.products[P], now = Date.now();
   $("v15").disabled = !D.products["15"]; $("v60").disabled = !D.products["60"]; $("v6").disabled = !(D.ensemble && D.products["60"]);
-  $("e6Key").hidden = !E6; $("e6Full").hidden = !E6;
+  // the 3½-day view runs a full 84 hours: where the hourly run ends sooner (it is up to 6 hours old, and only the
+  // 6-hourly long runs reach 84 hours), AQPI's 6-hour outlook fills the rest, so the end of the graph is never a blank
+  // that reads as "dry" (staff 2026-12-20). The hourly forecast wins wherever it exists.
+  EXT = !E6 && P === "60" && D.ensemble ? D.ensemble : null;
+  $("e6Key").hidden = !(E6 || EXT); $("e6Full").hidden = !E6;
   var sets = [["minis", D.creeks || {}], ["wsMinis", wsGraphs()]];
   var steps = prod.steps.map(function (s) { return Date.parse(s); }), top = 0;
   sets.forEach(function (st) { Object.keys(st[1]).forEach(function (id) { var pe = st[1][id]["p" + P]; if (pe && pe.max) pe.max.forEach(function (v, k) { if (v != null && steps[k] > now) top = Math.max(top, v); });
-    if (E6) ensBars(st[1][id], steps[steps.length - 1], now).forEach(function (b) { top = Math.max(top, b.hi / 6); }); }); });
+    if (E6 || EXT) ensBars(st[1][id], steps[steps.length - 1], now).forEach(function (b) { if (E6 || b.a < now + EXT_H * 3600000) top = Math.max(top, b.hi / 6); }); }); });
   top = Math.max(P === "15" ? 0.05 : 0.1, Math.ceil(top * 20) / 20);
   sets.forEach(function (st) { miniSet(st[0], st[1], P, top, E6); });
 }
+var EXT = null, EXT_H = 84;   // the 3½-day view's length in hours (see renderMinis)
 // The ensemble's 6-hour steps after the hourly run ends: [{a, b (ms), lo, mid, hi (in)}]
 function ensBars(e, rrEnd, now) {
   var E = D.ensemble, g = e && e.e6, out = [];
@@ -547,7 +552,8 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
 function miniSet(boxId, C, P, top, E6) {
   var prod = D.products[P], ids = Object.keys(C), now = Date.now(), ws = boxId !== "minis";
   var steps = prod.steps.map(function (s) { return Date.parse(s); }), x0 = now, rrEnd = steps[steps.length - 1], sm = prod.step_min * 60000;
-  var x1 = E6 ? Math.max(rrEnd, Date.parse(E6.steps[E6.steps.length - 1])) : rrEnd;
+  var x1 = E6 ? Math.max(rrEnd, Date.parse(E6.steps[E6.steps.length - 1])) : rrEnd, ENS = E6 || EXT;
+  if (EXT) { var fill = ensBars(Object.values(C)[0] || {}, rrEnd, now).filter(function (b) { return b.a < now + EXT_H * 3600000; }); if (fill.length) x1 = Math.max(rrEnd, fill[fill.length - 1].b); }
   var box = $(boxId);
   if (!box) return;
   var hasT = function (id) { return !ws && !!TIDE_OF[id]; };
@@ -562,14 +568,14 @@ function miniSet(boxId, C, P, top, E6) {
     var e = C[id], pe = e["p" + P] && e["p" + P].avg ? e["p" + P] : { avg: [], max: [] }, avg = [], mx = [], own = 0, wet = null;
     steps.forEach(function (t, k) { if (t - sm < now) return; var a = pe.avg[k], m = pe.max[k];
       if (a != null) { avg.push({ x: t - sm / 2, y: a }); if (!wet || a > wet.v) wet = { t: t - sm, v: a }; } if (m != null) { mx.push({ x: t - sm, y: m }, { x: t, y: m }); own = Math.max(own, m); } });
-    var eb = E6 ? ensBars(e, rrEnd, now) : [];
+    var eb = ENS ? ensBars(e, rrEnd, now).filter(function (b) { return b.a < x1; }) : [];
     eb.forEach(function (b) { own = Math.max(own, b.hi / 6); });
     var yTop = SAME ? top : Math.max(P === "15" ? 0.02 : 0.05, Math.ceil(own * 40) / 40);
     var heavy = (e.heavy || []).map(function (h) { return { a: Date.parse(h.start), b: Date.parse(h.end), level: h.level }; }).filter(function (h) { return h.b > now && h.a < x1; });
     $("m_" + id).classList.toggle("hot", heavy.length > 0);
     var tot = 0; avg.forEach(function (p) { tot += p.y; });
     var hrs = Math.round((rrEnd - now) / 3600000);
-    if (E6) {
+    if (E6 || eb.length) {
       var mid = tot; eb.forEach(function (b) { mid += b.mid; });
       $("t_" + id).textContent = inch(tot) + " in through " + dayClk(rrEnd) + " · " + about(mid) + " through " + dayDate(x1);
       $("t_" + id).title = "The hourly forecast's total to the end of its run, then that plus the model outlook's most likely amounts to the end of the graph (watershed averages)";
@@ -584,18 +590,18 @@ function miniSet(boxId, C, P, top, E6) {
     // just above average high tide isn't one San Bruno's thresholds worry about)
     var hot = both.filter(function (x) { return T && T.red != null && x.w.v >= T.red; });
     if ($("k_" + id)) $("k_" + id).innerHTML = miniKey(hasT(id), TIDE_OF[id] === "sb", T);
-    $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm);
+    $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
     $("c_" + id).setAttribute("aria-label", (ws ? wsLabel(e) : e.name) + ": forecast " + inch(tot) + " in over the period shown" + (T && T.ok ? ", with the tide" : ""));
     var rainAt = function (x) { var b = null; avg.forEach(function (p) { if (Math.abs(p.x - x) <= sm / 2) b = p; }); return b; };
     var ensAt = function (x) { var b = null; eb.forEach(function (q) { if (x >= q.a && x < q.b) b = q; }); return b; };
     var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b : null; };
     var opts = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: { legend: { display: false }, ens: E6 ? { bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
-        bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
+      plugins: { legend: { display: false }, ens: ENS ? { bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
+        bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 || eb.length ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
         title: function (it) { return when(new Date(it[0].parsed.x).toISOString()); },
         label: function (it) {
-          var r = rainAt(it.parsed.x), q = E6 && it.parsed.x >= rrEnd ? ensAt(it.parsed.x) : null, t = tideAt(it.parsed.x), out = [];
+          var r = rainAt(it.parsed.x), q = ENS && it.parsed.x >= rrEnd ? ensAt(it.parsed.x) : null, t = tideAt(it.parsed.x), out = [];
           if (q) out.push("Most likely " + q.mid.toFixed(2) + " in of rain in these 6 hours", "1 in 10 model runs show more than " + q.hi.toFixed(2) + " in");
           else out.push("Rain " + (r ? r.y.toFixed(2) + " in this " + (P === "15" ? "15 min" : "hour") + " (watershed average)" : "–"));
           if (t) out.push("Tide " + t.y.toFixed(1) + " ft NAVD88 (" + t.src + ")");
@@ -612,7 +618,7 @@ function miniSet(boxId, C, P, top, E6) {
     var data = { datasets: [
       { type: "bar", yAxisID: "y", data: avg, backgroundColor: barCol(heavy, hot, false), borderColor: barCol(heavy, hot, true), borderWidth: 1, barPercentage: 0.9, categoryPercentage: 1, grouped: false, order: 3 },
       { type: "line", yAxisID: "y", data: mx, borderColor: css("--fcline"), borderWidth: 1.25, borderDash: [3, 3], pointRadius: 0, order: 2 }] };
-    if (E6) data.datasets.push({ type: "line", yAxisID: "y", data: eb.map(function (q) { return { x: (q.a + q.b) / 2, y: q.mid / 6 }; }), showLine: false, pointRadius: 0, pointHitRadius: 8, order: 4 });   // for the tooltip
+    if (ENS) data.datasets.push({ type: "line", yAxisID: "y", data: eb.map(function (q) { return { x: (q.a + q.b) / 2, y: q.mid / 6 }; }), showLine: false, pointRadius: 0, pointHitRadius: 8, order: 4 });   // for the tooltip
     if (T && T.ok) {
       var tr = T.hi - T.lo, tmax = T.hi + tr * 0.14;   // headroom for the high-tide times
       opts.scales.y2 = { position: "right", min: tmax - (tmax - T.lo) / TIDE_SHARE, max: tmax, grid: { drawOnChartArea: false }, afterFit: function (ax) { ax.width = 40; },
@@ -740,6 +746,14 @@ function rainLine(e, avg, sm, P) {
   out += "<b>Total</b> " + inch(tot) + " in" + (wet.length ? ", falling " + esc(span(wet[0].x - sm / 2, wet[wet.length - 1].x + sm / 2)) : "") + ".";
   if (e.size && e.size.years) out += " About a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + win(e.size.minutes) + ".";
   return out;
+}
+// The 3½-day view's filled end: one line on the outlook part, with any stretch flagged by the 11-day view's rule
+function extNote(e, eb, rrEnd, highs, T) {
+  var mid = eb.reduce(function (a, b) { return a + b.mid; }, 0), o = { F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null };
+  var w = watchStretches(eb, o), hi = Math.max.apply(null, eb.map(function (b) { return b.hi; }));
+  return '<p class="m" style="margin-top:4px">After ' + esc(dayClk(rrEnd)) + " the hourly run ends; AQPI’s 6-hour outlook fills the rest of the graph: " +
+    (mid < 0.01 && hi < 0.05 ? "dry." : "most likely " + about(mid) + ", up to " + inch(hi) + " in in 6 hours in a wetter case." +
+      (w.length ? " <b>Keep an eye on " + esc(dayClk(w[0].a)) + "–" + esc(clk(w[0].b)) + "</b> (see the Next 11 days view)." : "")) + "</p>";
 }
 function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   var out = [], lv = function (h) { return HW[Math.min(3, h.level)] || "Heavy"; }, sbF = T && T.flood;
