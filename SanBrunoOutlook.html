@@ -84,7 +84,9 @@
   .sub { display: block; font-size: 14px; color: var(--muted); }
   .bar { height: 7px; border-radius: 4px; background: var(--soft); margin-top: 5px; position: relative; overflow: hidden; }
   .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
-  .bar i.hi { background: var(--rain2); } .bar i.mid { background: var(--rain); }
+  /* forecast rain is striped, as on the kiosk (staff 2026-12-19: solid bars read as measured rain); full-purple stripes keep 3:1 */
+  .fc { background: repeating-linear-gradient(-45deg, var(--rain) 0 1.6px, transparent 1.6px 4.2px), var(--rain2); }
+  .bar i.hi { background: var(--rain2); } .bar i.mid { background: repeating-linear-gradient(-45deg, var(--rain) 0 1.6px, transparent 1.6px 4.2px), var(--rain2); box-shadow: inset -2px 0 0 var(--rain); }
   .chip { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-top: 5px; }
   .c1 { background: var(--w1bg); color: var(--w1); } .c2 { background: var(--w2bg); color: var(--w2); box-shadow: inset 0 0 0 1.5px var(--w2); } .c3 { background: var(--w3); color: var(--card); }
   .ct { background: var(--soft); color: var(--tide); }
@@ -108,7 +110,7 @@
   .glance .gl i { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); }
   html.kiosk .glance .ax, html.kiosk .glance .gl { height: 58px; }
   .glance .rb i { position: absolute; bottom: 0; width: 62%; max-width: 22px; border-radius: 4px 4px 0 0; }
-  .glance .rb i.mid { background: var(--rain); }
+  .glance .rb i.mid { background: repeating-linear-gradient(-45deg, var(--rain) 0 1.6px, transparent 1.6px 4.2px), var(--rain2); box-shadow: inset 0 2px 0 var(--rain); }
   .glance .rb i.hi { border: 1.5px dashed var(--rain); border-bottom: 0; background: transparent; }
   .glance .ra { justify-self: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; height: 16px; line-height: 16px; z-index: 1; }
   .glance .ra.hv { color: var(--w2); font-weight: 700; font-size: 13px; } .glance .ra.hv3 { color: var(--w3); }
@@ -549,7 +551,7 @@ function glance(rows, maxHi) {
   var fl = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide().flood : null;
   // only what the strip shows today (staff 2026-12-19: a ⚠ in the key with none on the strip looked like a fault)
   var any = function (f) { return rows.some(f); }, li = [];
-  li.push('<li><span class="sw" style="background:var(--rain)"></span><span>Rain expected that day.</span></li>');
+  li.push('<li><span class="sw fc"></span><span>Rain expected that day.</span></li>');
   if (any(function (r) { return r.d.ens && Math.max(r.d.mid, r.d.blockHi) > r.d.mid + 0.02; }))
     li.push('<li><span class="sw" style="border:1.5px dashed var(--rain);border-bottom:0"></span><span>Less likely, but this much could fall in just 6 hours.</span></li>');
   if (any(function (r) { return r.hv || r.cb; })) li.push('<li><span style="color:var(--w2);font-weight:700;width:14px;text-align:center">\u26A0\uFE0E</span><span>Heavy rain, or a cloudburst near a high tide, is possible.</span></li>');
