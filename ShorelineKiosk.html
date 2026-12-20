@@ -2754,8 +2754,12 @@ function renderSbNow(c, now, CSv) {
   // against the flood-risk tide as on the other tabs
   try {
     var Xs = sbSeries(now), flR = Xs.B.flood, hl = Xs.highs.map(function (h) { return sbExpect(h, Xs); })
-      .filter(function (h) { return h.t > now && h.t <= end && (Xs.B.mhhw == null || h.v >= Xs.B.mhhw); }).sort(function (a, b) { return a.t - b.t; }).slice(0, 7);   // the shaded ones on the graph: above average high tide
-    if (hl.length) document.getElementById("cleft").insertAdjacentHTML("beforeend", '<div class="cbox sbtide"><div class="csub"><b>Coming high tides</b></div>' +
+      .filter(function (h) { return h.t > now && h.t <= now + 72 * 3600000; }).sort(function (a, b) { return a.t - b.t; });
+    // 3 days ahead even while the graphs are zoomed in on a storm (staff 2026-12-20: the morning's big tide dropped out
+    // of view); the ones above average high tide, or the next high tide if none is
+    var hAbove = hl.filter(function (h) { return Xs.B.mhhw == null || h.v >= Xs.B.mhhw; });
+    hl = (hAbove.length ? hAbove : hl.slice(0, 1)).slice(0, 7);
+    if (hl.length) document.getElementById("cleft").insertAdjacentHTML("beforeend", '<div class="cbox sbtide"><div class="csub"><b>High tides, next 3 days</b></div>' +
       hl.map(function (h) { var c2 = flR == null ? "" : h.v >= flR - 0.005 ? "ta" : h.v >= flR - 0.5 ? "tn" : "";
         return '<div class="sbt"><span>' + esc(fmt(h.t, { weekday: "short" }) + " " + fTime(h.t)) + '</span><b class="' + c2 + '">' + h.v.toFixed(1) + " ft</b></div>"; }).join("") +
       (flR != null ? '<div class="sbtf">Above average only · flood-risk tide ' + flR.toFixed(1) + " ft</div>" : "") + "</div>");
