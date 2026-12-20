@@ -818,8 +818,14 @@ function hero(rows, R, TD, flood) {
   if (tot < 0.1) li.push(["\uD83C\uDF24\uFE0F", "Little or no rain through " + dayShort(rows[rows.length - 1].d.k) + "."]);
   else {
     var line = "About " + inch(tot) + " in of rain through " + dayShort(rows[rows.length - 1].d.k);
-    if (top && top.d.mid >= 0.1) line += ", most on " + dayFull(top.d.k) + " (" + inch(top.d.mid) + " in)";
     line += ".";
+    // the wettest days, not just the one (staff 2026-12-20): up to 3 with 0.1 in or more, in date order
+    var wet = rows.filter(function (r) { return r.d.mid >= 0.1; }).sort(function (x, y) { return y.d.mid - x.d.mid; }).slice(0, 3).sort(function (x, y) { return x.d.k < y.d.k ? -1 : 1; });
+    if (wet.length) line += " " + (wet.length === 1 ? "Most of it on " : "Wettest days: ") + list(wet.map(function (r) { return dayShort(r.d.k) + " (" + inch(r.d.mid) + " in)"; })) + ".";
+    // further out the forecast has a range: say when its high end is well above the expected amounts
+    // (the high end for any 6 hours, as the table gives it)
+    var far = rows.filter(function (r) { return r.d.ens && !r.d.hourly && r.d.blockHi != null; }).sort(function (x, y) { return y.d.blockHi - x.d.blockHi; })[0];
+    if (far && far.d.blockHi >= 0.5) line += " Further out it could be wetter: the high end is " + inch(far.d.blockHi) + " in in 6 hours on " + dayShort(far.d.k) + ".";
     var hF = heavy.filter(function (r) { return r.d.hourly; }), hE = heavy.filter(function (r) { return !r.d.hourly; });
     var days = function (a) { return a.length > 3 ? "on " + a.length + " days from " + dayShort(a[0].d.k) + " to " + dayShort(a[a.length - 1].d.k) : list(a.map(function (r) { return when(r.d.k); })); };
     if (hF.length) line += " Heavy rain is forecast " + days(hF) + ".";
