@@ -698,11 +698,7 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
       "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead." +
       rainTable(rows, T) + (ws.length > 5 ? "<span class='m'>and " + (ws.length - 5) + " more later</span>" : ""));
   }
-  if (tied) {   // the high tides that matter: within half a foot of the flood-risk tide or above it, up to 6
-    var hn = (highs || []).filter(function (w) { return w.v >= T.red - 0.5; });
-    if (hn.length > 6) hn = hn.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 6).sort(function (a, b) { return a.peak - b.peak; });
-    if (hn.length) { out.push(tideTable(hn, T, "High tides near or above the flood-risk tide" + (hn.length === 6 ? " (the 6 highest)" : "") + ":")); return "<div class='e6'>" + out.map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div>"; }
-  }
+  // (no high-tide table, staff 2026-12-20: the page is about rain; the tide is on the graph and in the line below)
   var hi = (highs || []).slice().sort(function (a, b) { return b.v - a.v; })[0];
   if (hi) {
     var line = "<b>Tides:</b> highest " + hi.v.toFixed(1) + " ft on " + esc(dayDate(hi.peak)) + " at " + esc(clk(hi.peak));
@@ -797,8 +793,6 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   }), T));
   else out.push("No Heavy rain forecast" + (wet && wet.v >= 0.005 ? "; wettest " + (P === "15" ? "15 min" : "hour") + " " + inch(wet.v) + " in, " + esc(dayW(wet.t) + " " + clk(wet.t)) : "") + ".");
   var rl = rainLine(e, avg, sm, P); if (rl) out.push(rl);
-  if (tied) out.push(highs.length ? tideTable(highs, T, T.red < T.mhhw ? "High tides above " + T.red.toFixed(2) + " ft:" : "High tides above average high tide (" + T.mhhw.toFixed(1) + " ft):")
-    : "No high tide above " + (T.red < T.mhhw ? T.red.toFixed(2) + " ft" : "average high tide") + " in this period.");
   return out.map(function (x) { return "<div>" + x + "</div>"; }).join("");
 }
 
