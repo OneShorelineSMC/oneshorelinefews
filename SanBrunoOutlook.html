@@ -180,6 +180,7 @@
   #kgday button b { display: block; font-size: 13px; } #kgday button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
   #kgday button.w2 { border-color: var(--w2); } #kgday button.w3 { border-color: var(--w3); }
   html.kgraph #kday .kback { display: none; }
+  html.kgraph.kfromt #kgBack { display: inline-block; position: absolute; right: 10px; top: 48px; z-index: 6; margin: 0; } html.kfromt #kday .kdh span { visibility: hidden; }
   #kday .kdh { display: flex; gap: 12px; align-items: center; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
   #kday .kdh span { margin-left: auto; }
   #kday .kback { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 999px; padding: 5px 14px; cursor: pointer; min-height: 32px; }
@@ -189,6 +190,7 @@
   #kday .mh { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1; } #kday .fr { stroke: #c0392b; stroke-dasharray: 9 3 2 3; stroke-width: 2; }
   #kday .frl { font-size: 11px; font-weight: 700; fill: #c0392b; }
   #kday .tc { fill: none; stroke: var(--tide); stroke-width: 2.5; } #kday .tdot { fill: var(--tide); }
+  #kday .tl, #kday .rlab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
   #kday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #kday .tl.tn { fill: var(--w2); } #kday .tl.ta { fill: var(--w3); }
   #kday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   .kt .sub { display: inline; color: var(--muted); font-size: .96em; margin: 0 0 0 3px; }
@@ -248,6 +250,7 @@
     <table class="kt" id="ktable"></table>
     <div id="kday" hidden tabindex="-1"></div>
     <div id="kgday" role="group" aria-label="Pick a day"></div>
+    <button type="button" class="ktbtn" id="kgBack">‹ Back to the table</button>
     <p class="kfoot" id="kfoot"></p>
   </section>
 
@@ -601,8 +604,8 @@ function openDay(k, note, keep) {
     g.push('<text x="' + x + '" y="' + (ry0 + 16) + '" class="ax" text-anchor="middle">' + (hh === 0 || hh === 24 ? "midnight" : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
   // tide: axis, reference lines, curve, highs and lows
   for (var v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) g.push('<text x="' + (PL - 4) + '" y="' + (Y(v) + 4) + '" class="ax" text-anchor="end">' + v + " ft</text>");
-  if (B.mhhw != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(B.mhhw) + '" y2="' + Y(B.mhhw) + '" class="mh"/><text x="' + (W - PR - 2) + '" y="' + (Y(B.mhhw) - 3) + '" class="ax" text-anchor="end">average high tide ' + B.mhhw.toFixed(1) + " ft</text>");
-  if (fl != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(fl) + '" y2="' + Y(fl) + '" class="fr"/><text x="' + (W - PR - 2) + '" y="' + (Y(fl) - 4) + '" class="frl" text-anchor="end">flood-risk tide ' + fl.toFixed(1) + " ft</text>");
+  if (B.mhhw != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(B.mhhw) + '" y2="' + Y(B.mhhw) + '" class="mh"/><text x="' + (W - PR - 2) + '" y="' + (Y(B.mhhw) - 3) + '" class="ax rlab" text-anchor="end">average high tide ' + B.mhhw.toFixed(1) + " ft</text>");
+  if (fl != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(fl) + '" y2="' + Y(fl) + '" class="fr"/><text x="' + (W - PR - 2) + '" y="' + (Y(fl) - 4) + '" class="frl rlab" text-anchor="end">flood-risk tide ' + fl.toFixed(1) + " ft</text>");
   if (pts.length) g.push('<path class="tc" d="' + pts.map(function (p, i) { return (i ? "L" : "M") + X(Math.max(a - H, Math.min(b + H, p.x))).toFixed(1) + " " + Y(p.y).toFixed(1); }).join("") + '"/>');
   pts.forEach(function (p, i) { if (!i || i === pts.length - 1 || p.x < a || p.x > b) return;
     var w = pts.slice(Math.max(0, i - 12), i + 13), isHi = w.every(function (q) { return q.y <= p.y; }), isLo = w.every(function (q) { return q.y >= p.y; });
@@ -623,7 +626,21 @@ function openDay(k, note, keep) {
     '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(dayFull(k)) + ': tide and rain"><defs><pattern id="kstr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
     '<rect width="6" height="6" fill="var(--rain2)"/><rect width="1.8" height="6" fill="var(--rain)"/></pattern></defs>' + g.join("") + "</svg>";
   box.hidden = false; if (!keep) box.focus();
+  kdLabels(box.querySelector("svg"), PL, W - PR);
   clearTimeout(KT.timer); if (!keep) KT.timer = setTimeout(closeDay, 60000);
+}
+// keep the labels apart (staff 2026-12-20: a high tide's label sat on the average-high-tide label): a line's label moves
+// to the left end, then the tide label flips to the other side of its dot
+function kdLabels(svg, x0, x1) {
+  if (!svg || !svg.getBBox) return;
+  var hit = function (a, b) { var p = a.getBBox(), q = b.getBBox(); return p.x < q.x + q.width + 2 && q.x < p.x + p.width + 2 && p.y < q.y + q.height && q.y < p.y + p.height; };
+  var tls = [].slice.call(svg.querySelectorAll("text.tl")), refs = [].slice.call(svg.querySelectorAll("text.rlab"));
+  refs.forEach(function (r) {
+    if (!tls.some(function (t) { return hit(t, r); })) return;
+    r.setAttribute("x", x0 + 4); r.setAttribute("text-anchor", "start");
+    if (tls.some(function (t) { return hit(t, r); })) { r.setAttribute("x", x1 - 2); r.setAttribute("text-anchor", "end");
+      tls.forEach(function (t) { if (hit(t, r)) { var y = +t.getAttribute("y"), up = /^High/.test(t.textContent); t.setAttribute("y", up ? y + 24 : y - 24); } }); }
+  });
 }
 /* Auto-play: when the kiosk's rotation (not a person) brings up this tab, the table shows for 8 seconds, then each
    flagged day's graph for 10 seconds; quiet weeks show only the table. A touch here stops it and tells the kiosk, which
@@ -638,8 +655,10 @@ function kplay() {
   return fl.length ? ms + 1500 : 0;
 }
 window.addEventListener("message", function (e) {
-  if (e.source === window.parent && e.data && e.data.ksel && document.documentElement.classList.contains("kgraph")) { KT.sel = e.data.ksel; KT.user = true; kgraph(); return; }
+  if (e.source === window.parent && e.data && e.data.ksel && document.documentElement.classList.contains("kgraph")) { KT.sel = e.data.ksel; KT.user = true; document.documentElement.classList.add("kfromt"); kgraph(); return; }
+  if (e.source === window.parent && e.data && e.data.kshowtable && document.documentElement.classList.contains("kiosk")) { document.documentElement.classList.add("kdays", "ktbl"); kfit(); return; }
   if (e.source === window.parent && e.data && e.data.kreset && document.documentElement.classList.contains("ktbl")) { document.documentElement.classList.remove("kdays", "ktbl"); closeDay(); return; }
+  if (e.source === window.parent && e.data && e.data.kreset) { document.documentElement.classList.remove("kfromt"); }
   if (e.source === window.parent && e.data && e.data.kreset) { kplayStop(); if (document.documentElement.classList.contains("kgraph")) { KT.user = false; kgraph(); } else closeDay(); return; }
   if (e.source !== window.parent || !e.data || !e.data.kplay) return;
   var ms = kplay(); try { window.parent.postMessage({ kplayMs: ms }, "*"); } catch (x) {}
@@ -660,6 +679,7 @@ function kgraph() {
 function closeDay() { clearTimeout(KT.timer); var b = $("kday"); if (b) b.hidden = true; }
 document.addEventListener("click", function (e) {
   var R0 = document.documentElement;
+  if (e.target.closest && e.target.closest("#kgBack")) { try { window.parent.postMessage({ kback: 1 }, "*"); } catch (x) {} return; }
   if (e.target.closest && e.target.closest("#ktOpen")) { R0.classList.add("kdays", "ktbl"); kfit(); return; }
   if (e.target.closest && e.target.closest("#ktBack")) { R0.classList.remove("kdays", "ktbl"); closeDay(); return; }
   // from the 11-day outlook's table, a day opens that day on the kiosk's Day detail tab (or here, outside the kiosk)

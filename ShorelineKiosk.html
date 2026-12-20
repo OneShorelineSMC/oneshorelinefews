@@ -3080,6 +3080,8 @@ function kdaysPlay() {
 }
 window.addEventListener("message", function (e) {
   var g = document.querySelector("#kgraph iframe"); if (g && e.source === g.contentWindow && e.data && e.data.ktouch) { lastTouch = Date.now(); return; }
+  if (g && e.source === g.contentWindow && e.data && e.data.kback) {   // Day detail's "Back to the table"
+    lastTouch = Date.now(); showTab("aqpi"); var oo = document.querySelector("#aqpi iframe"); try { oo.contentWindow.postMessage({ kshowtable: 1 }, "*"); } catch (x) {} return; }
   // a day tapped in the 11-day outlook's table: open it on Day detail
   var o = document.querySelector("#aqpi iframe");
   if (o && e.source === o.contentWindow && e.data && e.data.kday) { lastTouch = Date.now(); showTab("kgraph"); var gg = document.querySelector("#kgraph iframe"); try { gg.contentWindow.postMessage({ ksel: e.data.kday }, "*"); } catch (x) {} return; }
