@@ -294,6 +294,7 @@ function rainDays() {
     var e = Date.parse(s), a0 = e - 6 * H; if (a0 < rrEnd || e <= Date.now()) return;
     var d = get(dayKey(e - 3 * H)), m = e6.p50[i] || 0, h = e6.p90[i] || 0;
     d.mid += m; d.hi += h; d.ens = true; if (h > d.blockHi) { d.blockHi = h; d.blockAt = e; }
+    (d.blocks = d.blocks || []).push({ a: e - 6 * H, b: e, hi: h });   // every block, for the cloudburst test
   });
   // Bursts the hourly forecast flags itself (rrfs.py heavy_spans): any window from 15 minutes to 6 hours that reaches a
   // 1-year storm or more at the creek's rain gauge (NOAA Atlas 14). Short cloudbursts show here even when no whole hour does.
@@ -408,14 +409,16 @@ function render() {
        hourly forecast the model can't see bursts, so a day is flagged when its wetter 6 hours would be Heavy or worse
        if most of it fell in one hour AND those hours come within a few hours of a tide within half a foot of the
        flood-risk tide. Away from those tides it stays quiet. */
-    var cb = 0;
-    if (d.ens && !d.hourly && t && tl >= 2 && d.blockAt) {
-      var cbl = d.blockHi >= F["5"] ? 3 : d.blockHi >= F["2"] ? 2 : d.blockHi >= F["1"] ? 1 : 0;
-      if (cbl && t.t >= d.blockAt - 12 * H && t.t <= d.blockAt + 6 * H) cb = cbl;
-    }
+    // every 6-hour block of the day is checked, as on the AQPI rain forecast page (the wettest block can be hours from
+    // the tide while a smaller one sits right before it)
+    var cb = 0, cbB = null;
+    if (d.ens && !d.hourly && t && tl >= 2) (d.blocks || []).forEach(function (b) {
+      var l = b.hi >= F["5"] ? 3 : b.hi >= F["2"] ? 2 : b.hi >= F["1"] ? 1 : 0;
+      if (l && t.t >= b.a - 6 * H && t.t <= b.b + 6 * H && (!cbB || b.hi > cbB.hi)) { cb = l; cbB = b; }
+    });
     var w = near && hv >= 3 && tl >= 3 ? 3 : near && hv >= 1 && tl >= 2 ? 2 : 0;
     if (!w && cb) w = cb >= 3 && tl >= 3 ? 3 : 2;
-    return { d: d, t: t, hv: hv, tl: tl, cb: cb, cbOnly: !(near && hv) && !!cb, worry: w };
+    return { d: d, t: t, hv: hv, tl: tl, cb: cb, cbB: cbB, cbOnly: !(near && hv) && !!cb, worry: w };
   });
   var h = '<div class="day hd"><div>Day</div><div>Rain, whole day</div><div>Highest tide</div></div>', split = false;
   rows.forEach(function (r) {
@@ -431,7 +434,7 @@ function render() {
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
     h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + "</small></div><div>" + rain + "</div><div>" + tide + "</div>" +
-      (r.worry ? '<div class="watch c' + r.worry + '">' + (r.cbOnly ? "Keep an eye on this day: a cloudburst near the " + t.v.toFixed(1) + " ft high tide can\u2019t be ruled out. If most of the wetter 6 hours (" + d.blockHi.toFixed(2) + " in) fell in one hour, it would be " + (r.cb >= 3 ? "Intense" : r.cb === 2 ? "Very heavy" : "Heavy") + "."
+      (r.worry ? '<div class="watch c' + r.worry + '">' + (r.cbOnly ? "Keep an eye on this day: a cloudburst near the " + t.v.toFixed(1) + " ft high tide can\u2019t be ruled out. If most of the wetter case\u2019s " + r.cbB.hi.toFixed(2) + " in from " + clk(r.cbB.a) + "\u2013" + clk(r.cbB.b) + " fell in one hour, it would be " + (r.cb >= 3 ? "Intense" : r.cb === 2 ? "Very heavy" : "Heavy") + "."
         : r.worry === 3 ? "Flood risk: a 5-year downpour " + (d.hourly ? "is forecast" : "is possible") + " at the flood-risk tide." : "Keep an eye on this day: heavy rain " + (d.hourly ? "is forecast" : "is possible") + " within hours of a high tide.") + "</div>" : "") + "</div>";
   });
   $("days").innerHTML = h;
