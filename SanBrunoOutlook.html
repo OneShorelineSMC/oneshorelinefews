@@ -353,7 +353,7 @@ function heavyOf(d, F) {   // 0 none, 1 Heavy, 2 Very heavy, 3 Intense (5-year o
 }
 function winWord(m) { return m < 60 ? m + " minutes" : m === 60 ? "1 hour" : m / 60 + " hours"; }
 function burstLine(b) {   // "0.35 in in 15 minutes around 3 PM, about a 2-year storm"
-  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + " around " + clk(b.a + (b.b - b.a) / 2) + (b.years ? ", about a " + (b.years >= 2 ? Math.round(b.years) : b.years) + "-year storm" : "");
+  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + " around " + clk(b.a + (b.b - b.a) / 2) + (b.years && !document.documentElement.classList.contains("kiosk") ? ", about a " + (b.years >= 2 ? Math.round(b.years) : b.years) + "-year storm" : "");
 }
 
 /* ---------- San Bruno's tide: three NOAA gauges blended by distance (same method as RainForecast.html) ---------- */
@@ -487,12 +487,12 @@ function ktable(rows, F, flood) {
     if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out, less certain: the most likely amount for the day, then “up to” what a wetter case could bring</td></tr>'; }
     var rain = d.hi < 0.01 ? "Dry" : d.mid < 0.01 ? "Little" : inch(d.mid) + " in";
     if (d.ens && !d.hourly && d.hi >= 0.05 && d.hi > d.mid + 0.04) rain += ' <span class="sub">up to ' + inch(d.hi) + "</span>";
-    var most = d.burst ? esc(burstLine(d.burst))
+    var most = d.burst ? inch(d.burst.inch) + " in in " + esc(winWord(d.burst.minutes)) + ' <span class="sub">around ' + esc(clk(d.burst.a + (d.burst.b - d.burst.a) / 2)) + "</span>"   // no storm years on the kiosk
       : d.ens && !d.hourly ? (d.blockHi >= 0.05 ? "up to " + inch(d.blockHi) + ' in in 6 hrs <span class="sub">' + esc(rng(d.blockAt - 6 * H, d.blockAt)) + "</span>" : "")
       : d.hourMax >= 0.01 ? inch(d.hourMax) + ' in in 1 hr <span class="sub">' + esc(rng(d.hourAt - H, d.hourAt)) + "</span>" : "";
     var tide = t ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + t.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">–</span>';
     var hvw = r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy", nt = "";
-    if (r.worry === 3) nt = "<b>⚠︎ Flood risk:</b> 5-year downpour possible";
+    if (r.worry === 3) nt = "<b>⚠︎ Flood risk:</b> very heavy rain possible";
     else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> cloudburst possible near the tide";
     else if (r.worry) nt = "<b>⚠︎ Keep an eye on it:</b> heavy rain " + (d.hourly ? "forecast" : "possible") + " near the tide";
     else if (r.hv) nt = "<b>⚠︎</b> " + hvw + (d.ens && !d.hourly ? " rain possible" : d.burst ? " burst" : " rain") + ", away from high tide";
@@ -505,8 +505,8 @@ function ktable(rows, F, flood) {
   // the frame is 352 px tall (324 with a creek alert above it): shrink the table's text until it fits
   kfit();
   var F6 = freq6();
-  $("kfoot").textContent = "Heavy rain: " + (F["1"] ? F["1"].toFixed(2) + " in in 1 hr" : "a 1-year storm") + (F6 && F6["1"] ? " or " + F6["1"].toFixed(2) + " in in 6 hrs" : "") +
-    " (1-year storm). Flood-risk tide " + (flood != null ? flood.toFixed(1) : "8.9") + " ft (NAVD88): orange within half a foot, red at or above.";
+  $("kfoot").textContent = "Heavy rain: " + (F["1"] ? F["1"].toFixed(2) + " in in an hour" : "a downpour") + (F6 && F6["1"] ? " or " + F6["1"].toFixed(2) + " in in 6 hours" : "") +
+    ". The creek can flood at a tide of " + (flood != null ? flood.toFixed(1) : "8.9") + " ft (orange = close, red = reached).";
 }
 // (the frame starts hidden, so this runs again when it is shown and gets a size)
 function kfit() {

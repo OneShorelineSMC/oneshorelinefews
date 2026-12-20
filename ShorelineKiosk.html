@@ -570,9 +570,9 @@
       <h3>San Bruno Creek flood screen</h3>
       <p>OneShoreline’s creek and rain gauge at First Avenue, San Bruno’s Bay tide (NOAA’s San Francisco, Alameda and Redwood City gauges blended), and the AQPI rain forecast. Provisional data. For warnings, follow the National Weather Service and San Mateo County.</p>
       <h4>How San Bruno Creek floods</h4>
-      <p>The eastern avenues flood when an Intense burst of rain (about a 5-year storm or bigger) comes while the Bay is at a <b class="sbbl">flood-risk tide</b> (8.9 ft or more, a king tide). The high Bay backs water up the creek. Flooding can happen at other times too.</p>
+      <p>The eastern avenues flood when a very hard burst of rain (<b>Intense</b>) comes while the Bay is at a <b class="sbbl">flood-risk tide</b> (8.9 ft or more, a king tide). The high Bay backs water up the creek. Flooding can happen at other times too.</p>
       <p class="sbfig" id="sbFive"></p>
-      <p class="sbsrc">Rain ratings (NOAA Atlas 14 at First Avenue, over 15 minutes to 6 hours): <b>Heavy</b> = 1-year storm, <b>Very heavy</b> = 2-year, <b>Intense</b> = 5-year or rarer.</p>
+      <p class="sbsrc">How often rain this hard falls at First Avenue (NOAA rainfall records): <b>Heavy</b> about once a year, <b>Very heavy</b> about once in 2 years, <b>Intense</b> about once in 5 years or less often.</p>
       <p class="sbsrc">Sources: OneShoreline (OneRain) · NOAA 9414290, 9414750, 9414523 (blended by distance) · NWS · AQPI (CW3E, NOAA RRFS) · NOAA Atlas 14 · OneShoreline <span data-text="contact_phone"></span></p>
     </div>
     <div class="sbcol">
@@ -2970,7 +2970,7 @@ function fillSbAbout() {
   var o6 = fr && fr["360"] ? fr["360"]["1.0"] || fr["360"]["1"] : null;
   var D = OL.rf, cr = D && D.creeks && D.creeks.sanbruno, o1 = cr && cr.freq60 ? cr.freq60["1"] : null;
   document.getElementById("sbOne").textContent = o6 ? " (" + (o1 ? o1.toFixed(2) + " in or " : "") + o6.toFixed(2) + " in)" : "";
-  document.getElementById("sbFive").innerHTML = parts.length ? "<b>Intense (5-year) at First Avenue:</b> " + esc(parts.join(" · ")) + "." : "";
+  document.getElementById("sbFive").innerHTML = parts.length ? "<b>Intense rain at First Avenue:</b> " + esc(parts.join(" · ")) + "." : "";
 }
 // AQPI Forecast tab (San Bruno screen only): the outlook page's kiosk layout, loaded the first time the tab opens. The
 // page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
