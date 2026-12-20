@@ -3045,6 +3045,7 @@ function fillSbAbout() {
 // page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
 // Day by day tab (staff 2026-12-19): the same page's day-by-day table (&view=days), in its own frame.
 var aqpiAt = {};
+var OUTLOOK_V = "20261220a";   // bump when SanBrunoOutlook.html changes, so the kiosk's frames don't load a cached copy
 function showAqpi(id) {
   id = id || "aqpi";
   var box = document.getElementById(id);
@@ -3052,7 +3053,7 @@ function showAqpi(id) {
   aqpiAt[id] = Date.now();
   var f = document.createElement("iframe");
   f.title = id === "kdays" ? "Day-by-day forecast for San Bruno Creek" : id === "kgraph" ? "Tide and rain graph for each day, San Bruno Creek" : "AQPI forecast for San Bruno Creek";
-  f.src = "SanBrunoOutlook.html?kiosk=1&embed=1" + (id === "kdays" ? "&view=days" : id === "kgraph" ? "&view=graph" : "") + (document.documentElement.dataset.theme === "dark" ? "&theme=dark" : "");
+  f.src = "SanBrunoOutlook.html?kiosk=1&embed=1&v=" + OUTLOOK_V + (id === "kdays" ? "&view=days" : id === "kgraph" ? "&view=graph" : "") + (document.documentElement.dataset.theme === "dark" ? "&theme=dark" : "");
   box.replaceChildren(f);
 }
 /* Keyboard and screen readers (audit 2026-12-19, WCAG 2.1.1, 4.1.2): the screen is built for touch, but it is also a public
