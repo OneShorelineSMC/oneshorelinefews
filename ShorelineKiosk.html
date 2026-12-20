@@ -583,11 +583,10 @@
       <p><b class="sbpu">Purple</b> is rain, <b class="sbblu">blue</b> is the Bay tide, and <b class="sbor">orange</b> and <b class="sbrd">red</b> mean near or at a flood level.</p>
       <h4>Now</h4>
       <p>On the left, the creek’s status and readings right now. On the right, the creek at First Avenue with its flood levels (<span id="sbLv"></span>), rain per hour, and the Bay tide: measured up to the gray “Now” line, forecast after it. There is no forecast for the creek level itself. Forecast rain is the AQPI model, as light bars; the National Weather Service (NWS) total for the same days is in brackets in the title, for comparison. <b class="sbam">Amber</b> shading: Heavy rain, in 1 hour or over 6 hours<span id="sbOne"></span>. <b class="sbblu">Blue</b>: high tides, darker at a flood-risk tide. <b class="sbor">Orange outline</b>: both. While it rains, the graphs zoom in to 12 hours either side of now.</p>
-      <h4>At a glance</h4>
-      <p>The next 11 days from the AQPI model at a glance, with each day’s highest tide; hourly for 3½ days, then a rougher guide. Not a warning.</p>
-      <h4>Day by day</h4>
-      <p>The same 11 days as a table: each day’s expected rain, the high end for any 6 hours, the day’s high tides, and any day to keep an eye on. Tap a day for its graph.</p>
-      <h4>Day graphs</h4>
+      <h4>11-day outlook</h4>
+      <p>The next 11 days from the AQPI model at a glance, with each day’s highest tide; hourly for 3½ days, then a rougher guide. Not a warning. Tap <b>See it as a table</b> for each day’s expected rain, high end and high tides; tap a day there to open it on Day detail.</p>
+
+      <h4>Day detail</h4>
       <p>One day at a time: San Bruno's tide, its highs and lows, over that day's rain, with any stretch to keep an eye on shaded. Pick a day with the buttons; it opens on the first ⚠ day.</p>
     </div>
   </div>
@@ -2528,10 +2527,10 @@ if (ONLY) {   // one-creek screen: Live · Outlook · About
   document.querySelector('.tab[data-tab="creek"]').textContent = "Now";
   ["tides", "coast", "map"].forEach(function (t) { var e = document.querySelector('#tabs .tab[data-tab="' + t + '"]'); if (e) e.remove(); });
   var ab = document.querySelector('#tabs .tab[data-tab="about"]'); ab.dataset.tab = "sbabout";
-  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="aqpi">At a glance</span><span class="tab" data-tab="kdays">Day by day</span><span class="tab" data-tab="kgraph">Day graphs</span>');
+  ab.insertAdjacentHTML("beforebegin", '<span class="tab" data-tab="aqpi">11-day outlook</span><span class="tab" data-tab="kgraph">Day detail</span>');
   document.title = "San Bruno Creek – OneShoreline";
   document.getElementById("kioskH1").textContent = "San Bruno Creek flood screen, OneShoreline";
-  setTimeout(function () { if (typeof showAqpi === "function") { showAqpi(); showAqpi("kdays"); showAqpi("kgraph"); } }, 0);   // load the Outlook tab's page now, hidden, so it opens ready
+  setTimeout(function () { if (typeof showAqpi === "function") { showAqpi(); showAqpi("kgraph"); } }, 0);   // load the Outlook tab's page now, hidden, so it opens ready
 }   // (the staff view's San Bruno tab was removed 2026-12-19: San Bruno has its own screen, ?only=sanbruno)
 /* ---------- Outlook tab (staff view, ?preview=1, in place of About; staff 2026-11-17, TRIAL) ----------
    San Bruno Creek's graph for the last day and the next 3 days (Bay tide at Alameda, the creek at First Avenue, rain at
@@ -3081,6 +3080,10 @@ function kdaysPlay() {
 }
 window.addEventListener("message", function (e) {
   var g = document.querySelector("#kgraph iframe"); if (g && e.source === g.contentWindow && e.data && e.data.ktouch) { lastTouch = Date.now(); return; }
+  // a day tapped in the 11-day outlook's table: open it on Day detail
+  var o = document.querySelector("#aqpi iframe");
+  if (o && e.source === o.contentWindow && e.data && e.data.kday) { lastTouch = Date.now(); showTab("kgraph"); var gg = document.querySelector("#kgraph iframe"); try { gg.contentWindow.postMessage({ ksel: e.data.kday }, "*"); } catch (x) {} return; }
+  if (o && e.source === o.contentWindow && e.data && e.data.ktouch) { lastTouch = Date.now(); return; }
   var f = document.querySelector("#kdays iframe"); if (!f || e.source !== f.contentWindow || !e.data) return;
   if (e.data.kplayMs != null) kdaysHold = Date.now() + e.data.kplayMs;
   if (e.data.ktouch) { lastTouch = Date.now(); kdaysHold = 0; }
@@ -3106,7 +3109,7 @@ function showTab(name) {
   document.getElementById("kdays").classList.toggle("show", name === "kdays");
   document.getElementById("kgraph").classList.toggle("show", name === "kgraph");
   if (name === "aqpi" || name === "kdays" || name === "kgraph") showAqpi(name);
-  if (name === "kdays" || name === "kgraph") { var kf = document.querySelector("#" + name + " iframe"); try { if (kf && kf.contentWindow) kf.contentWindow.postMessage({ kreset: 1 }, "*"); } catch (e) {} }   // tapping the tab shows the table again
+  if (name === "aqpi" || name === "kdays" || name === "kgraph") { var kf = document.querySelector("#" + name + " iframe"); try { if (kf && kf.contentWindow) kf.contentWindow.postMessage({ kreset: 1 }, "*"); } catch (e) {} }   // tapping the tab shows the table again
   if (name === "sbabout") { fillSbAbout(); fitSbAbout(); }
   if (name === "outlook") renderOutlook();
   if (name === "map") showMapTab();
@@ -3131,7 +3134,7 @@ setInterval(function () {
   if ((currentTab === "about" || currentTab === "disclaimer" || currentTab === "sbabout") && secs >= ABOUT_RETURN_SEC) { showTab("creek"); return; }
   if (ROTATE_SECONDS > 0 && Date.now() - lastTouch > ROTATE_HOLD_MS && currentTab !== "about" && currentTab !== "disclaimer" && currentTab !== "sbabout" && secs >= ROTATE_SECONDS && !document.getElementById("detail").classList.contains("show")) {
     if (currentTab === "kdays" && Date.now() < kdaysHold) return;   // still playing the flagged days
-    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kdays", kdays: "kgraph" }[currentTab] || "creek") : currentTab === "tides" ? "creek" : "tides");
+    showTab(ONLY ? ({ creek: "aqpi", aqpi: "kgraph" }[currentTab] || "creek") : currentTab === "tides" ? "creek" : "tides");
     if (currentTab === "kdays") kdaysPlay();
     return;
   }

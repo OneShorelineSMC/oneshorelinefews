@@ -152,6 +152,9 @@
   html.kiosk .gkey { font-size: 12px; margin: 4px 0 0; line-height: 1.3; columns: 2; column-gap: 14px; }
   html.kiosk .gkey li { margin-top: 2px; break-inside: avoid; }
   .kup, .kup2 { display: none; }
+  /* the 11-day outlook tab's table (staff 2026-12-20: the Day by day tab became a button): html.ktbl shows it in place */
+  .ktbtn { display: none; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 999px; padding: 2px 10px; margin-left: 10px; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
+  html.kiosk:not(.kdays) #ktOpen { display: inline-block; margin-left: 0; } html.kiosk .ktt { display: none; } html.ktbl #ktBack { display: inline-block; margin: 0 10px 0 0; }
   /* the kiosk's Day by day tab (?kiosk=1&view=days, 784 x 352): one table, a row a day */
   #ktab { display: none; }
   html.kdays main { grid-template-columns: 1fr; }
@@ -234,14 +237,14 @@
   </section>
 
   <section class="card">
-    <h2>Day by day<span class="kup2" id="kup2"></span></h2>
+    <h2><span class="ktt">Day by day</span><button type="button" class="ktbtn" id="ktOpen">See it as a table ›</button><span class="kup2" id="kup2"></span></h2>
     <div class="glance" id="glance" aria-hidden="true"></div>
     <div class="days" id="days"><span class="empty">Loading…</span></div>
     <p class="note" id="dayNote"></p>
   </section>
 
   <section class="card" id="ktab">
-    <h2>Day by day <span class="ktap">· tap a day to see its tide and rain</span><span class="kup2" id="kup3"></span></h2>
+    <h2><button type="button" class="ktbtn kback2" id="ktBack">‹ Back</button>Day by day <span class="ktap">· tap a day to see its tide and rain</span><span class="kup2" id="kup3"></span></h2>
     <table class="kt" id="ktable"></table>
     <div id="kday" hidden tabindex="-1"></div>
     <div id="kgday" role="group" aria-label="Pick a day"></div>
@@ -506,7 +509,7 @@ function render() {
   });
   $("days").innerHTML = h;
   glance(rows, maxHi);
-  if (document.documentElement.classList.contains("kdays")) ktable(rows, F, flood);
+  if (document.documentElement.classList.contains("kiosk")) ktable(rows, F, flood);
   $("dayNote").textContent = "Rain is the total for the day over the watershed. The flood-risk tide is " + (flood != null ? flood.toFixed(1) + " ft" : "8.9 ft") +
     (mh != null ? "; an average high tide is " + mh.toFixed(1) + " ft" : "") + ". Tide heights are in feet above NAVD88.";
   hero(rows, R, TD, flood);
@@ -635,12 +638,14 @@ function kplay() {
   return fl.length ? ms + 1500 : 0;
 }
 window.addEventListener("message", function (e) {
+  if (e.source === window.parent && e.data && e.data.ksel && document.documentElement.classList.contains("kgraph")) { KT.sel = e.data.ksel; KT.user = true; kgraph(); return; }
+  if (e.source === window.parent && e.data && e.data.kreset && document.documentElement.classList.contains("ktbl")) { document.documentElement.classList.remove("kdays", "ktbl"); closeDay(); return; }
   if (e.source === window.parent && e.data && e.data.kreset) { kplayStop(); if (document.documentElement.classList.contains("kgraph")) { KT.user = false; kgraph(); } else closeDay(); return; }
   if (e.source !== window.parent || !e.data || !e.data.kplay) return;
   var ms = kplay(); try { window.parent.postMessage({ kplayMs: ms }, "*"); } catch (x) {}
 });
 document.addEventListener("pointerdown", function () {
-  if (!document.documentElement.classList.contains("kdays")) return;
+  if (!document.documentElement.classList.contains("kiosk")) return;
   kplayStop(); try { window.parent.postMessage({ ktouch: 1 }, "*"); } catch (x) {}
 }, true);
 // Day graphs tab: one button a day (⚠ on days to keep an eye on), the graph below; it opens on the first ⚠ day, else today
@@ -654,6 +659,12 @@ function kgraph() {
 }
 function closeDay() { clearTimeout(KT.timer); var b = $("kday"); if (b) b.hidden = true; }
 document.addEventListener("click", function (e) {
+  var R0 = document.documentElement;
+  if (e.target.closest && e.target.closest("#ktOpen")) { R0.classList.add("kdays", "ktbl"); kfit(); return; }
+  if (e.target.closest && e.target.closest("#ktBack")) { R0.classList.remove("kdays", "ktbl"); closeDay(); return; }
+  // from the 11-day outlook's table, a day opens that day on the kiosk's Day detail tab (or here, outside the kiosk)
+  if (R0.classList.contains("ktbl")) { var t2 = e.target.closest && e.target.closest("#ktable tr[data-k]");
+    if (t2 && window.parent !== window) { try { window.parent.postMessage({ kday: t2.dataset.k }, "*"); } catch (x) {} return; } }
   if (document.documentElement.classList.contains("kgraph")) { var bt = e.target.closest && e.target.closest("#kgday button"); if (bt) { KT.sel = bt.dataset.k; KT.user = true; kgraph(); } return; }
   if (!document.documentElement.classList.contains("kdays")) return;
   if (!$("kday").hidden) { closeDay(); return; }
