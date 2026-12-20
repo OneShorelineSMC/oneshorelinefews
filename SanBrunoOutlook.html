@@ -240,20 +240,21 @@
   <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
 </nav>
 <main>
-  <section class="card hero" id="hero" aria-live="polite">
-    <p class="sm">The next 11 days</p>
-    <p class="lead">Expected rain and Bay tides at San Bruno Creek. The creek floods most when heavy rain comes during a high tide of <span id="leadFt">8.9 ft</span> or more, the flood-risk tide.</p>
-    <div class="hd" id="heroHd">Loading the forecast…</div>
-    <ul id="heroList"></ul>
-    <span class="kup" id="kup"></span>
-  </section>
-
+  <!-- Right now first (user testing, 2026-12-20: people come back here for updates); the kiosk hides it -->
   <section class="card" id="nowCard">
     <h2>Right now</h2>
     <div class="now">
       <div class="row"><div class="k">Creek</div><div class="v" id="nowCreek"><span class="empty">Loading…</span></div></div>
       <div class="row"><div class="k">Weather alerts</div><div class="v" id="nowNws"><span class="empty">Loading…</span></div></div>
     </div>
+  </section>
+
+  <section class="card hero" id="hero" aria-live="polite">
+    <p class="sm">The next 11 days</p>
+    <p class="lead">Expected rain and Bay tides at San Bruno Creek. The creek floods most when heavy rain comes during a high tide of <span id="leadFt">8.9 ft</span> or more, the flood-risk tide.</p>
+    <div class="hd" id="heroHd">Loading the forecast…</div>
+    <ul id="heroList"></ul>
+    <span class="kup" id="kup"></span>
   </section>
 
   <section class="card">
@@ -527,7 +528,7 @@ function render() {
       (d.burst ? '<span class="sub">' + esc(burstLine(d.burst)) + "</span>" : "");
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
-    h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + '</small><button type="button" class="dg" data-k="' + d.k + '" aria-label="' + esc(dayFull(d.k)) + ': tide and rain graph">Graph \u203A</button></div><div>' + rain + "</div><div>" + tide + "</div>" +
+    h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + '</small><button type="button" class="dg" data-k="' + d.k + '" aria-label="' + esc(dayFull(d.k)) + ': tide and rain timeline">Timeline \u203A</button></div><div>' + rain + "</div><div>" + tide + "</div>" +
       (r.worry ? '<div class="watch c' + r.worry + '">' + (r.cbOnly ? (r.worry === 3 ? "Flood risk: an Intense cloudburst near the " : "Keep an eye on this day: a cloudburst near the ") + t.v.toFixed(1) + " ft high tide can\u2019t be ruled out. If most of the high end\u2019s " + r.cbB.hi.toFixed(2) + " in from " + clk(r.cbB.a) + "\u2013" + clk(r.cbB.b) + " fell in one hour, it would be " + (r.cb >= 3 ? "Intense" : r.cb === 2 ? "Very heavy" : "Heavy") + "."
         : r.worry === 3 ? "Flood risk: a very heavy downpour (Intense) " + (d.hourly ? "is forecast" : "is possible") + " at the flood-risk tide." : "Keep an eye on this day: heavy rain " + (d.hourly ? "is forecast" : "is possible") + " within hours of a high tide.") + "</div>" : "") + "</div>";
   });
@@ -846,7 +847,7 @@ function hero(rows, R, TD, flood) {
     }
   } else li.push(["\uD83C\uDF0A", "Tides are loading…"]);
   // the creek and the National Weather Service now
-  if (V && !KIOSK) li.push([V.key === "none" ? "\u2705" : "\uD83D\uDCA7", V.key === "none" ? "No creek alerts for San Bruno Creek right now." : "The creek now: " + V.word + (V.reasons.length ? ". " + V.reasons[0] : ".")]);
+  // (the creek now is in Right now, the first card, so the summary no longer repeats it: user testing 2026-12-20)
   if (alerts.length && !KIOSK) li.push(["\u26A0\uFE0F", "Weather Service: " + list(alerts.map(function (a) { return a.event; }).filter(function (x, i, a) { return a.indexOf(x) === i; })) + " for the San Bruno area."]);
   $("hero").className = "card hero l" + lvl;
   $("heroHd").textContent = hd;
