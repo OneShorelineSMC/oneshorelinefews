@@ -192,6 +192,7 @@
   #kday .tc { fill: none; stroke: var(--tide); stroke-width: 2.5; } #kday .tdot { fill: var(--tide); }
   #kday .tl, #kday .rlab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
   #kday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #kday .tl.tn { fill: var(--w2); } #kday .tl.ta { fill: var(--w3); }
+  #kday .hv { stroke: #d9661f; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .8; } #kday .hvl { font-size: 11px; font-weight: 600; fill: #b45a00; }
   #kday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   .kt .sub { display: inline; color: var(--muted); font-size: .96em; margin: 0 0 0 3px; }
   .kt tr.sp td { font-size: .92em; color: var(--muted); text-align: center; padding: 2px; border-bottom: 1px dashed var(--line); }
@@ -592,8 +593,11 @@ function openDay(k, note, keep) {
   var pts = (S.tpts || []).filter(function (p) { return p.x >= a - H && p.x <= b + H; }), B = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide() : {}, fl = KT.flood;
   var vs = pts.map(function (p) { return p.y; }).concat(fl != null ? [fl + 0.3] : []), lo = Math.floor(Math.min.apply(null, vs.concat([0])) - 0.5), hi = Math.ceil(Math.max.apply(null, vs.concat([6])) + 0.3);
   var Y = function (v) { return top + th - (v - lo) / (hi - lo) * th; };
-  var rn = dayRain(k, a, b), rmax = Math.max.apply(null, rn.map(function (q) { return q.hi; }).concat([0.1]));
-  var rtop = [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2].filter(function (x) { return x >= rmax; })[0] || rmax, ry0 = top + th + rg + rh;
+  /* one rain scale for every day (staff 2026-12-20), never topping out below a Heavy hour (the 1-year one-hour storm,
+     0.44 in at First Avenue), so a light day looks light; a wetter forecast raises it for all days */
+  var rn = dayRain(k, a, b), F1 = KT.F && KT.F["1"] ? KT.F["1"] : 0.44, all = 0;
+  (KT.rows || []).forEach(function (x) { var s0 = dayStart(x.d.k); dayRain(x.d.k, s0, s0 + 24 * H).forEach(function (q) { all = Math.max(all, q.hi); }); });
+  var rmax = Math.max(all, F1 * 1.05), rtop = [0.5, 0.75, 1, 1.5, 2, 3].filter(function (x) { return x >= rmax; })[0] || rmax, ry0 = top + th + rg + rh;
   var RY = function (v) { return ry0 - v / rtop * rh; };
   var g = [];
   // flagged stretch
@@ -617,6 +621,7 @@ function openDay(k, note, keep) {
   g.push('<text x="' + PL + '" y="' + (top + th + rg - 4) + '" class="ax">Rain (in/hr)' + (rn.some(function (q) { return q.six; }) ? " · 6-hour blocks: expected (striped) and high end (dashed), averaged per hour" : "") + "</text>");
   [0, rtop / 2, rtop].forEach(function (v) { g.push('<text x="' + (PL - 4) + '" y="' + (RY(v) + 4) + '" class="ax" text-anchor="end">' + +v.toFixed(2) + "</text>"); });
   g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ry0 + '" y2="' + ry0 + '" class="gl"/>');
+  g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + RY(F1) + '" y2="' + RY(F1) + '" class="hv"/><text x="' + (W - PR - 2) + '" y="' + (RY(F1) - 3) + '" class="hvl rlab" text-anchor="end">Heavy: ' + F1.toFixed(2) + " in in an hour</text>");
   rn.forEach(function (q) { var x0 = X(Math.max(a, q.a)) + 1, x1 = X(Math.min(b, q.b)) - 1; if (x1 <= x0) return;
     if (q.six && q.hi > q.mid) g.push('<rect x="' + x0 + '" y="' + RY(q.hi) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.hi)) + '" class="rh"/>');
     if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
