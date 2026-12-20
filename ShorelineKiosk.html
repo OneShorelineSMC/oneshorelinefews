@@ -425,6 +425,8 @@
   #stage.creekalert .ccv { font-size: 15px; }
   #stage.creekalert .ccn { font-size: 16px; }
   .cbox { border-radius: 8px; padding: 6px 10px; background: rgba(26,58,92,.05); }
+  .sbtide .sbt { display: flex; justify-content: space-between; font-size: 13px; line-height: 1.35; } .sbtide .sbt b.tn { color: #b45a00; } .sbtide .sbt b.ta { color: var(--red); }
+  .sbtide .sbtf { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .clbl { font-size: 12px; color: var(--muted); }
   .cbig { font-size: 30px; font-weight: bold; line-height: 1.1; }
   .cunit { font-size: 14px; font-weight: normal; color: var(--muted); }
@@ -2747,6 +2749,21 @@ function renderSbNow(c, now, CSv) {
   var crEl = document.getElementById("cright");
   crEl.style.visibility = "hidden";
   drawSB(c, now, R, T);
+  // the high tides in the graph's window, under the rain box (staff 2026-12-20: the space on the lower left), colored
+  // against the flood-risk tide as on the other tabs
+  try {
+    var Xs = sbSeries(now), flR = Xs.B.flood, hl = Xs.highs.map(function (h) { return sbExpect(h, Xs); })
+      .filter(function (h) { return h.t > now && h.t <= end && (Xs.B.mhhw == null || h.v >= Xs.B.mhhw); }).sort(function (a, b) { return a.t - b.t; }).slice(0, 7);   // the shaded ones on the graph: above average high tide
+    if (hl.length) document.getElementById("cleft").insertAdjacentHTML("beforeend", '<div class="cbox sbtide"><div class="csub"><b>Coming high tides</b></div>' +
+      hl.map(function (h) { var c2 = flR == null ? "" : h.v >= flR - 0.005 ? "ta" : h.v >= flR - 0.5 ? "tn" : "";
+        return '<div class="sbt"><span>' + esc(fmt(h.t, { weekday: "short" }) + " " + fTime(h.t)) + '</span><b class="' + c2 + '">' + h.v.toFixed(1) + " ft</b></div>"; }).join("") +
+      (flR != null ? '<div class="sbtf">Above average only · flood-risk tide ' + flR.toFixed(1) + " ft</div>" : "") + "</div>");
+    // fit the column (an alert bar or a second gauge leaves less room): drop the note, then the last tides
+    var cl = document.getElementById("cleft"), bx = cl.querySelector(".sbtide"), over = function () { return cl.scrollHeight > cl.clientHeight + 1; };
+    if (bx && over()) { var nf = bx.querySelector(".sbtf"); if (nf) nf.remove(); }
+    while (bx && over() && bx.querySelectorAll(".sbt").length > 1) { var rs = bx.querySelectorAll(".sbt"); rs[rs.length - 1].remove(); }
+    if (bx && over()) bx.remove();
+  } catch (e) {}
   requestAnimationFrame(function () { (OL.charts || []).forEach(function (ch) { ch.resize(); });
     requestAnimationFrame(function () { crEl.style.visibility = ""; }); });
   // the graphs as text for screen readers (WCAG 1.1.1): each canvas named by its title
