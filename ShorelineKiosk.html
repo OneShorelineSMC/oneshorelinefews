@@ -2367,12 +2367,12 @@ function drawCreekCharts(st, now) {
   put("chRain", { type: "bar", data: { datasets: series.map(function (sr, i) {
     var off = (i - (n - 1) / 2) * (thick + 1.2) / pxPerHr;
     return { data: sr.map(function (p) { return { x: p.x + off, y: p.y }; }), backgroundColor: RAIN_COLORS[i % RAIN_COLORS.length], barThickness: thick };
-  }).concat(fcB.length ? [{ data: fcB, backgroundColor: "rgba(126,87,194,.32)", borderColor: "#7e57c2", borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 }, barThickness: Math.max(2, pxPerHr * 0.8) }] : []) }, options: ropt });
+  }).concat(fcB.length ? [{ data: fcB, backgroundColor: fcFill(document.documentElement.dataset.theme === "dark"), barThickness: Math.max(2, pxPerHr * 0.8) }] : []) }, options: ropt });
   document.getElementById("cRainKey").innerHTML = st.rains.map(function (r, i) {
     var w = null; for (var k = r.p.length - 1; k >= 0; k--) if (r.p[k].v > 0) { w = r.p[k].t; break; }   // a rain gauge only reports rain: say when it last rained
     return "<span style='color:" + RAIN_COLORS[i % RAIN_COLORS.length] + "'>■</span> " + esc(r.g.label) + (st.rains.length > 1 ? " (" + esc(r.g.where.replace(" watershed", "")) + ")" : "") +
       " <span style='color:var(--muted)'>· " + (w ? "last rain " + esc(fTime(w)) + (now - w > 864e5 ? " " + esc(fmt(w, { month: "short", day: "numeric" })) : "") : "no rain in 2 days") + "</span>";
-  }).join(" &nbsp;") + (aqf ? " &nbsp;<span><span style='color:#a98bd8'>■</span> AQPI forecast" +
+  }).join(" &nbsp;") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
     " <span style='color:var(--muted)'>· next " + CREEK_AHEAD_HOURS + " hr " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
 
   // Running rain total (e.g. Belmont's 4-hour rain) with its trigger line
@@ -2691,6 +2691,19 @@ function aqpiHours(now) {
   var off = olOff(now);
   return P.steps.map(function (s, i) { return { x: (Date.parse(s) + off - now) / 3600000 - 0.5, y: c.p60.avg[i] || 0 }; });
 }
+/* Forecast rain bars are striped (staff 2026-12-19: pale bars with a dark top edge looked like measured rain). The stripes
+   are the full rain purple, so the bars still stand out from the background (3:1, WCAG 1.4.11). fcFill() for the
+   graphs, FC_CSS for the keys. */
+var FC_FILL = {};
+function fcFill(dark) {
+  var k = dark ? "d" : "l"; if (FC_FILL[k]) return FC_FILL[k];
+  var cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = cv.height = 6;
+  x.fillStyle = dark ? "rgba(179,157,219,.22)" : "rgba(126,87,194,.16)"; x.fillRect(0, 0, 6, 6);
+  x.strokeStyle = dark ? "#b39ddb" : "#7e57c2"; x.lineWidth = 1.6;
+  x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke();
+  return (FC_FILL[k] = x.createPattern(cv, "repeat"));
+}
+function fcCss(dark) { var c = dark ? "#b39ddb" : "#7e57c2"; return "repeating-linear-gradient(-45deg," + c + " 0 1.6px,transparent 1.6px 4.2px)," + (dark ? "rgba(179,157,219,.22)" : "rgba(126,87,194,.16)"); }
 function aqpiLine(pts) {   // dry hours left out of the line, so it doesn't read as a second baseline
   return pts.map(function (p, i) { var wet = function (q) { return q && q.y >= 0.005; }; return wet(p) || wet(pts[i - 1]) || wet(pts[i + 1]) ? p : { x: p.x, y: null }; });
 }
@@ -2809,6 +2822,7 @@ function drawSB(c, now, R, T) {
   if (typeof Chart === "undefined") return;
   var H = function (t) { return (t - now) / 3600000; }, t0 = now - OL_PAST * 3600000, t1 = now + OL_AHEAD * 3600000, muted = cssVar("--muted"), line = cssVar("--line"), ink = cssVar("--ink");
   // one color scheme on all the San Bruno tabs (staff, 2026-12-19): purple = rain, blue = tide, orange and red = near or at a flood level
+  var dk = document.documentElement.dataset.theme === "dark";
   var tc = "#1e88e5", rc = document.documentElement.dataset.theme === "dark" ? "#b39ddb" : "#7e57c2", rcF = document.documentElement.dataset.theme === "dark" ? "rgba(179,157,219,.40)" : "rgba(126,87,194,.35)",
     rcA = document.documentElement.dataset.theme === "dark" ? "#ede7f6" : "#3f1d82";
   var g = (c.stages || [])[0], rg = R.g, both = overlaps(R.blocks, T);
@@ -2868,8 +2882,8 @@ function drawSB(c, now, R, T) {
   rtop = Math.max(rtop, Math.ceil(Math.max.apply(null, aq.map(function (p) { return p.y; }).concat([0])) * 10) / 10);
   var rsets = [
     { label: "Measured", data: rainPast, backgroundColor: rc, barPercentage: 1, categoryPercentage: 1, grouped: false },
-    { label: "NWS forecast", data: rainFc, backgroundColor: rcF, borderColor: rc, borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 }, barPercentage: 1, categoryPercentage: 1, grouped: false },
-    { label: "AQPI forecast", data: aq, backgroundColor: rcF, borderColor: rc, borderWidth: { top: 1.5, left: 0, right: 0, bottom: 0 }, barPercentage: 1, categoryPercentage: 1, grouped: false }];   // the light bars get a top edge in the rain color (3:1, WCAG 1.4.11)
+    { label: "NWS forecast", data: rainFc, backgroundColor: fcFill(dk), barPercentage: 1, categoryPercentage: 1, grouped: false },
+    { label: "AQPI forecast", data: aq, backgroundColor: fcFill(dk), barPercentage: 1, categoryPercentage: 1, grouped: false }];   // the light bars get a top edge in the rain color (3:1, WCAG 1.4.11)
   // the staff Outlook tab (NWS blocks): the AQPI model as a line over the NWS bars, as before
   var aqL = R.src === "aqpi" ? [] : aqpiHours(now).filter(function (p) { return p.x >= 0 && p.x <= OL_AHEAD; });
   if (aqL.some(function (p) { return p.y >= 0.005; })) { rtop = Math.max(rtop, Math.ceil(Math.max.apply(null, aqL.map(function (p) { return p.y; })) * 10) / 10);
@@ -2899,7 +2913,7 @@ function drawSB(c, now, R, T) {
   var sq = function (col, lab) { return '<span><i style="background:' + col + '"></i>' + esc(lab) + "</span>"; };
   var setK = function (id, h) { var e = document.getElementById(id); if (e) e.innerHTML = h; };
   setK("olK1", ln(ink, "solid", 2.4, "Creek level") + ln(muted, "dashed", 2, "Flood levels"));
-  setK("olK2", (rainPast.length ? sq(rc, "Measured") : "") + (rainFc.length ? sq(rcF, "NWS forecast") : "") + (aq.length ? sq(rcF, "AQPI forecast") : aqL.length ? ln(rcA, "solid", 1.75, "AQPI forecast") : "") || ln(muted, "solid", 1, "No rain"));
+  setK("olK2", (rainPast.length ? sq(rc, "Measured") : "") + (rainFc.length ? sq(fcCss(dk), "NWS forecast") : "") + (aq.length ? sq(fcCss(dk), "AQPI forecast") : aqL.length ? ln(rcA, "solid", 1.75, "AQPI forecast") : "") || ln(muted, "solid", 1, "No rain"));
   setK("olK3", ln(tc, "solid", 2.4, "Measured") + (tf.length ? ln(tc, "dotted", 3, LK.text("lbl_expected")) : "") + (te.length ? ln(estc, "dotted", 2, "Estimate") : "") + ln(tblc, "solid", 1.2, LK.text("lbl_tide_table")));
 }
 
