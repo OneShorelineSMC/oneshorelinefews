@@ -2369,9 +2369,15 @@ function drawCreekCharts(st, now) {
     cx.save(); cx.font = "italic 11.5px system-ui, sans-serif"; var w = cx.measureText(tx).width;
     cx.fillStyle = cssVar("--panel"); cx.fillRect(x + 8, y - 8, w + 8, 16);
     cx.fillStyle = muted; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillText(tx, x + 12, y); cx.restore(); } };
+  var hvBandsPlugin = { id: "hvBands", beforeDatasetsDraw: function (ch) { var L = ch.options.plugins.hvBands; if (!L || !L.length) return;
+    var a = ch.chartArea, xs = ch.scales.x, cx = ch.ctx; cx.save(); cx.beginPath(); cx.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); cx.clip();
+    L.forEach(function (h) { var l = xs.getPixelForValue(h.a), r = xs.getPixelForValue(h.b);
+      cx.fillStyle = "rgba(239,159,39,.30)"; cx.fillRect(l, a.top, r - l, a.bottom - a.top);
+      if (h.fl) { cx.strokeStyle = h.fl === 3 ? "#b0281a" : "#b45a00"; cx.lineWidth = 2; cx.strokeRect(l + 1, a.top + 1, r - l - 2, a.bottom - a.top - 2); } });
+    cx.restore(); } };
   function put(id, cfg) {
     if (C.charts[id]) { C.charts[id].data = cfg.data; C.charts[id].options = cfg.options; C.charts[id].update("none"); }
-    else C.charts[id] = new Chart(document.getElementById(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLinePlugin, noFcNote] });
+    else C.charts[id] = new Chart(document.getElementById(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLinePlugin, noFcNote, hvBandsPlugin] });
   }
 
   // Rain: hourly totals for each gauge, side by side (separate readings, never stacked)
@@ -2386,6 +2392,19 @@ function drawCreekCharts(st, now) {
   var fcB = aqH.map(function (o) { return { x: H(o.t) - 0.5, y: o.v }; });   // AQPI, the watershed average, an hour a bar
   var rmax = Math.max(0.1, Math.max.apply(null, [].concat.apply([], series).concat(fcB).map(function (p) { return p.y; }).concat([0])));
   var ropt = base(false);
+  /* Heavy rain in the AQPI forecast, shaded amber as on the San Bruno screen and the AQPI page (staff 2026-12-20). On the
+     creeks the tide floods (San Bruno, Belmont: creekRed), heavy rain within 6 hours of a high tide is outlined: orange
+     with the tide within half a foot of the flood-risk tide, red ("flood risk") when the rain is Intense and the tide
+     reaches it. The others flood from upstream: no tide outline. */
+  var hvE = RF.d && RF.d.creeks && RF.d.creeks[c.id], hOff = olOff(now), cRed = creekRed(c), hTs = tideFor(c);
+  var hv = ((hvE && hvE.heavy) || []).map(function (h) { return { a: Date.parse(h.start) + hOff, b: Date.parse(h.end) + hOff, lv: Math.min(3, h.level || 1) }; })
+    .filter(function (h) { return h.b > now && h.a < x1; });
+  if (isFinite(cRed) && hTs) {
+    var hs = (modelOK(hTs, now) ? hTs.ofs : []).concat(hTs.pred || []).filter(function (p) { return p.t > now - 6 * 3600000 && p.t < x1 + 6 * 3600000; }), pk = [];
+    hs.sort(function (a, b) { return a.t - b.t; }).forEach(function (p, i, A) { if (i && i < A.length - 1 && p.v >= A[i - 1].v && p.v > A[i + 1].v && p.v >= cRed - 0.5) pk.push(p); });
+    hv.forEach(function (h) { pk.forEach(function (p) { if (p.t >= h.a - 6 * 3600000 && p.t <= h.b + 6 * 3600000) h.fl = Math.max(h.fl || 0, h.lv >= 3 && p.v >= cRed - 0.005 ? 3 : 2); }); });
+  }
+  ropt.plugins.hvBands = hv.map(function (h) { return { a: H(h.a), b: H(h.b), fl: h.fl || 0 }; });
   ropt.scales.y = yScale(0, Math.ceil(rmax * 10) / 10, Math.ceil(rmax * 10) / 20);
   ropt.datasets = { bar: { barPercentage: 1, categoryPercentage: 1 } };
   var pxPerHr = Math.max(1, (document.getElementById("chRain").parentNode.clientWidth - 40) / (CREEK_PAST_HOURS + CREEK_AHEAD_HOURS));
@@ -2398,8 +2417,9 @@ function drawCreekCharts(st, now) {
     var w = null; for (var k = r.p.length - 1; k >= 0; k--) if (r.p[k].v > 0) { w = r.p[k].t; break; }   // a rain gauge only reports rain: say when it last rained
     return "<span style='color:" + RAIN_COLORS[i % RAIN_COLORS.length] + "'>■</span> " + esc(r.g.label) + (st.rains.length > 1 ? " (" + esc(r.g.where.replace(" watershed", "")) + ")" : "") +
       " <span style='color:var(--muted)'>· " + (w ? "last rain " + esc(fTime(w)) + (now - w > 864e5 ? " " + esc(fmt(w, { month: "short", day: "numeric" })) : "") : "no rain in 2 days") + "</span>";
-  }).join(" &nbsp;") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
-    " <span style='color:var(--muted)'>· next " + (longW ? "3 days" : CREEK_AHEAD_HOURS + " hr") + " " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
+  }).join(" &nbsp;") + (hv.length ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:rgba(239,159,39,.45)'></span> heavy rain</span>" : "") +
+    (hv.some(function (h) { return h.fl; }) ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;border:2px solid " + (hv.some(function (h) { return h.fl === 3; }) ? "#b0281a'></span> flood risk" : "#b45a00'></span> near high tide") + "</span>" : "") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
+    " <span style='color:var(--muted)'>· to " + esc(fmt(x1, { weekday: "short" }) + " " + fmt(x1, { hour: "numeric" })) + " " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
 
   // Running rain total (e.g. Belmont's 4-hour rain) with its trigger line
   if (c.rain_running && c.rain_running.line) {
@@ -2635,10 +2655,15 @@ function sbBlocks(c, now) {
   var t = past.length ? past[past.length - 1].t1 : Math.floor((now - off) / H6) * H6 + off, end = now + (aq[aq.length - 1].x + 0.5) * 3600000, out = past.slice();
   for (; t < end && t < now + OL_AHEAD * 3600000; t += H6) {
     var hrs = aq.filter(function (q) { var m = now + q.x * 3600000; return m >= t && m < t + H6; });
+    var lvOf = function (v, F) { return !F || F["1"] == null ? 0 : F["5"] != null && v >= F["5"] ? 3 : F["2"] != null && v >= F["2"] ? 2 : v >= F["1"] ? 1 : 0; };
     var x = (t < now ? rainSum(p, t, now) : 0) + hrs.reduce(function (a, q) { return a + q.y; }, 0), hmax = Math.max.apply(null, hrs.filter(function (q) { return !q.e; }).map(function (q) { return q.y; }).concat([0]));
     // hours filled from the 6-hour outlook are never rated (staff 2026-12-20: no flags on the rough part)
-    var rough = hrs.some(function (q) { return q.e; });
-    out.push({ t0: t, t1: t + H6, in: x, hr: hmax, r: Math.max(rough ? 0 : x / R.one, f1 ? hmax / f1 : 0), past: false });
+    var rough = hrs.some(function (q) { return q.e; }), tt = t, off2 = off;
+    // its rating (1 Heavy, 2 Very heavy, 3 Intense): the wettest hour, the 6 hours (hourly forecast only), and any burst in
+    // rrfs.json's heavy list (15 minutes to 6 hours, NOAA Atlas 14), as on the AQPI page and the San Bruno outlook (staff 2026-12-20)
+    var lv = Math.max(lvOf(hmax, cr && cr.freq60), rough ? 0 : lvOf(x, cr && cr.freq360));
+    ((cr && cr.heavy) || []).forEach(function (h) { var a = Date.parse(h.start) + off2, z = Date.parse(h.end) + off2; if (z > now && a < tt + H6 && z > tt) lv = Math.max(lv, Math.min(3, h.level || 1)); });
+    out.push({ t0: t, t1: t + H6, in: x, hr: hmax, lv: lv, r: Math.max(rough ? 0 : x / R.one, f1 ? hmax / f1 : 0, lv ? 1 : 0), past: false });
   }
   R.blocks = out; R.src = "aqpi";
   return R;
@@ -2657,6 +2682,20 @@ function tideBands(c, now) {
 // San Bruno floods when a storm of about 5-year size meets a king tide or higher; without the tide its drainage mostly
 // copes (staff, 2026-11-17). So the outline marks flood-size rain during a high at the flood threshold only (8.9 ft,
 // last January's King Tide; staff 2026-11-21).
+/* Heavy rain within 6 hours of a high tide (staff 2026-12-20, the same rule as the AQPI page and the San Bruno outlook):
+   lvl 3 (red, "Flood risk") = Intense rain and a tide at the flood-risk tide; lvl 2 (orange, "keep an eye on") = heavy
+   rain and a tide within half a foot of it. Future blocks only. */
+function sbFlags(rb, tb, now) {
+  var fl = LK.num("TIDE_FLOOD_FT_SB"), o = [];
+  rb.forEach(function (b) {
+    if (b.past || !b.lv || b.t1 <= now) return;
+    var x = null; tb.forEach(function (w) { if (w.t >= b.t0 - 6 * 3600000 && w.t <= b.t1 + 6 * 3600000 && (!x || w.v > x.v)) x = w; });
+    if (!x || !isFinite(fl)) return;
+    var l = b.lv >= 3 && x.v >= fl - 0.005 ? 3 : x.v >= fl - 0.5 ? 2 : 0;
+    if (l) o.push({ t0: b.t0, t1: b.t1, lvl: l, b: b, x: x });
+  });
+  return o;
+}
 function overlaps(rb, tb) {
   var o = []; rb.forEach(function (b) { if (b.r < 1) return; tb.forEach(function (x) { if (!x.king) return; var a = Math.max(b.t0, x.t0), z = Math.min(b.t1, x.t1); if (z > a) o.push({ t0: a, t1: z, b: b, x: x }); }); }); return o;
 }
@@ -2689,10 +2728,11 @@ function renderSbNow(c, now, CSv) {
   var end = now + OL_AHEAD * 3600000, part = function (b) { var a = Math.max(b.t0, now), z = Math.min(b.t1, end); return z > a ? b.in * (z - a) / (b.t1 - b.t0) : 0; };
   var nwsB = R.nws.filter(function (b) { return b.t1 > now; }), nws = nwsB.length ? nwsB.reduce(function (a, b) { return a + part(b); }, 0) : null;
   var aqs = aqpiHours(now).filter(function (p) { return p.x >= 0 && p.x <= OL_AHEAD; }), aq = aqs.length ? aqs.reduce(function (a, p) { return a + p.y; }, 0) : null;
-  var top = fut.filter(function (b) { return b.t0 < end; }).sort(function (a, b) { return b.r - a.r; })[0], ov = overlaps(fut, T.filter(function (x) { return x.t > now - 2 * 3600000; }));
-  var two = function (x) { return x == null ? "–" : x.toFixed(2); }, win = storm ? "12 hr" : "3 days";
-  var rainT = "Rain per hour (in) · next " + win + ": <b>" + two(R.src === "aqpi" ? aq : nws) + "</b>" + (R.src === "aqpi" && nws != null ? " (NWS " + two(nws) + ")" : R.src !== "aqpi" ? " (NWS)" : "") +
-    (ov.length ? ' · <b style="color:var(--red)">Heavy rain + flood-risk tide ' + esc(span(ov[0].t0, ov[0].t1)) + "</b>"
+  var top = fut.filter(function (b) { return b.t0 < end; }).sort(function (a, b) { return b.r - a.r; })[0], ov = sbFlags(fut, T, now), ovR = ov.filter(function (o) { return o.lvl === 3; });
+  var two = function (x) { return x == null ? "–" : x.toFixed(2); }, win = "to " + fmt(end, { weekday: "short" }) + " " + fmt(end, { hour: "numeric" });   // labeled by its end, as the AQPI page
+  var rainT = "Rain (in/hr) · " + win + ": <b>" + two(R.src === "aqpi" ? aq : nws) + "</b>" + (R.src === "aqpi" && nws != null ? " (NWS " + two(nws) + ")" : R.src !== "aqpi" ? " (NWS)" : "") +
+    (ovR.length ? ' · <b style="color:var(--red)">Flood risk: Intense rain near a flood-risk tide ' + esc(span(ovR[0].t0, ovR[0].t1)) + "</b>"
+      : ov.length ? ' · <b style="color:#b46800">Keep an eye on ' + esc(span(ov[0].t0, ov[0].t1)) + ": heavy rain near high tide</b>"
       : top && top.r >= 1 ? ' · <b style="color:#b46800">Heavy rain ' + esc(span(top.t0, top.t1)) + "</b>" : "");
   var hi = T.filter(function (x) { return x.t > now && x.t < end; }).sort(function (a, b) { return b.v - a.v; })[0], kt = T.filter(function (x) { return x.king && x.t > now && x.t < end; });
   var tideT = "San Bruno tide (ft)" + (kt.length ? ' · <b style="color:var(--red)">Flood-risk tide ' + esc(fmt(kt[0].t, { weekday: "short" }) + " " + fTime(kt[0].t)) + ", " + kt[0].v.toFixed(1) + " ft</b>"
@@ -2776,7 +2816,7 @@ var olBands = {
     ctx.save(); ctx.beginPath(); ctx.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); ctx.clip();
     o.rain.forEach(function (b) { if (b.r < 1) return; ctx.fillStyle = "rgba(239,159,39,.30)"; ctx.fillRect(X(b.t0), a.top, X(b.t1) - X(b.t0), a.bottom - a.top); });
     o.tide.forEach(function (b) { ctx.fillStyle = b.king ? "rgba(30,136,229,.30)" : "rgba(30,136,229,.11)"; ctx.fillRect(X(b.t0), a.top, X(b.t1) - X(b.t0), a.bottom - a.top); });
-    o.both.forEach(function (b) { ctx.strokeStyle = "#b45a00"; ctx.lineWidth = 2; ctx.strokeRect(X(b.t0) + 1, a.top + 1, X(b.t1) - X(b.t0) - 2, a.bottom - a.top - 2); });
+    o.both.forEach(function (b) { ctx.strokeStyle = b.lvl === 3 ? "#b0281a" : "#b45a00"; ctx.lineWidth = 2; ctx.strokeRect(X(b.t0) + 1, a.top + 1, X(b.t1) - X(b.t0) - 2, a.bottom - a.top - 2); });
     ctx.restore();
   },
   afterDatasetsDraw: function (ch) {
@@ -2869,7 +2909,7 @@ function drawSB(c, now, R, T) {
   var dk = document.documentElement.dataset.theme === "dark";
   var tc = "#1e88e5", rc = document.documentElement.dataset.theme === "dark" ? "#b39ddb" : "#7e57c2", rcF = document.documentElement.dataset.theme === "dark" ? "rgba(179,157,219,.40)" : "rgba(126,87,194,.35)",
     rcA = document.documentElement.dataset.theme === "dark" ? "#ede7f6" : "#3f1d82";
-  var g = (c.stages || [])[0], rg = R.g, both = overlaps(R.blocks, T);
+  var g = (c.stages || [])[0], rg = R.g, both = R.src === "aqpi" ? sbFlags(R.blocks, T, now) : overlaps(R.blocks, T);
   var sp = g ? pts(g.key).filter(function (p) { return p.t >= t0 - 3600000; }).map(function (p) { return { x: H(p.t), y: p.v }; }) : [];
   var ls = sp[sp.length - 1], gs = g ? creekState(c, now).stages.filter(function (x) { return x.g === g; })[0] : null;
   if (ls && gs && !gs.quiet && ls.x < 0) sp.push({ x: 0, y: gs.last.v });
@@ -2951,7 +2991,8 @@ function drawSB(c, now, R, T) {
   if (R.blocks.some(function (b) { return b.r >= 1 && vis(b); })) kt.push('<i style="background:rgba(239,159,39,.45)"></i>heavy rain');
   if (T.some(function (b) { return !b.king && vis(b); })) kt.push('<i style="background:rgba(30,136,229,.18)"></i>high tide');
   if (T.some(function (b) { return b.king && vis(b); })) kt.push('<i style="background:rgba(30,136,229,.42)"></i>flood-risk tide');
-  if (both.filter(vis).length) kt.push('<i style="border:2px solid #b45a00;background:transparent"></i>both');
+  if (both.filter(function (b) { return vis(b) && b.lvl !== 3; }).length) kt.push('<i style="border:2px solid #b45a00;background:transparent"></i>heavy rain near high tide');
+  if (both.filter(function (b) { return vis(b) && b.lvl === 3; }).length) kt.push('<i style="border:2px solid #b0281a;background:transparent"></i>flood risk');
   var kEl = document.getElementById("olKeyTop"); if (kEl) kEl.innerHTML = kt.join(" ");
   // a key on each graph (staff 2026-11-19): the lines and bars drawn; flood levels, MHHW and the tide flood threshold are labeled on the graph
   var ln = function (col, style, w, lab) { return '<span><i class="ln" style="border-top:' + (w || 2) + "px " + (style || "solid") + " " + col + '"></i>' + esc(lab) + "</span>"; };
