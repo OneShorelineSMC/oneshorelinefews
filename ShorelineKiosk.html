@@ -701,6 +701,15 @@ var SITE_QUIET_HOURS;              // (lookups) a site is "not reporting" when n
 // About tab QR codes: url_contact and url_smc_alert in lookups/display_text.csv
 // Flood level (red) at the Redwood City gauge: TIDE_RED_FT_RWC in settings.csv (provisional 8.5 ft NAVD88); other gauges have none yet
 function redFor(st) { return st.id === "9414523" ? LK.num("TIDE_RED_FT_RWC") : st.id === "sb" ? LK.num("TIDE_FLOOD_FT_SB") : Infinity; }   // San Bruno: its flood threshold
+/* A creek's flood-risk tide (staff 2026-12-20): only San Bruno and Belmont flood with the tide; the other bayside creeks
+   flood from upstream capacity, so their creek graphs show the tide with no red line. Belmont: the tide in its rain +
+   tide rule (thresholds.csv, 6.32 ft NAVD88). The Tides tabs keep the Redwood City shoreline level (redFor). */
+function creekRed(c) {
+  if (!c) return Infinity;
+  if (c.id === "sanbruno") return LK.num("TIDE_FLOOD_FT_SB");
+  var t = (c.rain_triggers || []).filter(function (tr) { return tr.high_tide && tr.tide_min != null; }).map(function (tr) { return tr.tide_min; });
+  return t.length ? Math.min.apply(null, t) : Infinity;
+}
 function redText(st, ft) { return LK.text(st.id === "sb" ? "sb_tide_threshold" : "tide_red_line_creek", { ft: ft }); }
 function applyLookups() {
   OFFSET_RECENT_HIGHS = LK.num("OFFSET_RECENT_HIGHS"); OFFSET_NOTE_FT = LK.num("OFFSET_NOTE_FT"); OFFSET_HIGH_FT = LK.num("OFFSET_HIGH_FT");
@@ -1794,7 +1803,7 @@ function creekTide(c, now, short) {   // short: leave out the vs-predicted note 
   var ago = null; for (var k = T.obs.length - 1; k >= 0; k--) { if (tl.t - T.obs[k].t >= 30 * 60000) { ago = T.obs[k]; break; } }
   var trend = ago ? (tl.v - ago.v > 0.05 ? "rising" : tl.v - ago.v < -0.05 ? "falling" : "steady") : "";
   var dm = tl.v - T.st.mhhw, pv = predAt(T, tl.t), dp = pv == null ? null : tl.v - pv;
-  return { name: T.st.name, v: tl.v, html: "<b" + (dm >= 0 ? " style='color:" + (tl.v >= redFor(T.st) ? "var(--red)" : "var(--info)") + "'" : "") + ">" + esc(LK.tideRel(tl.v, T.st.id, 2)) + "</b> <span class='m'>(" + esc(LK.tideAlt(tl.v, T.st.id, 2)) + ")" +
+  return { name: T.st.name, v: tl.v, html: "<b" + (dm >= 0 ? " style='color:" + (tl.v >= creekRed(c) ? "var(--red)" : "var(--info)") + "'" : "") + ">" + esc(LK.tideRel(tl.v, T.st.id, 2)) + "</b> <span class='m'>(" + esc(LK.tideAlt(tl.v, T.st.id, 2)) + ")" +
     (trend ? ", " + trend : "") + (!short && dp != null && Math.abs(dp) >= OFFSET_NOTE_FT ? " · " + (dp > 0 ? "+" : "−") + Math.abs(dp).toFixed(2) + " vs tide table" : "") + "</span>" };
 }
 // Rain trigger progress, e.g. "4-hr rain 0.30 of 0.42 in + tide 6.10 of 6.32 ft"; null when it is dry and nothing is met
@@ -2463,7 +2472,7 @@ function drawCreekCharts(st, now) {
   var tp = (tS.pred || []).filter(function (p) { return p.t >= x0 && p.t <= x1; }).map(function (p) { return { x: H(p.t), y: p.v }; });
   var to = (tS.obs || []).filter(function (p) { return p.t >= x0; }).map(function (p) { return { x: H(p.t), y: p.v }; });
   var tf = tFc ? tS.ofs.filter(function (p) { return p.t >= now - 30 * 60000 && p.t <= x1; }).map(function (p) { return { x: H(p.t), y: p.v }; }) : [];
-  var trl = redFor(tS.st), tys = tp.concat(to, tf).map(function (p) { return p.y; }).concat([tS.st.mhhw], isFinite(trl) ? [trl] : []);
+  var trl = creekRed(c), tys = tp.concat(to, tf).map(function (p) { return p.y; }).concat([tS.st.mhhw], isFinite(trl) ? [trl] : []);
   var topt = base(true);
   topt.scales.y = yScale(2 * Math.floor((Math.min.apply(null, tys) - 0.3) / 2), Math.ceil(Math.max.apply(null, tys) + 0.3), 2);
   topt.plugins.refMarks = { side: "left", bg: cssVar("--panel") };
@@ -2473,7 +2482,7 @@ function drawCreekCharts(st, now) {
       { data: tp, borderColor: cssVar("--tidetbl"), borderWidth: 1, pointRadius: 0, tension: 0.3, fill: false },
       { data: to, borderColor: "#1e88e5", borderWidth: 3, pointRadius: 0, tension: 0.2, fill: false },
       { data: tf, borderColor: cssVar("--fcline"), borderDash: [0.1, 5], borderCapStyle: "round", borderWidth: 3, pointRadius: 0, tension: 0.2, fill: false }
-    ].concat(isFinite(trl) ? [{ data: [{ x: H(x0), y: trl }, { x: H(x1), y: trl }], refLabel: redText(tS.st, trl.toFixed(1) + " ft"), borderColor: cssVar("--red"), borderWidth: 3, borderDash: [10, 3, 2, 3], pointRadius: 0, fill: false }] : []) }, options: topt });
+    ].concat(isFinite(trl) ? [{ data: [{ x: H(x0), y: trl }, { x: H(x1), y: trl }], refLabel: c.id === "sanbruno" ? redText(tS.st, trl.toFixed(1) + " ft") : "Flood-risk tide with heavy rain, " + trl.toFixed(2) + " ft", borderColor: cssVar("--red"), borderWidth: 3, borderDash: [10, 3, 2, 3], pointRadius: 0, fill: false }] : []) }, options: topt });
   document.getElementById("cTideKey").innerHTML = "<span><i style='border-top:3px solid #1e88e5'></i>Measured</span>" +
     (tf.length ? "<span><i style='border-top:3px dotted var(--fcline)'></i>" + esc(LK.text("lbl_expected")) + "</span>" : "") +
     "<span><i style='border-top:1.5px solid var(--tidetbl)'></i>" + esc(LK.text("lbl_tide_table")) + "</span>";   // MHHW and the flood level are labeled on their lines
