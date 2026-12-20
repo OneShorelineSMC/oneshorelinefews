@@ -687,8 +687,10 @@ var RELOAD_AT_HOUR = 3;            // full page reload once a day (3 AM) to keep
 // (.github/workflows/onerain.yml) downloads it every 5 minutes and publishes this file:
 var CREEK_DATA_URL = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/creeks.json";
 var CREEK_EVERY_MIN = 3;           // how often the kiosk checks for new creek data
-var CREEK_PAST_HOURS = 36;         // creek tab graphs: hours shown before "now"
-var CREEK_AHEAD_HOURS = 12;        // ...and hours of predicted tide after "now"
+// creek tab graphs (staff 2026-12-19, as on the San Bruno screen): 12 hours back and 3 days ahead (the AQPI hourly
+// forecast runs about 3½ days), or 12 hours either side of now in a storm; set in drawCreekCharts
+var CREEK_PAST_HOURS = 12;         // hours shown before "now"
+var CREEK_AHEAD_HOURS = 72;        // ...and after it (rain and tide forecasts)
 // The creeks, their gauges and flood thresholds are set in lookups/creeks.csv, creek_gauges.csv and thresholds.csv.
 var CREEK_AUTO_SWITCH_AT_WARNING = true;   // jump to a creek when it first reaches Flood Warning level
 var GAUGE_QUIET_HOURS, GAUGE_QUIET_HOURS_INTERVAL, CREEK_DATA_LATE_MIN;   // (lookups) gauge offline / data delayed timing
@@ -2023,14 +2025,14 @@ function quietLine(now) {
 // The next 24 hours of RRFS rain at a creek, an hour a bar (the newer of the 15-minute and hourly runs, as rrfs.py's
 // totals): [{t: hour end ms, v: in}], plus its 24-hour total and its rated windows. Times in the file are UTC, ending
 // each step.
-function rrfsHours(id, now) {
+function rrfsHours(id, now, nh) {
   var d = RF.d, e = d && d.creeks && d.creeks[id]; if (!e) return null;
   // its UTC times on the screen's Pacific clock (nowLocal() keeps Pacific time in a UTC date, as the rest of this page)
   var off = olOff(now), U = function (x) { return Date.parse(/T\d\d:\d\dZ$/.test(x) ? x.replace("Z", ":00Z") : x) + off; };
   var P = d.products || {}, pz = function (k) { return P[k] ? U(P[k].run) : 0; };
   var steps = function (k) { return ((P[k] || {}).steps || []).map(U); };
   var h0 = Math.floor(now / 36e5) * 36e5, out = [];
-  for (var i = 1; i <= 24; i++) out.push({ t: h0 + i * 36e5, v: 0, n: 0 });
+  for (var i = 1; i <= (nh || 24); i++) out.push({ t: h0 + i * 36e5, v: 0, n: 0 });
   var fill = function (k, from) {
     var st = steps(k), av = ((e["p" + k] || {}).avg) || [], last = 0;
     st.forEach(function (t, j) {
@@ -2279,10 +2281,12 @@ function drawCreekCharts(st, now) {
   var c = st.c, right = document.getElementById("cright");
   // Build the graph boxes for this creek once; after that, just update them
   // Dry for the whole window: the rain graphs fold to one line and give their height to stage and tide
-  var since = now - CREEK_PAST_HOURS * 3600000;
-  var aqf = rrfsHours(c.id, now), aqH = aqf ? aqf.hours.filter(function (o) { return o.n && o.v >= 0.005 && o.t <= now + CREEK_AHEAD_HOURS * 3600000; }) : [];
+  var storm = !!(LK.stormy && LK.stormy(C.data)) || /^(alert|ready|likely)$/.test((c.status || {}).key || "");
+  CREEK_PAST_HOURS = 12; CREEK_AHEAD_HOURS = storm ? 12 : 72;
+  var since = now - CREEK_PAST_HOURS * 3600000, longW = CREEK_AHEAD_HOURS > 24;
+  var aqf = rrfsHours(c.id, now, CREEK_AHEAD_HOURS), aqH = aqf ? aqf.hours.filter(function (o) { return o.n && o.v >= 0.005 && o.t <= now + CREEK_AHEAD_HOURS * 3600000; }) : [];
   var dry = !aqH.length && !st.rains.some(function (r) { return r.p.some(function (x) { return x.t > since && x.t <= now && x.v > 0; }); });
-  var layoutKey = c.id + (dry ? ":dry" : "");
+  var layoutKey = c.id + (dry ? ":dry" : "") + ":" + CREEK_AHEAD_HOURS;
   if (C.chartsFor !== layoutKey) {
     destroyCreekCharts();
     // Each graph has its own legend on its title row. Order: stage, rain, tide
@@ -2297,8 +2301,9 @@ function drawCreekCharts(st, now) {
       if (c.rain_running && c.rain_running.line) parts.push({ id: "chRun", w: 0.7, title: esc(c.rain_running.label), key: "cRunKey" });
     }
     if (tideFor(c)) parts.push({ id: "chTide", w: 1.05, title: esc(tideFor(c).st.name) + " tide (ft NAVD88)", key: "cTideKey" });
+    if (longW && parts.filter(function (p) { return /^chStage/.test(p.id || ""); }).length === 1) parts.forEach(function (p) { if (/^chStage/.test(p.id || "")) p.w *= 0.7; });   // no creek forecast: the stage graphs give room to rain and tide
     var html = parts.map(function (p) {
-      if (p.dryLine) return '<div class="ctitle"><span>Rain: none in the last ' + CREEK_PAST_HOURS + ' hours' + (aqf ? ", none forecast in the next " + CREEK_AHEAD_HOURS + " (AQPI)" : "") + '</span><span class="ck">' +
+      if (p.dryLine) return '<div class="ctitle"><span>Rain: none in the last ' + CREEK_PAST_HOURS + ' hours' + (aqf ? ", none forecast in the next " + (longW ? "3 days" : CREEK_AHEAD_HOURS + " hours") + " (AQPI)" : "") + '</span><span class="ck">' +
         (c.rain_running && c.rain_running.line ? esc(c.rain_running.label.replace(/ \(in\)$/, "")) + " trigger " + c.rain_running.line.toFixed(2) + " in" : "") + "</span></div>";
       return '<div class="ctitle"><span>' + p.title + '</span><span class="ck" id="' + p.key + '"></span></div>' +
         '<div class="cchart" data-w="' + p.w + '"><canvas id="' + p.id + '"></canvas></div>';
@@ -2324,6 +2329,7 @@ function drawCreekCharts(st, now) {
       ticks: { display: show, stepSize: 6, autoSkip: false, maxRotation: 0, color: muted, font: { size: 10 },
         callback: function (v) {
           var rounded = Math.round((now + v * 3600000) / 3600000) * 3600000, hr = new Date(rounded).getUTCHours();
+          if (longW) return hr === 0 ? fmt(rounded, { weekday: "short" }) : hr === 12 ? "noon" : "";
           return hr === 0 ? fmt(rounded, { weekday: "short" }) : fmt(rounded, { hour: "numeric" });
         } },
       afterBuildTicks: function (ax) {   // ticks on real clock hours (every 6 h)
@@ -2343,9 +2349,17 @@ function drawCreekCharts(st, now) {
       plugins: { legend: { display: false }, tooltip: { enabled: false }, nowLine: { x: 0 } },
       scales: { x: xScale(xShow) } };
   }
+  // the empty right side of a stage graph says why (staff 2026-12-19)
+  var noFcNote = { id: "noFcNote", afterDraw: function (ch) { if (!ch.options.plugins.noFc) return;
+    var a = ch.chartArea, x = ch.scales.x.getPixelForValue(0), cx = ch.ctx; if (a.right - x < 170) return;
+    // low and just right of Now, on a panel-colored box: clear of the flood-level lines and their labels on the right
+    var tx = "No forecast for the creek level itself", y = a.bottom - 9;
+    cx.save(); cx.font = "italic 11.5px system-ui, sans-serif"; var w = cx.measureText(tx).width;
+    cx.fillStyle = cssVar("--panel"); cx.fillRect(x + 8, y - 8, w + 8, 16);
+    cx.fillStyle = muted; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillText(tx, x + 12, y); cx.restore(); } };
   function put(id, cfg) {
     if (C.charts[id]) { C.charts[id].data = cfg.data; C.charts[id].options = cfg.options; C.charts[id].update("none"); }
-    else C.charts[id] = new Chart(document.getElementById(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLinePlugin] });
+    else C.charts[id] = new Chart(document.getElementById(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLinePlugin, noFcNote] });
   }
 
   // Rain: hourly totals for each gauge, side by side (separate readings, never stacked)
@@ -2373,7 +2387,7 @@ function drawCreekCharts(st, now) {
     return "<span style='color:" + RAIN_COLORS[i % RAIN_COLORS.length] + "'>■</span> " + esc(r.g.label) + (st.rains.length > 1 ? " (" + esc(r.g.where.replace(" watershed", "")) + ")" : "") +
       " <span style='color:var(--muted)'>· " + (w ? "last rain " + esc(fTime(w)) + (now - w > 864e5 ? " " + esc(fmt(w, { month: "short", day: "numeric" })) : "") : "no rain in 2 days") + "</span>";
   }).join(" &nbsp;") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
-    " <span style='color:var(--muted)'>· next " + CREEK_AHEAD_HOURS + " hr " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
+    " <span style='color:var(--muted)'>· next " + (longW ? "3 days" : CREEK_AHEAD_HOURS + " hr") + " " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
 
   // Running rain total (e.g. Belmont's 4-hour rain) with its trigger line
   if (c.rain_running && c.rain_running.line) {
@@ -2402,7 +2416,7 @@ function drawCreekCharts(st, now) {
       return { data: sp, borderColor: GC[i % GC.length], borderWidth: 2, pointRadius: 0, fill: false, tension: 0 };
     });
     var lo = Math.floor(Math.min.apply(null, allv.concat([0]))), hi = Math.ceil(Math.max.apply(null, allv.concat([1])) + 0.3);
-    var gopt = base(false); if (dry) { gopt.plugins.nowLine.label = true; gopt.layout.padding.top = 2; }
+    var gopt = base(false); gopt.plugins.noFc = longW && !st.stages.some(gHasLv); if (dry) { gopt.plugins.nowLine.label = true; gopt.layout.padding.top = 2; }
     gopt.scales.y = yScale(lo, hi, Math.max(1, Math.ceil((hi - lo) / 4)));
     gopt.scales.y.ticks.callback = function (v) { return +v.toFixed(2) + " ft"; };
     put("chStageAll", { data: { datasets: gsets }, options: gopt });
@@ -2424,6 +2438,7 @@ function drawCreekCharts(st, now) {
     var box = document.getElementById("chStage" + i).parentNode.clientHeight;
     var stp = [1, 2, 4, 5, 10].filter(function (k) { return Math.ceil(smax / k) <= Math.max(shown.some(function (t) { return t.public_note; }) ? 3 : 2, Math.floor(box / 22)); })[0] || 10;   // a tall always-on line (Atherton 10.40): 0-15 ft, not 0-20
     var sopt = base(false);
+    sopt.plugins.noFc = longW;
     if (!C.nowTagged) { sopt.plugins.nowLine.label = true; sopt.layout.padding.top = 2; C.nowTagged = true; }   // one "Now" tag, on the top graph (the first stage graph); the line runs through every graph below
     sopt.scales.y = yScale(0, Math.ceil(smax / stp) * stp, stp);
     sopt.plugins.refMarks = { side: "right", bg: cssVar("--panel") };
