@@ -863,7 +863,7 @@ function renderNow() {
   // status color from the page's own light/dark colors (creek_status.js's are for light backgrounds; WCAG 1.4.3, audit 2026-12-19)
   if (V) $("nowCreek").innerHTML = '<span class="verdict" style="color:' + ({ likely: "var(--w3)", ready: "var(--w2)", alert: "var(--w1)", none: "var(--ok)" }[V.key] || "var(--muted)") + '">' + (CS.icon ? CS.icon(V.key) : "") + esc(V.word) + "</span>" +
     (V.reasons.length ? '<div class="why">' + esc(V.reasons.slice(0, 2).join(" ")) + "</div>" : "") +
-    '<div class="why"><a href="Creeks.html">Creek levels and status</a></div>';
+    '<div class="why"><a href="Creeks.html#sanbruno">San Bruno Creek levels and status</a></div>';
   else if (S.creeksFail) $("nowCreek").innerHTML = '<span class="empty">Creek status didn\u2019t load.</span>';
   if (S.nws) $("nowNws").innerHTML = S.nws.length ? S.nws.map(function (a) {
     return '<div class="alert' + (/warning/i.test(a.event) ? " warning" : "") + '">' + esc(a.event) + "<span>" + esc(a.ends || a.expires ? "Until " + pac(Date.parse(a.ends || a.expires), { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Until further notice") + "</span></div>";
