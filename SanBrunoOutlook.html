@@ -161,6 +161,20 @@
   .kt td { padding: 1px 6px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: middle; }
   .kt td.dn { font-weight: 700; color: var(--ink); white-space: nowrap; } .kt td.dn small { font-weight: 400; color: var(--muted); margin-left: 4px; font-size: .96em; }
   .kt td.n { white-space: nowrap; }
+  .kt .lo2 { color: var(--muted); font-size: .92em; white-space: nowrap; }
+  .kt tr[data-k] { cursor: pointer; } .kt tr[data-k]:focus-visible td { outline: 2px solid var(--link); outline-offset: -2px; }
+  #ktab { position: relative; }
+  #kday { position: absolute; inset: 0; background: var(--card); padding: 6px 10px; z-index: 5; }
+  #kday[hidden] { display: none; }
+  #kday .kdh { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+  #kday .kdh span { font-size: 11.5px; color: var(--muted); }
+  #kday svg { width: 100%; height: calc(100% - 24px); display: block; font-family: inherit; }
+  #kday .ax { font-size: 11px; fill: var(--muted); } #kday .gl { stroke: var(--line); stroke-width: 1; }
+  #kday .mh { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1; } #kday .fr { stroke: #c0392b; stroke-dasharray: 9 3 2 3; stroke-width: 2; }
+  #kday .frl { font-size: 11px; font-weight: 700; fill: #c0392b; }
+  #kday .tc { fill: none; stroke: var(--tide); stroke-width: 2.5; } #kday .tdot { fill: var(--tide); }
+  #kday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #kday .tl.tn { fill: var(--w2); } #kday .tl.ta { fill: var(--w3); }
+  #kday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   .kt .sub { display: inline; color: var(--muted); font-size: .96em; margin: 0 0 0 3px; }
   .kt tr.sp td { font-size: .92em; color: var(--muted); text-align: center; padding: 2px; border-bottom: 1px dashed var(--line); }
   .kt .tl2 { color: var(--w2); font-weight: 700; } .kt .tl3 { color: var(--w3); font-weight: 700; }
@@ -216,6 +230,7 @@
   <section class="card" id="ktab">
     <h2>Day by day<span class="kup2" id="kup3"></span></h2>
     <table class="kt" id="ktable"></table>
+    <div id="kday" hidden tabindex="-1"></div>
     <p class="kfoot" id="kfoot"></p>
   </section>
 
@@ -407,6 +422,18 @@ function tideDays(x0, x1) {
   var pts = L.tf.concat(L.te.filter(function (p) { return p.x > f1; }), L.tp.filter(function (p) { return p.x < f0 && p.x < e0; }), L.tp.filter(function (p) { return p.x > Math.max(f1, L.te.length ? L.te[L.te.length - 1].x : -Infinity); }));
   var out = {};
   pts.forEach(function (p) { if (p.x < Date.now()) return; var k = dayKey(p.x); if (!out[k] || p.y > out[k].v) out[k] = { v: p.y, t: p.x }; });
+  // every high tide (staff 2026-12-20: the kiosk's Day by day shows both of a day's high tides, and a day graph)
+  var srt = pts.slice().sort(function (a, b) { return a.x - b.x; });
+  S.tpts = srt;
+  srt.forEach(function (p, i) {
+    if (!i || i === srt.length - 1 || p.x < Date.now()) return;
+    var w = srt.slice(Math.max(0, i - 12), i + 13);   // a peak within an hour or so either side (6-minute points)
+    if (w.every(function (q) { return q.y <= p.y; }) && p.y > srt[i - 1].y - 1e-9) {
+      var k = dayKey(p.x); if (!out[k]) return;
+      var hs = out[k].highs = out[k].highs || [];
+      if (!hs.some(function (h) { return Math.abs(h.t - p.x) < 3 * H; })) hs.push({ v: p.y, t: p.x });
+    }
+  });
   return out;
 }
 
@@ -493,9 +520,17 @@ function ktable(rows, F, flood) {
     var most = far && hb.hi >= 0.05 ? inch(hb.hi) + ' in <span class="sub">' + esc(rng(hb.a, hb.b)) + "</span>" : '<span class="sub">\u2013</span>';
     var peak = d.burst ? "Heaviest: " + inch(d.burst.inch) + " in in " + esc(winWord(d.burst.minutes)) + " around " + esc(clk(d.burst.a + (d.burst.b - d.burst.a) / 2))   // no storm years on the kiosk
       : !far && d.hourMax >= 0.05 ? "Heaviest hour: " + inch(d.hourMax) + " in, " + esc(rng(d.hourAt - H, d.hourAt)) : "";
-    var tide = t ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + t.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">–</span>';
+    var hs = (t && t.highs && t.highs.length ? t.highs : t ? [t] : []).slice().sort(function (a, b) { return a.t - b.t; });
+    var tide = hs.length ? hs.map(function (h) {
+      var main = Math.abs(h.t - t.t) < 60000;   // the day's highest: the one the flags are about
+      return main ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + h.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(h.t)) + "</span>"
+        : '<span class="lo2">' + h.v.toFixed(1) + " ft " + esc(clk(h.t)) + "</span>";
+    }).join('<span class="sub"> · </span>') : '<span class="sub">–</span>';
     var hvw = r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy", nt = "";
-    var win = far ? (r.cbB ? rng(r.cbB.a, r.cbB.b) : d.blockAt ? rng(d.blockAt - 6 * H, d.blockAt) : "") : "", wn = win ? ', <span style="white-space:nowrap">' + esc(win) + "</span>" : "";
+    var wa = far ? (r.cbB ? r.cbB : d.blockAt ? { a: d.blockAt - 6 * H, b: d.blockAt } : null) : null, win = wa ? rng(wa.a, wa.b) : "";
+    // how far the rain is from that high tide (staff 2026-12-20: "tide in the morning, flag in the afternoon")
+    var gp = wa && t ? (t.t < wa.a ? wa.a - t.t : t.t > wa.b ? t.t - wa.b : 0) : 0, gw = !wa || !t ? "" : gp < 45 * 60000 ? ", during the high tide" : ", " + Math.round(gp / H) + " hr " + (t.t < wa.a ? "after" : "before") + " it";
+    var wn = win ? ', <span style="white-space:nowrap">' + esc(win) + "</span>" + gw : "";
     if (r.worry === 3) nt = "<b>⚠︎ Flood risk:</b> very heavy rain " + (far ? "possible" : "expected") + " at high tide" + wn;
     else if (r.worry && far) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide" + wn;
     else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide";
@@ -504,10 +539,11 @@ function ktable(rows, F, flood) {
     else if (r.tl === 3) nt = "Flood-risk tide, no heavy rain expected";
     else if (r.tl === 2) nt = "Near flood-risk tide, no heavy rain expected";
     if (peak) nt = nt ? nt + '<br><span class="sub" style="margin:0">' + peak + "</span>" : peak;
-    h += '<tr' + (r.worry ? ' class="w' + r.worry + '"' : "") + '><td class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(at)) + '</small></td><td class="n">' + rain + '</td><td class="n">' + most +
+    h += '<tr data-k="' + d.k + '" tabindex="0" role="button" aria-label="' + esc(dayFull(d.k)) + ': tide and rain graph"' + (r.worry ? ' class="w' + r.worry + '"' : "") + '><td class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(at)) + '</small></td><td class="n">' + rain + '</td><td class="n">' + most +
       '</td><td class="n">' + tide + '</td><td class="nt">' + nt + "</td></tr>";
   });
   $("ktable").innerHTML = h + "</tbody>";
+  KT.rows = rows; KT.F = F; KT.flood = flood;
   // the frame is 352 px tall (324 with a creek alert above it): shrink the table's text until it fits
   kfit();
   var F6 = freq6();
@@ -516,6 +552,72 @@ function ktable(rows, F, flood) {
     "Heavy rain here means " + (F["1"] ? F["1"].toFixed(2) + " in or more in an hour" : "a hard downpour") + (F6 && F6["1"] ? ", or " + F6["1"].toFixed(2) + " in over 6 hours" : "") + ". " +
     "The tide to watch is " + (flood != null ? flood.toFixed(1) : "8.9") + " ft: orange means the tide comes close to it, red means it reaches it.";
 }
+/* Tap a day (kiosk Day by day, staff 2026-12-20): that day's blended tide (highs and lows, the flood-risk tide) over its
+   rain (hourly, or the 6-hour outlook's expected and high end), the flagged stretch shaded. SVG, no chart library.
+   Closes with a tap, or by itself after a minute. */
+var KT = { rows: [], F: null, flood: null, timer: 0 };
+function dayStart(k) { var t = Date.parse(k + "T08:00:00Z"); return pac(t, { hour: "numeric", hour12: false }) === "1" ? t - H : t; }   // local midnight
+function dayRain(k, a, b) {   // [{a, b, mid, hi}] for the day: hourly steps, else 6-hour blocks
+  var D = S.rf, c = D && D.creeks && D.creeks[CREEK], out = [], P = D && D.products || {}, rrEnd = -Infinity;
+  if (c && c.p60 && P["60"]) P["60"].steps.forEach(function (s, i) { var e = Date.parse(s); rrEnd = Math.max(rrEnd, e); if (e > a && e - H < b) out.push({ a: e - H, b: e, mid: c.p60.avg[i] || 0, hi: c.p60.avg[i] || 0 }); });
+  var E = D && D.ensemble;
+  if (c && c.e6 && E) E.steps.forEach(function (s, i) { var e = Date.parse(s), a0 = e - 6 * H; if (a0 >= rrEnd - 60000 && e > a && a0 < b) out.push({ a: a0, b: e, mid: (c.e6.p50[i] || 0) / 6, hi: (c.e6.p90[i] || 0) / 6, six: true }); });
+  return out;
+}
+function openDay(k) {
+  var r = KT.rows.filter(function (x) { return x.d.k === k; })[0]; if (!r) return;
+  var a = dayStart(k), b = a + 24 * H, W = 760, PL = 44, PR = 16, top = 30, th = 150, rg = 34, rh = 76, Hh = top + th + rg + rh + 26;
+  var X = function (t) { return PL + (t - a) / (b - a) * (W - PL - PR); };
+  var pts = (S.tpts || []).filter(function (p) { return p.x >= a - H && p.x <= b + H; }), B = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide() : {}, fl = KT.flood;
+  var vs = pts.map(function (p) { return p.y; }).concat(fl != null ? [fl + 0.3] : []), lo = Math.floor(Math.min.apply(null, vs.concat([0])) - 0.5), hi = Math.ceil(Math.max.apply(null, vs.concat([6])) + 0.3);
+  var Y = function (v) { return top + th - (v - lo) / (hi - lo) * th; };
+  var rn = dayRain(k, a, b), rmax = Math.max.apply(null, rn.map(function (q) { return q.hi; }).concat([0.1]));
+  var rtop = [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2].filter(function (x) { return x >= rmax; })[0] || rmax, ry0 = top + th + rg + rh;
+  var RY = function (v) { return ry0 - v / rtop * rh; };
+  var g = [];
+  // flagged stretch
+  var wa = r.cbB ? r.cbB : r.d.ens && !r.d.hourly && r.d.blockAt && r.worry ? { a: r.d.blockAt - 6 * H, b: r.d.blockAt } : r.d.burst && r.worry ? r.d.burst : null;
+  if (wa) g.push('<rect x="' + X(Math.max(a, wa.a)) + '" y="' + top + '" width="' + Math.max(2, X(Math.min(b, wa.b)) - X(Math.max(a, wa.a))) + '" height="' + (ry0 - top) + '" fill="' + (r.worry === 3 ? "rgba(192,57,43,.16)" : "rgba(239,159,39,.28)") + '"/>');
+  // hour grid and labels
+  for (var hh = 0; hh <= 24; hh += 3) { var x = X(a + hh * H); g.push('<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + ry0 + '" class="gl"/>');
+    g.push('<text x="' + x + '" y="' + (ry0 + 16) + '" class="ax" text-anchor="middle">' + (hh === 0 || hh === 24 ? "midnight" : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
+  // tide: axis, reference lines, curve, highs and lows
+  for (var v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) g.push('<text x="' + (PL - 4) + '" y="' + (Y(v) + 4) + '" class="ax" text-anchor="end">' + v + " ft</text>");
+  if (B.mhhw != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(B.mhhw) + '" y2="' + Y(B.mhhw) + '" class="mh"/><text x="' + (W - PR - 2) + '" y="' + (Y(B.mhhw) - 3) + '" class="ax" text-anchor="end">average high tide ' + B.mhhw.toFixed(1) + " ft</text>");
+  if (fl != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(fl) + '" y2="' + Y(fl) + '" class="fr"/><text x="' + (W - PR - 2) + '" y="' + (Y(fl) - 4) + '" class="frl" text-anchor="end">flood-risk tide ' + fl.toFixed(1) + " ft</text>");
+  if (pts.length) g.push('<path class="tc" d="' + pts.map(function (p, i) { return (i ? "L" : "M") + X(Math.max(a - H, Math.min(b + H, p.x))).toFixed(1) + " " + Y(p.y).toFixed(1); }).join("") + '"/>');
+  pts.forEach(function (p, i) { if (!i || i === pts.length - 1 || p.x < a || p.x > b) return;
+    var w = pts.slice(Math.max(0, i - 12), i + 13), isHi = w.every(function (q) { return q.y <= p.y; }), isLo = w.every(function (q) { return q.y >= p.y; });
+    if (!(isHi || isLo) || (isHi && p.y === pts[i - 1].y) || (isLo && p.y === pts[i - 1].y)) return;
+    var c = isHi && fl != null ? (p.y >= fl - 0.005 ? "ta" : p.y >= fl - 0.5 ? "tn" : "") : "";
+    var lx = X(p.x), an = lx < PL + 80 ? "start" : lx > W - PR - 80 ? "end" : "middle";   // labels stay inside the graph
+    g.push('<circle cx="' + lx + '" cy="' + Y(p.y) + '" r="3.5" class="tdot"/><text x="' + (an === "start" ? Math.max(lx - 4, PL + 2) : an === "end" ? Math.min(lx + 4, W - PR - 2) : lx) + '" y="' + (Y(p.y) + (isHi ? -8 : 16)) + '" text-anchor="' + an + '" class="tl ' + c + '">' + (isHi ? "High " : "Low ") + p.y.toFixed(1) + " ft · " + esc(clk(p.x)) + "</text>"); });
+  // rain: expected (striped) and, on outlook days, the high end (dashed outline); inches per hour
+  g.push('<text x="' + PL + '" y="' + (top + th + rg - 4) + '" class="ax">Rain (in/hr)' + (rn.some(function (q) { return q.six; }) ? " · 6-hour blocks: expected (striped) and high end (dashed), averaged per hour" : "") + "</text>");
+  [0, rtop / 2, rtop].forEach(function (v) { g.push('<text x="' + (PL - 4) + '" y="' + (RY(v) + 4) + '" class="ax" text-anchor="end">' + +v.toFixed(2) + "</text>"); });
+  g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ry0 + '" y2="' + ry0 + '" class="gl"/>');
+  rn.forEach(function (q) { var x0 = X(Math.max(a, q.a)) + 1, x1 = X(Math.min(b, q.b)) - 1; if (x1 <= x0) return;
+    if (q.six && q.hi > q.mid) g.push('<rect x="' + x0 + '" y="' + RY(q.hi) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.hi)) + '" class="rh"/>');
+    if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
+  var head = dayFull(k) + (r.worry === 3 ? " · Flood risk" : r.worry ? " · Keep an eye on it" : "");
+  var box = $("kday");
+  box.innerHTML = '<div class="kdh"><b>' + esc(head) + '</b><span>San Bruno tide (blended) and rain · tap to close</span></div>' +
+    '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(dayFull(k)) + ': tide and rain"><defs><pattern id="kstr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+    '<rect width="6" height="6" fill="var(--rain2)"/><rect width="1.8" height="6" fill="var(--rain)"/></pattern></defs>' + g.join("") + "</svg>";
+  box.hidden = false; box.focus();
+  clearTimeout(KT.timer); KT.timer = setTimeout(closeDay, 60000);
+}
+function closeDay() { clearTimeout(KT.timer); var b = $("kday"); if (b) b.hidden = true; }
+document.addEventListener("click", function (e) {
+  if (!document.documentElement.classList.contains("kdays")) return;
+  if (!$("kday").hidden) { closeDay(); return; }
+  var tr = e.target.closest && e.target.closest("#ktable tr[data-k]"); if (tr) openDay(tr.dataset.k);
+});
+document.addEventListener("keydown", function (e) {
+  if (!document.documentElement.classList.contains("kdays")) return;
+  if (e.key === "Escape") return closeDay();
+  var tr = e.target.closest && e.target.closest("#ktable tr[data-k]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDay(tr.dataset.k); }
+});
 // (the frame starts hidden, so this runs again when it is shown and gets a size)
 function kfit() {
   var tb = $("ktab"), sz = 12.5, k = $("ktab"), fit = function () { return k.scrollHeight <= k.clientHeight + 1; };
