@@ -3101,6 +3101,7 @@ function showTab(name) {
   document.getElementById("aqpi").classList.toggle("show", name === "aqpi");
   document.getElementById("kdays").classList.toggle("show", name === "kdays");
   if (name === "aqpi" || name === "kdays") showAqpi(name);
+  if (name === "kdays") { var kf = document.querySelector("#kdays iframe"); try { if (kf && kf.contentWindow) kf.contentWindow.postMessage({ kreset: 1 }, "*"); } catch (e) {} }   // tapping the tab shows the table again
   if (name === "sbabout") { fillSbAbout(); fitSbAbout(); }
   if (name === "outlook") renderOutlook();
   if (name === "map") showMapTab();

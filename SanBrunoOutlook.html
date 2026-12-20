@@ -168,9 +168,11 @@
   #ktab { position: relative; }
   #kday { position: absolute; inset: 0; background: var(--card); padding: 6px 10px; z-index: 5; }
   #kday[hidden] { display: none; }
-  #kday .kdh { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+  #kday .kdh { display: flex; gap: 12px; align-items: center; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+  #kday .kdh span { margin-left: auto; }
+  #kday .kback { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 999px; padding: 5px 14px; cursor: pointer; min-height: 32px; }
   #kday .kdh span { font-size: 11.5px; color: var(--muted); }
-  #kday svg { width: 100%; height: calc(100% - 24px); display: block; font-family: inherit; }
+  #kday svg { width: 100%; height: calc(100% - 36px); display: block; font-family: inherit; }
   #kday .ax { font-size: 11px; fill: var(--muted); } #kday .gl { stroke: var(--line); stroke-width: 1; }
   #kday .mh { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1; } #kday .fr { stroke: #c0392b; stroke-dasharray: 9 3 2 3; stroke-width: 2; }
   #kday .frl { font-size: 11px; font-weight: 700; fill: #c0392b; }
@@ -603,7 +605,7 @@ function openDay(k, note) {
     if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
   var head = dayFull(k) + (r.worry === 3 ? " · Flood risk" : r.worry ? " · Keep an eye on it" : "");
   var box = $("kday");
-  box.innerHTML = '<div class="kdh"><b>' + esc(head) + '</b><span>' + esc(note ? note + " · " : "") + 'San Bruno tide (blended) and rain · tap to close</span></div>' +
+  box.innerHTML = '<div class="kdh"><button type="button" class="kback">\u2039 Back to all days</button><b>' + esc(head) + '</b><span>' + esc(note ? note + " · " : "") + 'San Bruno tide (blended) and rain</span></div>' +
     '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(dayFull(k)) + ': tide and rain"><defs><pattern id="kstr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
     '<rect width="6" height="6" fill="var(--rain2)"/><rect width="1.8" height="6" fill="var(--rain)"/></pattern></defs>' + g.join("") + "</svg>";
   box.hidden = false; box.focus();
@@ -622,6 +624,7 @@ function kplay() {
   return fl.length ? ms + 1500 : 0;
 }
 window.addEventListener("message", function (e) {
+  if (e.source === window.parent && e.data && e.data.kreset) { kplayStop(); closeDay(); return; }
   if (e.source !== window.parent || !e.data || !e.data.kplay) return;
   var ms = kplay(); try { window.parent.postMessage({ kplayMs: ms }, "*"); } catch (x) {}
 });
