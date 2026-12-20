@@ -2624,8 +2624,10 @@ function sbBlocks(c, now) {
   var t = past.length ? past[past.length - 1].t1 : Math.floor((now - off) / H6) * H6 + off, end = now + (aq[aq.length - 1].x + 0.5) * 3600000, out = past.slice();
   for (; t < end && t < now + OL_AHEAD * 3600000; t += H6) {
     var hrs = aq.filter(function (q) { var m = now + q.x * 3600000; return m >= t && m < t + H6; });
-    var x = (t < now ? rainSum(p, t, now) : 0) + hrs.reduce(function (a, q) { return a + q.y; }, 0), hmax = Math.max.apply(null, hrs.map(function (q) { return q.y; }).concat([0]));
-    out.push({ t0: t, t1: t + H6, in: x, hr: hmax, r: Math.max(x / R.one, f1 ? hmax / f1 : 0), past: false });
+    var x = (t < now ? rainSum(p, t, now) : 0) + hrs.reduce(function (a, q) { return a + q.y; }, 0), hmax = Math.max.apply(null, hrs.filter(function (q) { return !q.e; }).map(function (q) { return q.y; }).concat([0]));
+    // hours filled from the 6-hour outlook are never rated (staff 2026-12-20: no flags on the rough part)
+    var rough = hrs.some(function (q) { return q.e; });
+    out.push({ t0: t, t1: t + H6, in: x, hr: hmax, r: Math.max(rough ? 0 : x / R.one, f1 ? hmax / f1 : 0), past: false });
   }
   R.blocks = out; R.src = "aqpi";
   return R;
