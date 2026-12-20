@@ -685,13 +685,13 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   var ws = watchStretches(eb, { F: F, F6: F6, highs: highs, red: T && T.red != null ? T.red : null }), tied = T && T.ok && T.red != null;
   if (ws.length) {   // the same table as the 3½-day view (staff 2026-12-20): When · Rain · How heavy · the nearest high tide
     var rows = ws.slice(0, 5).map(function (w) {
-      // storm size over the 6 hours, always; and for a possible cloudburst, also what it would be if most fell in one hour
-      // (staff 2026-12-20: the two together make sense of the row)
+      // How heavy as before (the rating, and its storm size over 6 hours or if most fell in one hour); the Rain column adds
+      // the 6-hour amount's own storm size (staff 2026-12-20)
       var yOf = function (T6) { var y = null; Object.keys(T6 || {}).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (w.hi >= T6[String(yy)]) y = yy; }); return y; };
-      var word = function (y) { return y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy"; };
-      var y6 = yOf(F6), y1 = yOf(F), r6 = y6 ? word(y6) + ", " + y6 + "-year storm" : F6 && F6["1"] != null ? "less than a 1-year storm (" + F6["1"].toFixed(2) + " in)" : "\u2013";
-      return { a: w.a, b: w.b, rain: "up to <span class='nw'>" + w.hi.toFixed(2) + " in</span> in 6 hours",
-        how: "<span class='m'>Over 6 hours:</span> " + r6 + (w.kind === "cb" && y1 ? "<br><span class='m'>If most fell in one hour:</span> " + word(y1) + ", " + y1 + "-year storm" : "") };
+      var y6 = yOf(F6), y = w.kind === "6h" ? y6 : yOf(F);
+      return { a: w.a, b: w.b, rain: "up to <span class='nw'>" + w.hi.toFixed(2) + " in</span> in 6 hours<br><span class='m'>" +
+          (y6 ? "a " + y6 + "-year 6-hour storm" : F6 && F6["1"] != null ? "less than a 1-year 6-hour storm (" + F6["1"].toFixed(2) + " in)" : "") + "</span>",
+        how: (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm " + (w.kind === "6h" ? "over 6 hours" : "if in one hour") + "</span>" };
     });
     out.push("<b>Days to keep an eye on</b> (amber bands): 6-hour stretches where the wetter possibility is Heavy rain over 6 hours" +
       (tied ? ", or where a cloudburst can\u2019t be ruled out within 6 hours of a high tide within half a foot of the flood-risk tide: it would be Heavy or worse if most of it fell in one hour" : "") + ". " +
