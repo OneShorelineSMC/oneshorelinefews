@@ -805,6 +805,8 @@ function dayStart(ms) { var d = new Date(ms); return Date.UTC(d.getUTCFullYear()
 function ymd(ms) { var d = new Date(ms); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"); }
 function fmt(ms, o) { return new Date(ms).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
 function fTime(ms) { return fmt(ms, { hour: "numeric", minute: "2-digit" }); }
+// a day line on the graphs' time axis, "Sun Dec 20" (staff 2026-12-20: dates on the kiosk axes)
+function axDay(ms) { return fmt(ms, { weekday: "short" }) + " " + fmt(ms, { month: "short", day: "numeric" }); }
 function fDay(ms) { return fmt(ms, { weekday: "short", month: "short", day: "numeric" }); }
 function relDay(ms, now) {
   var d = (dayStart(ms) - dayStart(now)) / 86400000;
@@ -2330,8 +2332,8 @@ function drawCreekCharts(st, now) {
       ticks: { display: show, stepSize: 6, autoSkip: false, maxRotation: 0, color: muted, font: { size: 10 },
         callback: function (v) {
           var rounded = Math.round((now + v * 3600000) / 3600000) * 3600000, hr = new Date(rounded).getUTCHours();
-          if (longW) return hr === 0 ? fmt(rounded, { weekday: "short" }) : hr === 12 ? "noon" : "";
-          return hr === 0 ? fmt(rounded, { weekday: "short" }) : fmt(rounded, { hour: "numeric" });
+          if (longW) return hr === 0 ? axDay(rounded) : hr === 12 ? "noon" : "";
+          return hr === 0 ? axDay(rounded) : fmt(rounded, { hour: "numeric" });
         } },
       afterBuildTicks: function (ax) {   // ticks on real clock hours (every 6 h)
         var first = Math.ceil(x0 / 21600000) * 21600000, out = [];
@@ -2889,8 +2891,8 @@ function drawSB(c, now, R, T) {
       afterBuildTicks: function (ax) { var o = [], f = Math.ceil(t0 / H6) * H6; for (var t = f; t <= t1; t += H6) o.push({ value: H(t) }); ax.ticks = o; },
       ticks: { display: show, color: muted, font: { size: 11 }, maxRotation: 0, autoSkip: false, callback: function (v) { var t = Math.round((now + v * 3600000) / 3600000) * 3600000;
         var hh = new Date(t).getUTCHours();
-        if (OL_PAST + OL_AHEAD <= 30) return hh === 0 ? fmt(t, { weekday: "short" }) : hh === 12 ? "noon" : fmt(t, { hour: "numeric" }).replace(":00", "");   // zoomed in: every 6 hours
-        return hh === 0 ? fmt(t, { weekday: "short" }) : hh === 12 ? "noon" : ""; } } };
+        if (OL_PAST + OL_AHEAD <= 30) return hh === 0 ? axDay(t) : hh === 12 ? "noon" : fmt(t, { hour: "numeric" }).replace(":00", "");   // zoomed in: every 6 hours
+        return hh === 0 ? axDay(t) : hh === 12 ? "noon" : ""; } } };
   };
   var y = function (min, max, step, unit) { return { min: min, max: max, afterFit: function (ax) { ax.width = 44; }, grid: { color: line },
     ticks: { stepSize: step, color: muted, font: { size: 11 }, padding: 2, callback: function (v) { return +v.toFixed(2) + (unit ? " " + unit : ""); } } }; };
