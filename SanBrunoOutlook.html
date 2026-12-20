@@ -173,6 +173,23 @@
   #kday { position: absolute; inset: 0; background: var(--card); padding: 6px 10px; z-index: 5; }
   #kday[hidden] { display: none; }
   #kgday { display: none; }
+  /* the phone page's day graph: a sheet over the page */
+  .day .dg { display: block; margin-top: 4px; font: inherit; font-size: 13px; font-weight: 700; color: var(--link); background: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+  html.kiosk .day .dg { display: none; }
+  #pday { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10000; display: flex; align-items: flex-end; justify-content: center; }
+  #pday[hidden] { display: none; }
+  #pday .psheet { background: var(--card); width: 100%; max-width: 640px; border-radius: 14px 14px 0 0; padding: 10px 10px 16px; max-height: 92vh; overflow: auto; position: relative; }
+  #pdayClose { position: absolute; right: 10px; top: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; min-height: 36px; cursor: pointer; }
+  #pday .kdh { display: block; padding-right: 90px; margin-bottom: 4px; } #pday .kdh b { display: block; font-size: 16px; color: var(--ink); } #pday .kdh span { font-size: 12.5px; color: var(--muted); } #pday .kback { display: none; }
+  #pday svg { width: 100%; height: auto; display: block; }
+  #pday .ax { font-size: 12px; fill: var(--muted); } #pday .gl { stroke: var(--line); stroke-width: 1; }
+  #pday .mh { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1; } #pday .fr { stroke: #c0392b; stroke-dasharray: 9 3 2 3; stroke-width: 2; }
+  #pday .frl { font-size: 11.5px; font-weight: 700; fill: #c0392b; }
+  #pday .tc { fill: none; stroke: var(--tide); stroke-width: 2.5; } #pday .tdot { fill: var(--tide); }
+  #pday .tl, #pday .rlab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+  #pday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #pday .tl.tn { fill: var(--w2); } #pday .tl.ta { fill: var(--w3); }
+  #pday .hv { stroke: #d9661f; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .8; } #pday .hvl { font-size: 11px; font-weight: 600; fill: #b45a00; }
+  #pday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   html.kgraph #ktab > h2, html.kgraph #ktable, html.kgraph #kfoot { display: none; }
   html.kgraph #kgday { display: flex; gap: 4px; margin: 0 0 4px; }
   html.kgraph #kday { position: absolute; inset: 44px 10px 4px; padding: 0; }
@@ -245,6 +262,9 @@
     <div class="days" id="days"><span class="empty">Loading…</span></div>
     <p class="note" id="dayNote"></p>
   </section>
+
+  <div id="pday" hidden role="dialog" aria-modal="true" aria-label="Tide and rain for one day"><div class="psheet">
+    <button type="button" id="pdayClose">Close ✕</button><div id="pdayBody"></div></div></div>
 
   <section class="card" id="ktab">
     <h2><button type="button" class="ktbtn kback2" id="ktBack">‹ Back</button>Day by day <span class="ktap">· tap a day to see its tide and rain</span><span class="kup2" id="kup3"></span></h2>
@@ -507,11 +527,12 @@ function render() {
       (d.burst ? '<span class="sub">' + esc(burstLine(d.burst)) + "</span>" : "");
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
-    h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + "</small></div><div>" + rain + "</div><div>" + tide + "</div>" +
+    h += '<div class="day"><div class="dn">' + esc(dayCol(d.k)) + "<small>" + esc(md(Date.parse(d.k + "T20:00:00Z"))) + '</small><button type="button" class="dg" data-k="' + d.k + '" aria-label="' + esc(dayFull(d.k)) + ': tide and rain graph">Graph \u203A</button></div><div>' + rain + "</div><div>" + tide + "</div>" +
       (r.worry ? '<div class="watch c' + r.worry + '">' + (r.cbOnly ? (r.worry === 3 ? "Flood risk: an Intense cloudburst near the " : "Keep an eye on this day: a cloudburst near the ") + t.v.toFixed(1) + " ft high tide can\u2019t be ruled out. If most of the high end\u2019s " + r.cbB.hi.toFixed(2) + " in from " + clk(r.cbB.a) + "\u2013" + clk(r.cbB.b) + " fell in one hour, it would be " + (r.cb >= 3 ? "Intense" : r.cb === 2 ? "Very heavy" : "Heavy") + "."
         : r.worry === 3 ? "Flood risk: a very heavy downpour (Intense) " + (d.hourly ? "is forecast" : "is possible") + " at the flood-risk tide." : "Keep an eye on this day: heavy rain " + (d.hourly ? "is forecast" : "is possible") + " within hours of a high tide.") + "</div>" : "") + "</div>";
   });
   $("days").innerHTML = h;
+  KT.rows = rows; KT.F = F; KT.flood = flood;   // for the day graphs (kiosk and phone)
   glance(rows, maxHi);
   if (document.documentElement.classList.contains("kiosk")) ktable(rows, F, flood);
   $("dayNote").textContent = "Rain is the total for the day over the watershed. The flood-risk tide is " + (flood != null ? flood.toFixed(1) + " ft" : "8.9 ft") +
@@ -588,7 +609,8 @@ function dayRain(k, a, b) {   // [{a, b, mid, hi}] for the day: hourly steps, el
 }
 function openDay(k, note, keep) {
   var r = KT.rows.filter(function (x) { return x.d.k === k; })[0]; if (!r) return;
-  var a = dayStart(k), b = a + 24 * H, W = 760, PL = 44, PR = 16, top = 30, th = 150, rg = 34, rh = 76, Hh = top + th + rg + rh + 26;
+  var ph = !document.documentElement.classList.contains("kiosk");   // the phone page: a narrower graph in a sheet (staff 2026-12-20)
+  var a = dayStart(k), b = a + 24 * H, W = ph ? 400 : 760, PL = ph ? 36 : 44, PR = ph ? 8 : 16, top = 30, th = ph ? 170 : 150, rg = 34, rh = ph ? 90 : 76, Hh = top + th + rg + rh + 26;
   var X = function (t) { return PL + (t - a) / (b - a) * (W - PL - PR); };
   var pts = (S.tpts || []).filter(function (p) { return p.x >= a - H && p.x <= b + H; }), B = window.LOOKUPS && LOOKUPS.sbTide ? LOOKUPS.sbTide() : {}, fl = KT.flood;
   var vs = pts.map(function (p) { return p.y; }).concat(fl != null ? [fl + 0.3] : []), lo = Math.floor(Math.min.apply(null, vs.concat([0])) - 0.5), hi = Math.ceil(Math.max.apply(null, vs.concat([6])) + 0.3);
@@ -604,8 +626,8 @@ function openDay(k, note, keep) {
   var wa = r.cbB ? r.cbB : r.d.ens && !r.d.hourly && r.d.blockAt && r.worry ? { a: r.d.blockAt - 6 * H, b: r.d.blockAt } : r.d.burst && r.worry ? r.d.burst : null;
   if (wa) g.push('<rect x="' + X(Math.max(a, wa.a)) + '" y="' + top + '" width="' + Math.max(2, X(Math.min(b, wa.b)) - X(Math.max(a, wa.a))) + '" height="' + (ry0 - top) + '" fill="' + (r.worry === 3 ? "rgba(192,57,43,.16)" : "rgba(239,159,39,.28)") + '"/>');
   // hour grid and labels
-  for (var hh = 0; hh <= 24; hh += 3) { var x = X(a + hh * H); g.push('<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + ry0 + '" class="gl"/>');
-    g.push('<text x="' + x + '" y="' + (ry0 + 16) + '" class="ax" text-anchor="middle">' + (hh === 0 || hh === 24 ? "midnight" : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
+  for (var hh = 0; hh <= 24; hh += ph ? 6 : 3) { var x = X(a + hh * H); g.push('<line x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + ry0 + '" class="gl"/>');
+    g.push('<text x="' + x + '" y="' + (ry0 + 16) + '" class="ax" text-anchor="' + (hh === 0 ? "start" : hh === 24 ? "end" : "middle") + '">' + (hh === 0 || hh === 24 ? "midnight" : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
   // tide: axis, reference lines, curve, highs and lows
   for (var v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) g.push('<text x="' + (PL - 4) + '" y="' + (Y(v) + 4) + '" class="ax" text-anchor="end">' + v + " ft</text>");
   if (B.mhhw != null) g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(B.mhhw) + '" y2="' + Y(B.mhhw) + '" class="mh"/><text x="' + (W - PR - 2) + '" y="' + (Y(B.mhhw) - 3) + '" class="ax rlab" text-anchor="end">average high tide ' + B.mhhw.toFixed(1) + " ft</text>");
@@ -618,7 +640,7 @@ function openDay(k, note, keep) {
     var lx = X(p.x), an = lx < PL + 80 ? "start" : lx > W - PR - 80 ? "end" : "middle";   // labels stay inside the graph
     g.push('<circle cx="' + lx + '" cy="' + Y(p.y) + '" r="3.5" class="tdot"/><text x="' + (an === "start" ? Math.max(lx - 4, PL + 2) : an === "end" ? Math.min(lx + 4, W - PR - 2) : lx) + '" y="' + (Y(p.y) + (isHi ? -8 : 16)) + '" text-anchor="' + an + '" class="tl ' + c + '">' + (isHi ? "High " : "Low ") + p.y.toFixed(1) + " ft · " + esc(clk(p.x)) + "</text>"); });
   // rain: expected (striped) and, on outlook days, the high end (dashed outline); inches per hour
-  g.push('<text x="' + PL + '" y="' + (top + th + rg - 4) + '" class="ax">Rain (in/hr)' + (rn.some(function (q) { return q.six; }) ? " · 6-hour blocks: expected (striped) and high end (dashed), averaged per hour" : "") + "</text>");
+  g.push('<text x="' + PL + '" y="' + (top + th + rg - 4) + '" class="ax">Rain (in/hr)' + (rn.some(function (q) { return q.six; }) ? (ph ? " · 6-hr blocks: expected striped, high end dashed" : " · 6-hour blocks: expected (striped) and high end (dashed), averaged per hour") : "") + "</text>");
   [0, rtop / 2, rtop].forEach(function (v) { g.push('<text x="' + (PL - 4) + '" y="' + (RY(v) + 4) + '" class="ax" text-anchor="end">' + +v.toFixed(2) + "</text>"); });
   g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ry0 + '" y2="' + ry0 + '" class="gl"/>');
   g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + RY(F1) + '" y2="' + RY(F1) + '" class="hv"/><text x="' + (W - PR - 2) + '" y="' + (RY(F1) - 3) + '" class="hvl rlab" text-anchor="end">Heavy: ' + F1.toFixed(2) + " in in an hour</text>");
@@ -626,10 +648,11 @@ function openDay(k, note, keep) {
     if (q.six && q.hi > q.mid) g.push('<rect x="' + x0 + '" y="' + RY(q.hi) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.hi)) + '" class="rh"/>');
     if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
   var head = dayFull(k) + (r.worry === 3 ? " · Flood risk" : r.worry ? " · Keep an eye on it" : "");
-  var box = $("kday");
+  var box = ph ? $("pdayBody") : $("kday");
   box.innerHTML = '<div class="kdh"><button type="button" class="kback">\u2039 Back to all days</button><b>' + esc(head) + '</b><span>' + esc(note ? note + " · " : "") + 'San Bruno tide (blended) and rain</span></div>' +
     '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(dayFull(k)) + ': tide and rain"><defs><pattern id="kstr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
     '<rect width="6" height="6" fill="var(--rain2)"/><rect width="1.8" height="6" fill="var(--rain)"/></pattern></defs>' + g.join("") + "</svg>";
+  if (ph) { $("pday").hidden = false; document.body.style.overflow = "hidden"; $("pdayClose").focus(); kdLabels(box.querySelector("svg"), PL, W - PR); return; }
   box.hidden = false; if (!keep) box.focus();
   kdLabels(box.querySelector("svg"), PL, W - PR);
   clearTimeout(KT.timer); if (!keep) KT.timer = setTimeout(closeDay, 60000);
@@ -681,9 +704,15 @@ function kgraph() {
     return '<button type="button" data-k="' + r.d.k + '" aria-pressed="' + (r.d.k === sel) + '"' + (r.worry ? ' class="w' + r.worry + '"' : "") + "><b>" + (r.worry ? "\u26A0\uFE0E " : "") + esc(pac(at, { weekday: "short" })) + "</b>" + esc(pac(at, { month: "numeric", day: "numeric" })) + "</button>"; }).join("");
   openDay(sel, null, true);
 }
+function closePhoneDay() { var p0 = $("pday"); if (p0 && !p0.hidden) { p0.hidden = true; document.body.style.overflow = ""; if (KT.from) KT.from.focus(); } }
 function closeDay() { clearTimeout(KT.timer); var b = $("kday"); if (b) b.hidden = true; }
 document.addEventListener("click", function (e) {
   var R0 = document.documentElement;
+  if (!R0.classList.contains("kiosk")) {   // the phone page
+    var dg = e.target.closest && e.target.closest(".dg"); if (dg) { KT.from = dg; openDay(dg.dataset.k); return; }
+    if (e.target.closest && (e.target.closest("#pdayClose") || e.target.id === "pday")) closePhoneDay();
+    return;
+  }
   if (e.target.closest && e.target.closest("#kgBack")) { try { window.parent.postMessage({ kback: 1 }, "*"); } catch (x) {} return; }
   if (e.target.closest && e.target.closest("#ktOpen")) { R0.classList.add("kdays", "ktbl"); kfit(); return; }
   if (e.target.closest && e.target.closest("#ktBack")) { R0.classList.remove("kdays", "ktbl"); closeDay(); return; }
@@ -696,6 +725,7 @@ document.addEventListener("click", function (e) {
   var tr = e.target.closest && e.target.closest("#ktable tr[data-k]"); if (tr) openDay(tr.dataset.k);
 });
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !document.documentElement.classList.contains("kiosk")) closePhoneDay();
   if (!document.documentElement.classList.contains("kdays")) return;
   if (e.key === "Escape") return closeDay();
   var tr = e.target.closest && e.target.closest("#ktable tr[data-k]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDay(tr.dataset.k); }
