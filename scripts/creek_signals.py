@@ -565,6 +565,6 @@ def creek_status(c, sens, tide, now, S):
             "rain": {"level": rain, "now": any(sig.get("raining") for g, sig in working), "driver": drv,
                      "working": len(working), "of": len(rain_gauges), "elevated": elevated,
                      "silent": silent},
-            "trend": trend and {k: trend.get(k) for k in ("trend", "ft_per_hr", "window_min")},
+            "trend": trend and {k: trend.get(k) for k in ("trend", "ft_per_hr", "window_min", "rising_fast")},   # rising_fast: the pages say "up 1.2 ft in the last hour"
             "tidal": tidal, "tide": tide if tidal else None, "reasons": reasons, "staff_notes": staff,
             "out_of_service": outs}
