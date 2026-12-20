@@ -481,13 +481,16 @@ function render() {
 // readings and flags as the list on the phone page, in short words
 function ktable(rows, F, flood) {
   var rng = function (a, b) { var x = clk(a), y = clk(b); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + "–" + y; };   // 4–5 PM
-  var h = "<thead><tr><th>Day</th><th>Expected<br>rain</th><th>High<br>end</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
+  var h = "<thead><tr><th>Day</th><th>Expected rain,<br>whole day</th><th>High end,<br>any 6 hours</th><th>Highest tide</th><th>Note</th></tr></thead><tbody>", split = false;
   rows.forEach(function (r) {
     var d = r.d, t = r.t, at = Date.parse(d.k + "T20:00:00Z");
-    if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out the forecast is less certain. High end: a 1 in 10 chance of more rain than this.</td></tr>'; }
+    if (d.ens && !d.hourly && !split) { split = true; h += '<tr class="sp"><td colspan="5">Further out the forecast is less certain. High end: the most rain that could fall within 6 hours (a 1 in 10 chance of more).</td></tr>'; }
     var rain = d.hi < 0.01 ? "Dry" : d.mid < 0.01 ? "Little" : inch(d.mid) + " in";
     var far = d.ens && !d.hourly;
-    var most = far && d.hi >= 0.05 && d.hi > d.mid + 0.04 ? inch(d.hi) + " in" : '<span class="sub">\u2013</span>';
+    // high end of the wettest 6 hours (staff 2026-12-20): what matters for flooding is how hard it can rain, not the day's total
+    // a flagged day shows the 6 hours its note is about (the ones near the high tide), so the two times agree
+    var hb = r.worry && r.cbB ? { hi: r.cbB.hi, a: r.cbB.a, b: r.cbB.b } : { hi: d.blockHi, a: d.blockAt - 6 * H, b: d.blockAt };
+    var most = far && hb.hi >= 0.05 ? inch(hb.hi) + ' in <span class="sub">' + esc(rng(hb.a, hb.b)) + "</span>" : '<span class="sub">\u2013</span>';
     var peak = d.burst ? "Heaviest: " + inch(d.burst.inch) + " in in " + esc(winWord(d.burst.minutes)) + " around " + esc(clk(d.burst.a + (d.burst.b - d.burst.a) / 2))   // no storm years on the kiosk
       : !far && d.hourMax >= 0.05 ? "Heaviest hour: " + inch(d.hourMax) + " in, " + esc(rng(d.hourAt - H, d.hourAt)) : "";
     var tide = t ? '<span class="' + (r.tl >= 2 ? "tl" + r.tl : "") + '">' + t.v.toFixed(1) + " ft</span> " + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">–</span>';
