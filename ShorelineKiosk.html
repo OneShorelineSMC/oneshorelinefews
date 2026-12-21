@@ -2766,7 +2766,10 @@ function renderSbNow(c, now, CSv) {
     // fit the column (an alert bar or a second gauge leaves less room): drop the note, then the last tides
     var cl = document.getElementById("cleft"), bx = cl.querySelector(".sbtide"), over = function () { return cl.scrollHeight > cl.clientHeight + 1; };
     if (bx && over()) { var nf = bx.querySelector(".sbtf"); if (nf) nf.remove(); }
-    while (bx && over() && bx.querySelectorAll(".sbt").length > 1) { var rs = bx.querySelectorAll(".sbt"); rs[rs.length - 1].remove(); }
+    var cut = false;
+    while (bx && over() && bx.querySelectorAll(".sbt").length > 1) { var rs = bx.querySelectorAll(".sbt"); rs[rs.length - 1].remove(); cut = true; }
+    // the title says what is left (staff 2026-12-20: "next 3 days" over a single tide)
+    if (bx && cut) bx.querySelector(".csub b").textContent = bx.querySelectorAll(".sbt").length === 1 ? "Next high tide" : "Next high tides";
     if (bx && over()) bx.remove();
   } catch (e) {}
   requestAnimationFrame(function () { (OL.charts || []).forEach(function (ch) { ch.resize(); });
