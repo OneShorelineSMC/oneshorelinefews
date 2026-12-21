@@ -1474,7 +1474,8 @@ function drawCharts(st, now) {
           pan: { enabled: fine, mode: "x", onPanComplete: syncView },
           zoom: { wheel: { enabled: fine, modifierKey: "ctrl" }, pinch: { enabled: false }, mode: "x", onZoomComplete: syncView } },
         tooltip: { callbacks: {
-        title: function (it) { var t = now + it[0].parsed.x * 3600000; return fmt(t, { weekday: "short" }) + " " + fTime(t); },
+        title: function (it) { var r = it[0].raw; if (r && r.s != null) return fmt(r.e, { weekday: "short" }) + " " + fTime(r.s) + "\u2013" + fTime(r.e);
+          var t = now + it[0].parsed.x * 3600000; return fmt(t, { weekday: "short" }) + " " + fTime(t); },
         label: function (it) { return (it.dataset.label || "") + ": " + it.parsed.y.toFixed(2); } } } },
       layout: { padding: { right: 6 } }, scales: { x: xScale(show) } };
   }
@@ -1483,10 +1484,13 @@ function drawCharts(st, now) {
     else D.charts[id] = new Chart($(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLine, fcBands] });
   }
   // rain: hourly totals, one graph per gauge on the same scale
-  function hourly(p) {   // every bin (an hour, or 15 min on the short ranges), dry ones as 0, so a bar is one bin wide at any zoom
+  // every bin (an hour, or 15 min on the short ranges), dry ones as 0, so a bar is one bin wide at any zoom. The bins
+  // end at now (staff 2026-12-20: a clock-hour bin drew the hour still under way out past now, labeled 4:30 at 4:11), so
+  // the newest bar is the last hour exactly, as in the readings box beside it; a bar's tooltip gives its span (s, e)
+  function hourly(p) {
     var bm = rainBinMin() * 60000, b = {};
-    p.forEach(function (x) { if (x.t > x0 && x.t <= now) { var hh = Math.ceil(x.t / bm) * bm; b[hh] = (b[hh] || 0) + x.v; } });
-    var o = []; for (var hh = Math.ceil(x0 / bm) * bm + bm; hh <= Math.ceil(now / bm) * bm; hh += bm) o.push({ x: H(hh) - bm / 7.2e6, y: b[hh] || 0 });
+    p.forEach(function (x) { if (x.t > x0 && x.t <= now) { var hh = now - Math.floor((now - x.t) / bm) * bm; b[hh] = (b[hh] || 0) + x.v; } });
+    var o = []; for (var hh = now; hh - bm >= x0; hh -= bm) o.unshift({ x: H(hh) - bm / 7.2e6, y: b[hh] || 0, s: hh - bm, e: hh });
     return o;
   }
   var series = st.rains.map(function (r) { return hourly(gpts(r.g.key)); });

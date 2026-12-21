@@ -2385,7 +2385,8 @@ function drawCreekCharts(st, now) {
 
   // Rain: hourly totals for each gauge, side by side (separate readings, never stacked)
   function hourly(p) {
-    var bins = {}; p.forEach(function (x) { if (x.t > x0 && x.t <= now) { var hh = Math.ceil(x.t / 3600000) * 3600000; bins[hh] = (bins[hh] || 0) + x.v; } });
+    // hours ending at now, so the newest bar stops at the Now line (staff 2026-12-20)
+    var bins = {}; p.forEach(function (x) { if (x.t > x0 && x.t <= now) { var hh = now - Math.floor((now - x.t) / 3600000) * 3600000; bins[hh] = (bins[hh] || 0) + x.v; } });
     return Object.keys(bins).filter(function (k) { return bins[k] > 0; }).map(function (k) { return { x: H(+k) - 0.5, y: bins[k] }; });
   }
   if (!dry) {
@@ -2941,7 +2942,7 @@ function drawSB(c, now, R, T) {
   var peak = Math.max.apply(null, sp.map(function (p) { return p.y; }).concat([0]));
   var ths = g ? (g.thresholds || []).filter(function (t) { return t.level <= 3 && !(t.value > peak + 2.5 && t.level > 1); }) : [];
   var smax = Math.max(ths.length ? ths[ths.length - 1].value + 0.4 : 2, peak + 0.4);
-  var hr = {}; if (rg) pts(rg.key).forEach(function (p) { if (p.t > t0 && p.t <= now) { var k = Math.ceil(p.t / 3600000) * 3600000; hr[k] = (hr[k] || 0) + p.v; } });
+  var hr = {}; if (rg) pts(rg.key).forEach(function (p) { if (p.t > t0 && p.t <= now) { var k = now - Math.floor((now - p.t) / 3600000) * 3600000; hr[k] = (hr[k] || 0) + p.v; } });   // hours ending at now
   var rainPast = Object.keys(hr).filter(function (k) { return hr[k] > 0; }).map(function (k) { return { x: H(+k) - 0.5, y: hr[k] }; });
   var rainFc = []; (R.src === "aqpi" ? [] : R.blocks).forEach(function (b) { if (b.past || !b.in) return; for (var t = Math.max(b.t0, now); t < Math.min(b.t1, t1); t += 3600000) rainFc.push({ x: H(t) + 0.5, y: b.in / 6 }); });
   var rtop = Math.max(0.1, Math.ceil(Math.max.apply(null, rainPast.concat(rainFc).map(function (p) { return p.y; }).concat([0])) * 10) / 10);
