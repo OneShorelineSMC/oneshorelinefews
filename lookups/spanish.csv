@@ -395,7 +395,7 @@ Wave readings and the marine forecast are not available right now.,,2,"Coastside
 Big waves forecast offshore: up to {ft} ft {when},,2,"Coast card at the top of every page, when a forecast period reaches WAVES_BIG_FT",display_text waves_card_big,,,2026-12-09
 Waves offshore now: about {ft} ft.,,2,"Coastside Tides page, Waves section, the sentence over the graph",display_text waves_sum_now,,,2026-12-09
 Forecast: up to {ft} ft {when}.,,2,"Coastside Tides page, Waves section, the sentence over the graph",display_text waves_sum_fc,,,2026-12-09
-Get ready for flooding,,2,"home page button, under the SMC Alert button",display_text prep_button,,,2026-12-09
+Be flood ready,,2,"home page button, under the SMC Alert button",display_text prep_button,,,2026-12-09
 "How to prepare, and where to get sandbags",,2,"Home, Creeks and Tides pages, under the alerts at the top, only while a flood alert, a creek status or a higher-than-usual tide is in effect",display_text prep_alert_line,,,2026-12-09
 "OneShoreline's flood preparedness page: six steps to take before winter, sandbag sites, flood insurance, and what to do during and after a flood.",,2,Creeks page About (the About tab),display_text prep_about,,,2026-12-09
 No NWS flood alerts,,2,"Creeks and rain card at the top of Home and Creeks, when NWS has no flood product but a OneShoreline creek gauge has an alert",display_text creek_card_nws_none,,,2026-12-09
