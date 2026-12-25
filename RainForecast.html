@@ -21,8 +21,8 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
   crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="lookups.js?v=20261220a"></script>
-<script src="tide_season.js?v=20261220a"></script>
+<script src="lookups.js?v=20261224a"></script>
+<script src="tide_season.js?v=20261224a"></script>
 <style>
   :root { --bg: #f0f4f8; --card: #ffffff; --ink: #003B5C; --text: #22303f; --muted: #5d6d80; --line: #e3e8ee; --brand: #0A5587; --link: #0a5587;
     --meas: #1e88e5; --tidetbl: #4a4f55; --mhhw: #5f6b78; --red: #c0392b; --minor: #a35f00; --oneyear: #003B5C; --band: rgba(30,136,229,.13); --med: #8a96a3;
@@ -40,8 +40,9 @@
   header .wrap { display: flex; align-items: center; gap: 11px; }
   header img { width: 36px; height: 36px; flex: none; }
   header h1 { font-size: 19px; margin: 0; line-height: 1.15; }
-  header .org { font-size: 12.5px; opacity: .85; }
+  header .org { font-size: 13px; opacity: .9; }
   header a { color: #fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag { background: transparent; color: #ffb74d; border-color: #ffb74d; } }
   .h911 { margin-left: auto; flex: none; white-space: nowrap; text-align: right; font-size: 14px; font-weight: 700; line-height: 1.25; color: #fff; }
   @media (max-width: 640px) { .h911 { font-size: 12px; max-width: 9.4em; white-space: normal; } }
   main { padding: 12px 16px 40px; }
@@ -58,27 +59,27 @@
   .seg button:focus-visible, .btn:focus-visible { outline: 3px solid #1e6fd9; outline-offset: 2px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .tile { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
-  .tile .k { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+  .tile .k { font-size: 13.5px; color: var(--muted); line-height: 1.3; }
   .tile .v { font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .tile .v small { font-size: 14px; font-weight: 600; color: var(--muted); }
-  .tile .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tile .s { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
   .tile.hit { background: var(--hit); }
   .chartbox { position: relative; height: 340px; }
-  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
   .tablewrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12.5px; color: var(--muted); font-weight: 600; border-top: 0; }
+  th { font-size: 13.5px; color: var(--muted); font-weight: 600; border-top: 0; }
   td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #months td:first-child, #events td:first-child, #proj td:first-child { white-space: nowrap; }
-  .sm { display: block; font-size: 12.5px; color: var(--muted); }
+  .sm { display: block; font-size: 13.5px; color: var(--muted); }
   .up { color: var(--red); font-weight: 600; }
   ul.plain { margin: 6px 0 0; padding-left: 20px; }
   details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
   details.guide { margin: 10px 0 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sel); color: var(--text); }
   details.guide p { margin: 6px 0 0; line-height: 1.45; }
-  details.legend { margin-top: 8px; font-size: 12.5px; }
-  details.legend summary { font-size: 13px; }
+  details.legend { margin-top: 8px; font-size: 14px; }
+  details.legend summary { font-size: 14.5px; }
   details p, details li { font-size: 14px; }
   code { font-size: 12.5px; }
   a { color: var(--link); }
@@ -94,31 +95,35 @@
 
   /* RRFS page */
   :root { --fc: rgba(126,87,194,.55); --fcline: #7e57c2; --e6range: rgba(126,87,194,.28); --e6shade: rgba(126,87,194,.06); --amber: rgba(239,159,39,.40); --amber2: rgba(239,159,39,.62); }
+  /* chart colors (staff 2026-12-25): the canvas reads these, so dark mode gets lighter lines and text */
+  :root { --tide: #0A5587; --tred: #c0392b; --rainax: #6b4fa8; --mh: #5f6b78; --tbl: #9aa6b2; --halo: rgba(255,255,255,.92); --hit: #b34700; --tn: #a35f00; --ta: #b0281a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tide: #6cb4f0; --tred: #ff7b6e; --rainax: #b9a3ec; --mh: #8e9bab; --tbl: #66727f; --halo: rgba(23,34,46,.92); --hit: #ffa45c; --tn: #ffb74d; --ta: #ff8a80; --fcline: #a990e8; --fc: rgba(169,144,232,.6); --e6range: rgba(169,144,232,.36); } }
+  :root[data-theme="dark"] { --tide: #6cb4f0; --tred: #ff7b6e; --rainax: #b9a3ec; --mh: #8e9bab; --tbl: #66727f; --halo: rgba(23,34,46,.92); --hit: #ffa45c; --tn: #ffb74d; --ta: #ff8a80; --fcline: #a990e8; --fc: rgba(169,144,232,.6); --e6range: rgba(169,144,232,.36); }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 10px; margin-top: 10px; }
   .mini { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 6px; }
-  .mini h3 { font-size: 14.5px; margin: 0; color: var(--ink); display: flex; justify-content: space-between; gap: 8px; }
-  .mini h3 span { font-weight: 400; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-  .mini .cb { position: relative; height: 120px; margin-top: 4px; }
-  .mini .cb.tall { height: 200px; }
-  .mini .tt { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-  .mini .nar { font-size: 12.5px; color: var(--ink); margin-top: 4px; line-height: 1.4; }
+  .mini h3 { font-size: 16px; margin: 0; color: var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; }
+  .mini h3 span { font-weight: 400; font-size: 13.5px; color: var(--muted); }
+  .mini .cb { position: relative; height: 130px; margin-top: 4px; }
+  .mini .cb.tall { height: 220px; }
+  .mini .tt { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .mini .nar { font-size: 14px; color: var(--ink); margin-top: 4px; line-height: 1.4; }
   .mini .nar div + div { margin-top: 2px; }
   .mini .nar .e6 > div + div { margin-top: 8px; }   /* the 11-day lines: a little air between the parts */
-  .mini .nar .hit { color: #b34700; }
+  .mini .nar .hit { color: var(--hit); }
   .mini .nar .m { color: var(--muted); }
-  .mini details.sbn { margin-top: 6px; font-size: 12.5px; line-height: 1.4; border-left: 3px solid #efa23a; padding: 2px 0 2px 8px; }
+  .mini details.sbn { margin-top: 6px; font-size: 14px; line-height: 1.4; border-left: 3px solid #efa23a; padding: 2px 0 2px 8px; }
   .mini details.sbn summary { cursor: pointer; font-weight: 600; color: var(--ink); }
   .mini details.sbn p { margin: 4px 0 0; }
-  .mini .key { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .mini .nar table.ht { border-collapse: collapse; margin-top: 3px; font-size: 12px; width: 100%; min-width: 0; }
+  .mini .key { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .mini .nar table.ht { border-collapse: collapse; margin-top: 3px; font-size: 13.5px; width: 100%; min-width: 0; }
   .mini .nar table.ht th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 8px 2px 0; }
   .mini .nar table.ht td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .mini .nar table.ht .nw { white-space: nowrap; }
   .mini .nar .htw { overflow-x: auto; }   /* phones (staff, 2026-11-22): 3 columns that wrap, and a sideways scroll as a backstop */
   .mini { min-width: 0; }
-  .mini .nar table.ht tr.at td { color: #b0281a; font-weight: 600; }
+  .mini .nar table.ht tr.at td { color: var(--ta); font-weight: 600; }
   .mini .nar table.ht tr.nr td:first-child, .mini .nar table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #d9661f; padding-left: 7px; } .mini .nar table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #b0281a; } .mini .nar table.ht tr.nr td { background: rgba(239,159,39,.10); }
-  .mini .nar table.ht .tn { color: #a35f00; font-weight: 600; } .mini .nar table.ht .ta { color: #b0281a; font-weight: 600; }
+  .mini .nar table.ht .tn { color: var(--tn); font-weight: 600; } .mini .nar table.ht .ta { color: var(--ta); font-weight: 600; }
   [data-theme="dark"] .mini .nar table.ht .tn { color: #ffa726; } [data-theme="dark"] .mini .nar table.ht .ta, [data-theme="dark"] .mini .nar table.ht tr.at td { color: #f47c79; }
   .fcs { background: repeating-linear-gradient(-45deg, var(--fcline) 0 1.6px, transparent 1.6px 4.2px), rgba(126,87,194,.22) !important; }
   .mini.hot { border-color: #ef9f27; box-shadow: inset 3px 0 0 #ef9f27; }
@@ -131,7 +136,7 @@
   #map { height: 480px; border-radius: 10px; margin-top: 10px; }
   @media (max-width: 640px) { #map { height: 380px; } }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
-  .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; align-items: center; }
+  .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); margin-top: 6px; align-items: center; }
   .hl { background: var(--warnbg); color: var(--warnink); border-radius: 6px; padding: 0 5px; white-space: nowrap; }
   .leaflet-control-attribution a { text-decoration: underline; }
 </style>
@@ -217,12 +222,12 @@
     </div>
     <div class="lg">
       <span>Tide, right axis (ft NAVD88; San Bruno: San Francisco, Alameda and Redwood City blended by distance):</span>
-      <span><i class="sw" style="background:none;border-top:2.5px solid #0A5587;border-radius:0;height:0;width:16px"></i>NOAA projection</span>
-      <span><i class="sw" style="background:none;border-top:3px dotted #0A5587;border-radius:0;height:0;width:16px"></i>estimate after it (table + recent offset)</span>
-      <span><i class="sw" style="background:none;border-top:1.5px solid #9aa6b2;border-radius:0;height:0;width:16px"></i>tide table</span>
-      <span><i class="sw" style="background:none;border-top:2px dashed #5f6b78;border-radius:0;height:0;width:16px"></i>MHHW (average high tide)</span>
-      <span><i class="sw" style="background:none;border-top:2px dashed #c0392b;border-radius:0;height:0;width:16px"></i>flood-risk tide, on the two creeks where the tide drives flooding: San Bruno (8.9 ft; provisional) and Belmont (6.32 ft, from its rain + tide alarm). The other bayside creeks flood from upstream capacity: their tide is shown for context, with no tide flags.</span>
-      <span><i class="sw" style="background:#0A5587;border-radius:50%;width:7px;height:7px"></i>high tide above MHHW, with its time</span>
+      <span><i class="sw" style="background:none;border-top:2.5px solid var(--tide);border-radius:0;height:0;width:16px"></i>NOAA projection</span>
+      <span><i class="sw" style="background:none;border-top:3px dotted var(--tide);border-radius:0;height:0;width:16px"></i>estimate after it (table + recent offset)</span>
+      <span><i class="sw" style="background:none;border-top:1.5px solid var(--tbl);border-radius:0;height:0;width:16px"></i>tide table</span>
+      <span><i class="sw" style="background:none;border-top:2px dashed var(--mh);border-radius:0;height:0;width:16px"></i>MHHW (average high tide)</span>
+      <span><i class="sw" style="background:none;border-top:2px dashed var(--tred);border-radius:0;height:0;width:16px"></i>flood-risk tide, on the two creeks where the tide drives flooding: San Bruno (8.9 ft; provisional) and Belmont (6.32 ft, from its rain + tide alarm). The other bayside creeks flood from upstream capacity: their tide is shown for context, with no tide flags.</span>
+      <span><i class="sw" style="background:var(--tide);border-radius:50%;width:7px;height:7px"></i>high tide above MHHW, with its time</span>
       <span><i class="sw" style="background:repeating-linear-gradient(-45deg,#b0281a 0 1.6px,transparent 1.6px 4.2px),#b0281a38"></i>rain bar: Intense rain within 6 hours of a high tide at the flood-risk tide (San Bruno, Belmont): flood risk</span>
     </div>
     </details>
@@ -292,6 +297,8 @@ function win(m) { return m < 60 ? m + " min" : (m / 60) + " hr"; }
 function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function title(s) { return String(s || "").toLowerCase().replace(/\b\w/g, function (x) { return x.toUpperCase(); }); }
 
+// the graphs take their colors when drawn: redraw them when the phone switches between light and dark (staff 2026-12-25)
+try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { render(); }); } catch (e) {}
 function render() {
   if (!D) return;
   var P = D.products || {}, C = D.creeks || {}, ids = Object.keys(C);
@@ -458,13 +465,16 @@ var bandPlugin = { id: "bands", afterDatasetsDraw: function (ch) {
   var xs = ch.scales.x, ys = ch.scales.y, c = ch.ctx; c.save();
   /* The rain part gets a caption (staff, 2026-11-22: the EOC looks at one graph, not the legend at the top). The tide
      lines are named in the key under the graph (labels on the lines collided with the tide times). */
-  c.font = "600 10.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.lineJoin = "round";
+  c.font = "600 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.lineJoin = "round";
   var y2s = ch.scales.y2;
   if (o.rainCap) {
     var ry = y2s ? ys.top + (ys.bottom - ys.top) * (1 - RAIN_SHARE) + 1 : ys.top + 2;
-    c.font = "600 10.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.textAlign = "left"; c.textBaseline = "top";
-    c.strokeStyle = "rgba(255,255,255,.92)"; c.lineWidth = 3.5; c.strokeText(o.rainCap, xs.left + 4, ry);
-    c.fillStyle = "#6b4fa8"; c.fillText(o.rainCap, xs.left + 4, ry);
+    c.font = "600 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.textAlign = "left"; c.textBaseline = "top";
+    var cap = o.rainCap, room = xs.right - xs.left - 8;   // a phone: the short caption (the key says the rest)
+    if (c.measureText(cap).width > room) cap = cap.replace("Rain per hour (after the shading: averaged over 6 hours)", "Rain per hour (6-hour average after shading)");
+    if (c.measureText(cap).width > room) cap = cap.replace(/ \(.*\)$/, "");
+    c.strokeStyle = css("--halo"); c.lineWidth = 3.5; c.strokeText(cap, xs.left + 4, ry);
+    c.fillStyle = css("--rainax"); c.fillText(cap, xs.left + 4, ry);
   }
   c.textBaseline = "alphabetic"; c.lineWidth = 1;
   // high tides above MHHW: a dot at each peak with its time
@@ -473,10 +483,12 @@ var bandPlugin = { id: "bands", afterDatasetsDraw: function (ch) {
     var y2 = ch.scales.y2; if (!y2) return;
     var x = xs.getPixelForValue(w.peak), y = y2.getPixelForValue(w.v);
     if (x < xs.left || x > xs.right) return;
-    c.fillStyle = w.flood ? "#c0392b" : "#0A5587"; c.beginPath(); c.arc(x, y, 3.2, 0, 2 * Math.PI); c.fill();
-    c.font = "10.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.textAlign = x > xs.right - 30 ? "right" : x < xs.left + 30 ? "left" : "center";
-    if (x - lastX < 52) return;   // too close to the last time label: the dot only (the times are in the lines below)
-    lastX = x; c.fillStyle = w.flood ? "#c0392b" : "#0A5587"; c.fillText(clk(w.peak), x, y - 6);
+    c.fillStyle = w.flood ? css("--tred") : css("--tide"); c.beginPath(); c.arc(x, y, 3.2, 0, 2 * Math.PI); c.fill();
+    c.font = "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.textAlign = x > xs.right - 30 ? "right" : x < xs.left + 30 ? "left" : "center";
+    var lw = c.measureText(clk(w.peak)).width, lx = c.textAlign === "left" ? x : c.textAlign === "right" ? x - lw : x - lw / 2;
+    if (lx < lastX + 8) return;   // would touch the last time label: the dot only (the times are in the lines below)
+    lastX = lx + lw; c.strokeStyle = css("--halo"); c.lineWidth = 3; c.strokeText(clk(w.peak), x, y - 6);   // a halo, so the flood-risk line doesn't strike through
+    c.fillStyle = w.flood ? css("--tred") : css("--tide"); c.fillText(clk(w.peak), x, y - 6);
   });
   c.restore(); } };
 /* San Bruno's drop-down note (staff, 2026-11-22), in the words of the kiosk's San Bruno About: what the flood-risk tide
@@ -497,10 +509,10 @@ function miniKey(tide, sb, T) {
   var stp = function (c) { return "background:repeating-linear-gradient(-45deg," + c + " 0 1.6px,transparent 1.6px 4.2px)," + c + "38;"; };   // striped, as the bars
   return sw(bar + stp("#7e57c2"), "rain") + sw(bar + stp("#e08a14"), "Heavy rain") +
     (tide ? (T && T.red != null ? sw(bar + stp("#b0281a"), "Intense rain within 6 hours of a flood-risk tide") : "") +
-      sw(ln + "border-top:2.5px solid #0A5587", "tide, NOAA projection") + sw(ln + "border-top:3px dotted #0A5587", "tide estimate") + sw(ln + "border-top:1.5px solid #9aa6b2", "tide table") +
-      (T && T.ok && T.red != null ? sw(ln + "border:0;height:2px;background:repeating-linear-gradient(90deg,#c0392b 0 6px,transparent 6px 8px,#c0392b 8px 10px,transparent 10px 12px)", "flood-risk tide " + T.red.toFixed(sb ? 1 : 2) + " ft") : "") +
-      (T && T.ok ? sw(ln + "border-top:1.5px dashed #5f6b78", "average high tide " + T.mhhw.toFixed(1) + " ft") : "") +
-      sw("display:inline-block;width:8px;height:8px;border-radius:50%;background:#0A5587;margin-right:4px;vertical-align:0", "peak of a high tide above average, with its time") : "");
+      sw(ln + "border-top:2.5px solid var(--tide)", "tide, NOAA projection") + sw(ln + "border-top:3px dotted var(--tide)", "tide estimate") + sw(ln + "border-top:1.5px solid var(--tbl)", "tide table") +
+      (T && T.ok && T.red != null ? sw(ln + "border:0;height:2px;background:repeating-linear-gradient(90deg,var(--tred) 0 6px,transparent 6px 8px,var(--tred) 8px 10px,transparent 10px 12px)", "flood-risk tide " + T.red.toFixed(sb ? 1 : 2) + " ft") : "") +
+      (T && T.ok ? sw(ln + "border-top:1.5px dashed var(--mh)", "average high tide " + T.mhhw.toFixed(1) + " ft") : "") +
+      sw("display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tide);margin-right:4px;vertical-align:0", "peak of a high tide above average, with its time") : "");
 }
 // The watersheds without a creek gauge that get a graph (graph = yes in lookups/ungauged_watersheds.csv), keyed for element ids
 function wsGraphs() {
@@ -625,11 +637,11 @@ function miniSet(boxId, C, P, top, E6) {
       // a grid line at each midnight, and each day's name at its noon, in the middle of the day it names
       scales: { x: { type: "linear", min: x0, max: x1, offset: false,
         grid: { color: E6 ? function (c) { return c.tick && hourOf(c.tick.value) === 12 ? "transparent" : grid; } : grid },
-        ticks: { color: muted, autoSkip: false, maxRotation: 0, font: { size: 10.5 }, align: E6 ? "center" : "inner", callback: E6 ? tickLabelD : tickLabel },
+        ticks: { color: muted, autoSkip: false, maxRotation: 0, font: { size: 12 }, align: E6 ? "center" : "inner", callback: E6 ? tickLabelD : tickLabel },
         afterBuildTicks: E6 ? dayTicksMid : dayTicks(P === "15") },
         y: { position: "left", min: 0, max: T && T.ok ? yTop / RAIN_SHARE : yTop, grid: { color: grid }, afterFit: function (ax) { ax.width = 40; },
           afterBuildTicks: function (ax) { ax.ticks = [0, yTop / 2, yTop].map(function (v) { return { value: v }; }); },
-          ticks: { color: "#6b4fa8", font: { size: 10.5 }, callback: function (v) { return (v ? String(+v.toFixed(3)).replace(/^0\./, ".") : "0") + '"'; } } } } };
+          ticks: { color: css("--rainax"), font: { size: 12 }, callback: function (v) { return (v ? String(+v.toFixed(3)).replace(/^0\./, ".") : "0") + '"'; } } } } };
     var data = { datasets: [
       { type: "bar", yAxisID: "y", data: avg, backgroundColor: barCol(heavy, hot, false), borderColor: barCol(heavy, hot, true), borderWidth: 1, barPercentage: 0.9, categoryPercentage: 1, grouped: false, order: 3 },
       { type: "line", yAxisID: "y", data: mx, borderColor: css("--fcline"), borderWidth: 1.25, borderDash: [3, 3], pointRadius: 0, order: 2 }] };
@@ -638,7 +650,7 @@ function miniSet(boxId, C, P, top, E6) {
       var tr = T.hi - T.lo, tmax = T.hi + tr * 0.14;   // headroom for the high-tide times
       opts.scales.y2 = { position: "right", min: tmax - (tmax - T.lo) / TIDE_SHARE, max: tmax, grid: { drawOnChartArea: false }, afterFit: function (ax) { ax.width = 40; },
         afterBuildTicks: function (ax) { var st = Math.max(2, Math.ceil(tr / 2 / 2) * 2), out = []; for (var v = Math.ceil(T.lo / st) * st; v <= T.hi; v += st) out.push({ value: v }); ax.ticks = out; },
-        ticks: { color: "#0A5587", font: { size: 10.5 }, callback: function (v) { return v + " ft"; } } };
+        ticks: { color: css("--tide"), font: { size: 12 }, callback: function (v) { return v + " ft"; } } };
       T.sets.forEach(function (d) { d.yAxisID = "y2"; d.order = 1; data.datasets.push(d); });
     }
     if (charts[id]) { charts[id].data = data; charts[id].options = opts; charts[id].update(); }
@@ -902,11 +914,11 @@ function tideSets(id, x0, x1) {
   var mx = Math.max.apply(null, ys), lo = Math.floor(Math.min.apply(null, ys)), hi = Math.ceil(Math.max(mx, isFinite(red) && red - mx < 1.5 ? red : -Infinity) + 0.2);
   var line = function (y, c, dash, w) { return { type: "line", data: [{ x: x0, y: y }, { x: x1, y: y }], borderColor: c, borderDash: dash, borderWidth: w, pointRadius: 0 }; };
   var sets = [
-    { type: "line", data: tp, borderColor: "#9aa6b2", borderWidth: 1, pointRadius: 0, tension: 0.3 },
-    { type: "line", data: tf, borderColor: "#0A5587", borderWidth: 2.25, pointRadius: 0, tension: 0.3 },
-    { type: "line", data: te, borderColor: "#0A5587", borderWidth: 2.25, borderDash: [0.1, 4], borderCapStyle: "round", pointRadius: 0, tension: 0.3 },
-    line(mh, "#5f6b78", [5, 4], 1)];
-  if (isFinite(red) && red <= hi) sets.push(line(red, "#c0392b", [8, 3, 2, 3], 1.5));
+    { type: "line", data: tp, borderColor: css("--tbl"), borderWidth: 1, pointRadius: 0, tension: 0.3 },
+    { type: "line", data: tf, borderColor: css("--tide"), borderWidth: 2.25, pointRadius: 0, tension: 0.3 },
+    { type: "line", data: te, borderColor: css("--tide"), borderWidth: 2.25, borderDash: [0.1, 4], borderCapStyle: "round", pointRadius: 0, tension: 0.3 },
+    line(mh, css("--mh"), [5, 4], 1)];
+  if (isFinite(red) && red <= hi) sets.push(line(red, css("--tred"), [8, 3, 2, 3], 1.5));
   var f0 = tf.length ? tf[0].x : Infinity, f1 = tf.length ? tf[tf.length - 1].x : -Infinity, e0 = te.length ? te[0].x : Infinity;
   var tag = function (arr, src) { return arr.map(function (p) { return { x: p.x, y: p.y, src: src }; }); };
   var best = tag(tp.filter(function (p) { return p.x < f0 && p.x < e0 && p.x >= x0; }), "tide table").concat(tag(tf, "NOAA projection"), tag(te.filter(function (p) { return p.x > f1; }), "estimate"));

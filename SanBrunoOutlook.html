@@ -51,6 +51,20 @@
   header .h911 { margin-left: auto; font-size: 13px; font-weight: 700; text-align: right; }
   .tag { font-size: 11px; font-weight: 700; letter-spacing: .05em; background: rgba(255,255,255,.2); padding: 2px 7px; border-radius: 999px; vertical-align: middle; }
   main { padding: 14px 14px 30px; display: grid; gap: 14px; }
+  /* the public top: forecast note, three actions, jump links (hidden on the kiosk) */
+  .pubtop { display: grid; gap: 8px; }
+  .fcnote { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--text); background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; padding: 10px 12px; }
+  .acts { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 640px) { .acts { grid-template-columns: repeat(3, 1fr); } }
+  .act { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--brand); color: var(--brand); background: var(--card); font-weight: 700; font-size: 15.5px; text-decoration: none; }
+  .act.pri { background: var(--brand); color: #fff; }
+  .jump { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; background: var(--bg); scrollbar-width: none; }
+  .jump a { flex: none; font-size: 13.5px; font-weight: 600; color: var(--link); text-decoration: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; }
+  .h2s { font-size: .7em; font-weight: 600; color: var(--muted); }
+  .e911n { font-size: 13px; }
+  html.kiosk .pubtop, html.kiosk .jump, html.kiosk .e911n { display: none; }
+  main > section { scroll-margin-top: 52px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .act { color: #8cc8ff; border-color: #8cc8ff; } :root:not([data-theme="light"]) .act.pri { background: #8cc8ff; color: #0f1720; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
   h2 { margin: 0 0 10px; font-size: 19px; color: var(--ink); }
   .sm { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
@@ -229,7 +243,7 @@
 <header><div class="wrap">
   <img src="img/oneshoreline-mark-white.png" alt="">
   <div><h1>San Bruno Rain &amp; Tide Outlook <span class="tag">BETA</span></h1><div class="org">OneShoreline Flood Early Warning</div></div>
-  <div class="h911">In an emergency, call 911.</div>
+  <div class="h911" data-text="e911">In an emergency, call 911.</div>
 </div></header>
 <nav aria-label="Pages">
   <a href="index.html"><span class="i" aria-hidden="true">🏠</span>Home</a>
@@ -239,9 +253,19 @@
   <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
 </nav>
 <main>
+  <section class="pubtop" aria-label="Start here">
+    <p class="fcnote"><b>This page is a forecast, not a warning.</b> It looks ahead at rain and Bay tides. For what the creek is doing now, see current conditions.</p>
+    <div class="acts">
+      <a class="act pri" href="Creeks.html#sanbruno">See current conditions <span aria-hidden="true">›</span></a>
+      <a class="act" href="https://www.oneshoreline.org/flood-preparedness" data-href="url_prep"><span data-text="prep_button">Be flood ready</span> <span aria-hidden="true">›</span></a>
+      <a class="act" href="https://www.smcgov.org/dem/smc-alert" data-href="url_smc_alert" target="_blank" rel="noopener"><span data-text="smc_alert_button">Get emergency alerts: SMC Alert</span> <span aria-hidden="true">›</span></a>
+    </div>
+  </section>
+  <nav class="jump" aria-label="On this page"><a href="#nowCard">Right now</a><a href="#hero">Next 11 days</a><a href="#dayCard">Day by day</a><a href="#explain">What this means</a></nav>
+
   <!-- Right now first (user testing, 2026-12-20: people come back here for updates); the kiosk hides it -->
   <section class="card" id="nowCard">
-    <h2>Right now</h2>
+    <h2>Right now <span class="h2s">· current conditions</span></h2>
     <div class="now">
       <div class="row"><div class="k">Creek</div><div class="v" id="nowCreek"><span class="empty">Loading…</span></div></div>
       <div class="row"><div class="k">Weather alerts</div><div class="v" id="nowNws"><span class="empty">Loading…</span></div></div>
@@ -256,7 +280,7 @@
     <span class="kup" id="kup"></span>
   </section>
 
-  <section class="card">
+  <section class="card" id="dayCard">
     <h2><span class="ktt">Day by day</span><button type="button" class="ktbtn" id="ktOpen">See it as a table ›</button><span class="kup2" id="kup2"></span></h2>
     <div class="glance" id="glance" aria-hidden="true"></div>
     <div class="days" id="days"><span class="empty">Loading…</span></div>
@@ -312,13 +336,14 @@
     <p>Sources: rain from the Bay Area <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">AQPI</a> forecasts published by CW3E
       (NOAA's RRFS model and AQPI's 6-hour ensemble), averaged over the San Bruno Creek watershed. Tides from NOAA, blended from San Francisco, Alameda and
       Redwood City. Creek status from OneShoreline's gauges. Weather alerts from the National Weather Service, for the area around the lower creek.</p>
-    <p>More detail: <a href="Creeks.html">Creeks</a> · <a href="Tides.html">Tides</a> · <a href="RainForecast.html">AQPI rain forecast by watershed</a> (graphs, staff).</p>
+    <p>More detail: <a href="Creeks.html#sanbruno">San Bruno Creek now</a> · <a href="Tides.html">Tides</a></p>
+    <p class="e911n"><b>In an emergency, call 911.</b> This page shows a forecast; no one is watching it to send help.</p>
   </section>
 </main>
 
-<script src="lookups.js?v=20261220a"></script>
-<script src="tide_season.js?v=20261220a"></script>
-<script src="creek_status.js?v=20261220a"></script>
+<script src="lookups.js?v=20261224a"></script>
+<script src="tide_season.js?v=20261224a"></script>
+<script src="creek_status.js?v=20261224a"></script>
 <script>
 "use strict";
 var POINT = "37.630,-122.410";   // San Bruno Creek near First Avenue and the eastern avenues

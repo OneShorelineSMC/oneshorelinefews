@@ -223,7 +223,7 @@
     tide_bay_sf_note: "San Francisco’s gauge, which agencies and the news often quote, reads about 1 ft lower and peaks about an hour earlier than Redwood City.",
     tide_bay_stretch_note: "Redwood City fits the mid-county shoreline best. From Brisbane to Burlingame, high tides run a little lower and earlier; toward East Palo Alto, a little higher and later.",
     url_prep: "https://www.oneshoreline.org/flood-preparedness",
-    prep_button: "Get ready for flooding",
+    prep_button: "Be flood ready",
     prep_alert_line: "How to prepare, and where to get sandbags",
     prep_about: "OneShoreline's flood preparedness page: six steps to take before winter, sandbag sites, flood insurance, and what to do during and after a flood.",
     waves_title: "Waves",
