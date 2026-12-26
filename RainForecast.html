@@ -180,12 +180,12 @@
     <details class="guide">
       <summary>What is this page, and how do I read it?</summary>
       <p>It shows how much rain a computer model expects over each creek's watershed, lined up with the Bay tide for the creeks that reach the Bay.
-        Use it to see when heavy rain might come and, for San Bruno, whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
+        Use it to see when heavy rain might come and, for San Bruno and Belmont, whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
       <p><b>Pick a time span</b> with the buttons above the graphs. The next 18 hours (15-minute steps) and the next 3&frac12; days (hourly) are
         from the RRFS model and are the most reliable. The next 11 days adds an experimental outlook in 6-hour blocks after the hourly forecast ends.
         It's a rougher guide for spotting days to keep an eye on.</p>
       <p><b>Reading a graph:</b> striped purple bars are forecast rain, measured on the left axis. A bar turns orange when the rain would count as Heavy at that creek
-        (a storm that happens about once a year), and dark red when Intense rain comes within 6 hours of a flood-risk tide (San Bruno).
+        (a storm that happens about once a year), and dark red when Intense rain comes within 6 hours of a flood-risk tide (San Bruno), or when the forecast meets Belmont’s rain + tide alarm (0.42 in in 4 hours while the Redwood City tide is at or above 6.32 ft, OneRain’s rule).
         The blue line is the tide, measured on the right axis, and the blue dots mark high tides above average with their times.
         Amber shading marks hours worth watching. The lines under each graph say the same things in words.</p>
       <p><b>Below the graphs</b> are a table of totals for every creek, the same forecast for watersheds without a creek gauge, and a map of the model's grid points.</p>
@@ -236,7 +236,7 @@
       <span><i class="sw" style="background:none;border-top:3px dotted var(--tide);border-radius:0;height:0;width:16px"></i>estimate after it (table + recent offset)</span>
       <span><i class="sw" style="background:none;border-top:1.5px solid var(--tbl);border-radius:0;height:0;width:16px"></i>tide table</span>
       <span><i class="sw" style="background:none;border-top:2px dashed var(--mh);border-radius:0;height:0;width:16px"></i>MHHW (average high tide)</span>
-      <span><i class="sw" style="background:none;border-top:2px dashed var(--tred);border-radius:0;height:0;width:16px"></i>flood-risk tide, San Bruno only (8.9 ft; provisional). Belmont also floods with the tide, but it has no tide flags while its rain + tide alarm is off in OneRain. The other bayside creeks flood from upstream capacity. On all of these the tide is shown for context.</span>
+      <span><i class="sw" style="background:none;border-top:2px dashed var(--tred);border-radius:0;height:0;width:16px"></i>flood-risk tide on San Bruno (8.9 ft; provisional), and the alarm tide on Belmont (6.32 ft NAVD88, which is OneRain’s 7.5 ft MLLW; with 0.42 in of rain in 4 hours, as in OneRain’s rain + tide alarm). The other bayside creeks flood from upstream capacity: their tide is shown for context, with no tide flags.</span>
       <span><i class="sw" style="background:var(--tide);border-radius:50%;width:7px;height:7px"></i>high tide above MHHW, with its time</span>
       <span><i class="sw" style="background:repeating-linear-gradient(-45deg,#b0281a 0 1.6px,transparent 1.6px 4.2px),#b0281a38"></i>rain bar: Intense rain within 6 hours of a high tide at the flood-risk tide (San Bruno, Belmont): flood risk</span>
     </div>
@@ -520,9 +520,10 @@ function miniKey(tide, sb, T) {
   var ln = "display:inline-block;width:16px;height:0;margin-right:4px;vertical-align:3px;";
   var stp = function (c) { return "background:repeating-linear-gradient(-45deg," + c + " 0 1.6px,transparent 1.6px 4.2px)," + c + "38;"; };   // striped, as the bars
   return sw(bar + stp("#7e57c2"), "rain") + sw(bar + stp("#e08a14"), "Heavy rain") +
-    (tide ? (T && T.red != null ? sw(bar + stp("#b0281a"), "Intense rain within 6 hours of a flood-risk tide") : "") +
+    (tide ? (T && T.rule ? sw(bar + stp("#b0281a"), "rain + tide alarm met (" + T.rule.value.toFixed(2) + " in in " + minWord(T.rule.min) + ", tide at or above " + T.rule.tide.toFixed(2) + " ft)")
+      : T && T.red != null ? sw(bar + stp("#b0281a"), "Intense rain within 6 hours of a flood-risk tide") : "") +
       sw(ln + "border-top:2.5px solid var(--tide)", "tide, NOAA projection") + sw(ln + "border-top:3px dotted var(--tide)", "tide estimate") + sw(ln + "border-top:1.5px solid var(--tbl)", "tide table") +
-      (T && T.ok && T.red != null ? sw(ln + "border:0;height:2px;background:repeating-linear-gradient(90deg,var(--tred) 0 6px,transparent 6px 8px,var(--tred) 8px 10px,transparent 10px 12px)", "flood-risk tide " + T.red.toFixed(sb ? 1 : 2) + " ft") : "") +
+      (T && T.ok && T.red != null ? sw(ln + "border:0;height:2px;background:repeating-linear-gradient(90deg,var(--tred) 0 6px,transparent 6px 8px,var(--tred) 8px 10px,transparent 10px 12px)", (T.rule ? "alarm tide " : "flood-risk tide ") + T.red.toFixed(sb ? 1 : 2) + " ft") : "") +
       (T && T.ok ? sw(ln + "border-top:1.5px dashed var(--mh)", "average high tide " + T.mhhw.toFixed(1) + " ft") : "") +
       sw("display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tide);margin-right:4px;vertical-align:0", "peak of a high tide above average, with its time") : "");
 }
@@ -626,9 +627,10 @@ function miniSet(boxId, C, P, top, E6) {
     // the tide (bayside creeks): lines on the right axis, the hours above MHHW and where Heavy rain falls in them
     var T = hasT(id) ? tideSets(id, x0, x1) : null, highs = T ? T.highs : [], both = [];
     // red bars and the headline: Heavy rain within 6 hours of a tide at the creek's flood-risk tide (the 11-day view's
-    // window too); only San Bruno has one now (staff 2026-12-25: Belmont's came from OneRain rule #34, which is off)
+    // window too); San Bruno. Belmont follows its OneRain rain + tide alarm instead (ruleSpans, staff 2026-12-25)
     // (staff 2026-12-20, the same rule on every screen: red = Intense rain at the flood-risk tide, the San Bruno outlook's "Flood risk")
-    if (T && T.red != null) heavy.forEach(function (h) { var n = nearTide(highs, h.a, h.b); if (n && h.level >= 3 && n.w.v >= T.red - 0.005) both.push({ a: h.a, b: h.b, h: h, w: n.w }); });
+    if (T && T.rule) { both = ruleSpans(avg.filter(function (p) { return p.x >= now - sm; }), sm, T); T.met = both; }
+    else if (T && T.red != null) heavy.forEach(function (h) { var n = nearTide(highs, h.a, h.b); if (n && h.level >= 3 && n.w.v >= T.red - 0.005) both.push({ a: h.a, b: h.b, h: h, w: n.w }); });
     var hot = both;
     if ($("k_" + id)) $("k_" + id).innerHTML = miniKey(hasT(id), TIDE_OF[id] === "sb", T);
     $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
@@ -641,7 +643,7 @@ function miniSet(boxId, C, P, top, E6) {
     var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b : null; };
     var opts = { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
-      plugins: { legend: { display: false }, ens: ENS ? { plain: !E6, bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null } : null,
+      plugins: { legend: { display: false }, ens: ENS ? { plain: !E6, bars: eb, split: rrEnd, F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null, rule: T && T.ok ? T.rule : null, best: T && T.ok ? T.best : null } : null,
         bands: { heavy: heavy, both: both, peaks: highs, rainCap: E6 || eb.length ? "Rain per hour (after the shading: averaged over 6 hours)" : "Rain per " + (P === "15" ? "15 min" : "hour") }, tooltip: { filter: function (it, i, all) { return all.indexOf(it) === 0; }, callbacks: {
         title: function (it) { return when(new Date(it[0].parsed.x).toISOString()); },
         label: function (it) {
@@ -691,6 +693,7 @@ function spanD(a, b) {
 function watchKind(b, o) {
   var F = o.F, F6 = o.F6;
   if (F6 && F6["1"] != null && b.hi >= F6["1"]) return "6h";
+  if (o.rule) return b.hi >= o.rule.value - 0.005 && (o.best || []).some(function (p) { return p.x >= b.a && p.x <= b.b && p.y >= o.rule.tide - 0.005; }) ? "rt" : "";
   if (F && F["1"] != null && b.hi >= F["1"] && o.red != null && (o.highs || []).some(function (h) {
     return h.v >= o.red - 0.5 && h.peak >= b.a - 6 * 3600000 && h.peak <= b.b + 6 * 3600000; })) return "cb";
   return "";
@@ -701,7 +704,7 @@ function watchStretches(bars, o) {
   bars.forEach(function (b) {
     var k = watchKind(b, o); if (!k) return;
     var w = out[out.length - 1];
-    if (w && b.a <= w.b + 60000) { w.b = b.b; if (b.hi > w.hi) w.hi = b.hi; if (k === "6h") w.kind = "6h"; }
+    if (w && b.a <= w.b + 60000) { w.b = b.b; if (b.hi > w.hi) w.hi = b.hi; if (k === "6h" || (k === "rt" && w.kind !== "6h")) w.kind = k; }
     else out.push({ a: b.a, b: b.b, hi: b.hi, kind: k });
   });
   return out;
@@ -723,19 +726,21 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   else if (eb.length) out.push("<b>High end:</b> under 0.05 in in any 6 hours.");
   var F = e.freq60, F6 = e.freq360;   // the creek's one-hour and 6-hour storm depths (NOAA Atlas 14)
   // days to keep an eye on: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
-  var ws = watchStretches(eb, { F: F, F6: F6, highs: highs, red: T && T.red != null ? T.red : null }), tied = T && T.ok && T.red != null;
+  var ws = watchStretches(eb, { F: F, F6: F6, highs: highs, red: T && T.red != null ? T.red : null, rule: T && T.ok ? T.rule : null, best: T && T.ok ? T.best : null }), tied = T && T.ok && T.red != null;
   if (ws.length) {   // the same table as the 3½-day view (staff 2026-12-20): When · Rain · How heavy · the nearest high tide
     var rows = ws.slice(0, 5).map(function (w) {
       // How heavy as before (the rating, and its storm size over 6 hours or if most fell in one hour); the Rain column adds
       // the 6-hour amount's own storm size (staff 2026-12-20)
       var yOf = function (T6) { var y = null; Object.keys(T6 || {}).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (w.hi >= T6[String(yy)]) y = yy; }); return y; };
       var y6 = yOf(F6), y = w.kind === "6h" ? y6 : yOf(F);
+      if (w.kind === "rt") return { a: w.a, b: w.b, level: 1, meet: true, rain: "up to <span class='nw'>" + w.hi.toFixed(2) + " in</span> in 6 hours (high end)",
+        how: "Could meet the rain + tide alarm<br><span class='m'>if " + T.rule.value.toFixed(2) + " in fell within " + minWord(T.rule.min) + " while the tide is at or above " + T.rule.tide.toFixed(2) + " ft</span>" };
       return { a: w.a, b: w.b, level: y >= 5 ? 3 : y >= 2 ? 2 : 1, rain: "up to <span class='nw'>" + w.hi.toFixed(2) + " in</span> in 6 hours<br><span class='m'>" +
           (y6 ? "a " + y6 + "-year 6-hour storm" : F6 && F6["1"] != null ? "less than a 1-year 6-hour storm (" + F6["1"].toFixed(2) + " in)" : "") + "</span>",
         how: (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm " + (w.kind === "6h" ? "over 6 hours" : "if in one hour") + "</span>" };
     });
     out.push("<b>Days to keep an eye on</b> (amber bands): 6-hour stretches where the high end is Heavy rain over 6 hours" +
-      (tied ? ", or where a cloudburst can\u2019t be ruled out within 6 hours of a high tide within half a foot of the flood-risk tide: it would be Heavy or worse if most of it fell in one hour" : "") + ". " +
+      (tied && T.rule ? ", or where the high end could meet the rain + tide alarm (" + T.rule.value.toFixed(2) + " in in " + minWord(T.rule.min) + " while the tide is at or above " + T.rule.tide.toFixed(2) + " ft)" : tied ? ", or where a cloudburst can\u2019t be ruled out within 6 hours of a high tide within half a foot of the flood-risk tide: it would be Heavy or worse if most of it fell in one hour" : "") + ". " +
       "This far out the model can\u2019t say how the rain will be spread over those hours; the hourly forecast shows that from about 3\u00bd days ahead." +
       rainTable(rows, T) + (ws.length > 5 ? "<span class='m'>and " + (ws.length - 5) + " more later</span>" : ""));
   }
@@ -744,7 +749,7 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   if (hi) {
     var line = "<b>Tides:</b> highest " + hi.v.toFixed(1) + " ft on " + esc(dayDate(hi.peak)) + " at " + esc(clk(hi.peak));
     if (T && T.red != null) {
-      var d = hi.v - T.red, who = "the flood-risk tide";
+      var d = hi.v - T.red, who = "the " + (T.redName || "flood-risk tide");
       line += Math.abs(d) < 0.05 ? ", at " + who : ", " + Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ") + who;
     } else if (T && T.mhhw != null) line += " (average high tide " + T.mhhw.toFixed(1) + " ft)";
     line += ".";
@@ -784,7 +789,7 @@ function rainLine(e, avg, sm, P) {
 }
 // The 3½-day view's filled end: one line on the outlook part, with any stretch flagged by the 11-day view's rule
 function extNote(e, eb, rrEnd, highs, T) {
-  var mid = eb.reduce(function (a, b) { return a + b.mid; }, 0), o = { F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null };
+  var mid = eb.reduce(function (a, b) { return a + b.mid; }, 0), o = { F: e.freq60, F6: e.freq360, highs: highs, red: T && T.red != null ? T.red : null, rule: T && T.ok ? T.rule : null, best: T && T.ok ? T.best : null };
   var hi = Math.max.apply(null, eb.map(function (b) { return b.hi; }));
   return '<p class="m" style="margin-top:4px">After ' + esc(dayClk(rrEnd)) + " the hourly run ends; AQPI’s 6-hour outlook fills the rest of the graph: " +
     (mid < 0.01 && hi < 0.05 ? "dry." : "expected " + about(mid) + ", high end " + inch(hi) + " in in 6 hours.") + "</p>";
@@ -792,6 +797,21 @@ function extNote(e, eb, rrEnd, highs, T) {
 /* The two tables, the same in both views (staff 2026-12-20): rain first, then the tide. */
 function minWord(m) { return m < 60 ? m + " minutes" : (m / 60) + " hour" + (m === 60 ? "" : "s"); }
 // the highest tide peaking within 6 hours of a..b: {w, gap (ms), before}
+function ruleSpans(avg, sm, T) {
+  var R = T && T.ok && T.rule; if (!R || !avg || !avg.length) return [];
+  var n = Math.max(1, Math.round(R.min * 60000 / sm)), out = [];
+  var tideAt = function (x) { var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b.y : null; };
+  for (var i = n - 1; i < avg.length; i++) {
+    if (avg[i].x - avg[i - n + 1].x > (n - 0.5) * sm) continue;   // unbroken steps only
+    var sum = 0; for (var k = i - n + 1; k <= i; k++) sum += avg[k].y;
+    var end = avg[i].x + sm / 2, td = tideAt(end);
+    if (sum < R.value - 0.005 || td == null || td < R.tide - 0.005) continue;
+    var w = out[out.length - 1];
+    if (w && end - sm <= w.b + 60000) { w.b = end; w.v = Math.max(w.v, sum); w.t = Math.max(w.t, td); }
+    else out.push({ a: end - sm, b: end, v: sum, t: td });
+  }
+  return out;
+}
 function nearTide(highs, a, b) {
   var near = null, gap = 0;
   (highs || []).forEach(function (h) {
@@ -805,7 +825,7 @@ function tideFt(v, T) {
   var c = T && T.red != null ? (v >= T.red - 0.005 ? "ta" : v >= T.red - 0.5 ? "tn" : "") : "";
   return "<span class='nw" + (c ? " " + c : "") + "'>" + v.toFixed(1) + " ft</span>";
 }
-function vsRed(v, T) { var d = v - T.red; return Math.abs(d) < 0.05 ? "at the flood-risk tide" : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below" : "above") + " the flood-risk tide"; }
+function vsRed(v, T) { var d = v - T.red, nm = "the " + (T.redName || "flood-risk tide"); return Math.abs(d) < 0.05 ? "at " + nm : Math.abs(d).toFixed(1) + " ft " + (d < 0 ? "below " : "above ") + nm; }
 // Rain to watch: rows {a, b, rain, how}; a column for the nearest high tide on the two tide-driven creeks; a row is red
 // when that tide reaches the flood-risk tide
 function rainTable(rows, T) {
@@ -813,6 +833,7 @@ function rainTable(rows, T) {
   return "<div class='htw'><table class='ht'><tr><th>When</th><th>Rain</th><th>How heavy</th>" + (tied ? "<th>Highest tide within 6 hours</th>" : "") + "</tr>" +
     rows.map(function (r) {
       var n = tied ? nearTide(T.highs, r.a, r.b) : null, at = !!(n && r.level >= 3 && n.w.v >= T.red - 0.005), nr = !at && !!(n && n.w.v >= T.red - 0.5), tc = "";
+      if (tied && T.rule) { at = !r.meet && (T.met || []).some(function (m) { return m.a < r.b && m.b > r.a; }); nr = !!r.meet; }   // outlook rows: "could meet it" (amber)
       if (tied) tc = "<td>" + (n ? tideFt(n.w.v, T) + " at " + esc(clk(n.w.peak)) + "<br><span class='m'>" + esc((n.gap === 0 ? "during it" : hrsWord(n.gap) + (n.before ? " before" : " after")) + " · " + vsRed(n.w.v, T)) + "</span>"
         : "<span class='m'>no high tide within 6 hours</span>") + "</td>";
       return "<tr" + (at ? " class='at'" : nr ? " class='nr'" : "") + "><td>" + esc(spanD(r.a, r.b)) + "</td><td>" + r.rain + "</td><td>" + r.how + "</td>" + tc + "</tr>";
@@ -829,7 +850,7 @@ function detailFill(id) {
   var e = o.e, pe = o.pe, T = o.T, tied = !!(T && T.ok && T.red != null), unit = o.P === "15" ? "15 min" : "hour", rows = [];
   var lvlIn = function (a, b) { var l = 0, yr = null; o.heavy.forEach(function (h) { if (h.a < b && h.b > a && h.level > l) { l = h.level; yr = h; } }); return yr; };
   var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b.y : null; };
-  var flag = function (lvl, a, b) { if (!tied || !lvl) return ""; var n = nearTide(T.highs, a, b); if (!n) return ""; return lvl >= 3 && n.w.v >= T.red - 0.005 ? "at" : n.w.v >= T.red - 0.5 ? "nr" : ""; };
+  var flag = function (lvl, a, b) { if (tied && T.rule) return (T.met || []).some(function (m) { return m.a < b && m.b > a; }) ? "at" : ""; if (!tied || !lvl) return ""; var n = nearTide(T.highs, a, b); if (!n) return ""; return lvl >= 3 && n.w.v >= T.red - 0.005 ? "at" : n.w.v >= T.red - 0.5 ? "nr" : ""; };
   o.steps.forEach(function (t, k) {
     var a = t - o.sm; if (a < o.now - 60000 && t <= o.now) return; if (a < o.now - o.sm) return;
     var v = pe.avg[k], m = pe.max[k]; if (v == null) return;
@@ -838,7 +859,7 @@ function detailFill(id) {
     rows.push({ a: a, b: t, v: v, m: m, h: h, tide: tideAt(a + o.sm / 2), fl: flag(h ? h.level : 0, a, t) });
   });
   o.eb.forEach(function (b) {
-    var k = watchKind(b, { F: e.freq60, F6: e.freq360, highs: T ? T.highs : [], red: T && T.red != null ? T.red : null });
+    var k = watchKind(b, { F: e.freq60, F6: e.freq360, highs: T ? T.highs : [], red: T && T.red != null ? T.red : null, rule: T && T.ok ? T.rule : null, best: T && T.ok ? T.best : null });
     rows.push({ a: b.a, b: b.b, blk: b, wk: k });
   });
   if (T && T.ok) T.highs.forEach(function (w) { if (w.peak >= o.now) rows.push({ a: w.peak, b: w.peak, hi: w }); });
@@ -859,7 +880,7 @@ function detailFill(id) {
     if (r.hi) { out.push("<tr class='hiw'><td>" + esc(when) + "</td><td colspan='" + (cols - 2) + "' class='m'>High tide" + (tied ? " · " + esc(vsRed(r.hi.v, T)) : "") + "</td><td><b>" + tideFt(r.hi.v, T) + "</b></td></tr>"); return; }
     if (r.dry) { out.push("<tr class='dry'><td>" + esc(when) + "</td><td colspan='" + (cols - 1) + "' class='m'>No rain forecast</td></tr>"); return; }
     if (r.blk) {
-      var b = r.blk, how = r.wk === "6h" ? "High end is Heavy over 6 hours" : r.wk === "cb" ? "Heavy if most fell in one hour, near a high tide" : "<span class='m'>–</span>";
+      var b = r.blk, how = r.wk === "6h" ? "High end is Heavy over 6 hours" : r.wk === "cb" ? "Heavy if most fell in one hour, near a high tide" : r.wk === "rt" ? "High end could meet the rain + tide alarm" : "<span class='m'>–</span>";
       out.push("<tr" + (r.wk ? " class='nr'" : "") + "><td>" + esc(when) + "</td><td>Expected " + inch(b.mid) + " in<br><span class='m'>high end " + inch(b.hi) + " in</span></td><td>" + how + "</td>" + (hasT ? "<td></td>" : "") + "</tr>");
       return;
     }
@@ -879,7 +900,11 @@ function tideTable(list, T, label) {
 function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   var out = [], tied = T && T.ok && T.red != null;
   if (T && !T.ok) out.push('<span class="m">Tide loading…</span>');
-  if (tied && both.length) out.push('<b class="hit">Possible flood risk: the forecast shows Intense rain within 6 hours of a flood-risk tide:</b> ' + both.map(function (x) {
+  if (tied && T.rule && both.length) out.push('<b class="hit">Possible flood risk: the forecast meets the rain + tide alarm (' + T.rule.value.toFixed(2) + " in or more in " + minWord(T.rule.min) +
+    " while the tide is at or above " + T.rule.tide.toFixed(2) + " ft):</b> " + both.map(function (x) {
+    return "<b>" + esc(span(x.a, x.b)) + "</b> (up to " + inch(x.v) + " in in " + minWord(T.rule.min) + "; tide up to " + x.t.toFixed(1) + " ft)"; }).join("; ") +
+    '. <span class="m">Rain forecasts can shift in timing and amount; check again closer to the time.</span>');
+  else if (tied && both.length) out.push('<b class="hit">Possible flood risk: the forecast shows Intense rain within 6 hours of a flood-risk tide:</b> ' + both.map(function (x) {
     return "<b>" + esc(span(x.a, x.b)) + "</b> (" + (HW[Math.min(3, x.h.level)] || "Heavy") + " rain; high tide " + x.w.v.toFixed(1) + " ft at " + esc(clk(x.w.peak)) + ")"; }).join("; ") +
     '. <span class="m">Rain forecasts can shift in timing and amount; check again closer to the time.</span>');
   if (heavy.length) out.push("<b>Heavy rain in the hourly forecast:</b>" + rainTable(heavy.map(function (h) {
@@ -896,10 +921,15 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
    addAt), as on the Tides page. Station per creek: lookups/creeks.csv tide_station. */
 var TIDE_OF = {}, TIDES = {}, tcharts = {};
 /* Tide-driven flooding (staff 2026-12-20): San Bruno (its flood-risk tide, TIDE_FLOOD_FT_SB) and any creek with a rain + tide
-   rule in thresholds.csv (tide_at_least_navd88) flag rain near a high tide. Belmont's (6.32 ft) was taken out Dec 25 to match
-   OneRain, where rule #34 is off. The other bayside creeks
+   rule in thresholds.csv (tide_at_least_navd88) flag rain near a high tide. Belmont's (6.32 ft) follows OneRain rule #34
+   exactly (TRULE, ruleSpans; staff 2026-12-25). The other bayside creeks
    flood from upstream capacity: their tide is drawn for context, with no tide flags. TFLOOD: creek -> ft NAVD88. */
 var TFLOOD = {};
+/* A creek with a rain + tide alarm (Belmont, OneRain rule #34, back on Dec 25, 2026): its flags follow that alarm, not
+   the storm-size rule: the forecast total over the alarm's window (4 hours) at or above its amount (0.42 in) while the
+   forecast tide is at or above its tide (6.32 ft NAVD88 = OneRain's 7.5 ft MLLW), at the same time, as OneRain checks it.
+   TRULE: creek -> {min, value, tide}. */
+var TRULE = {};
 var TS_OF = { "9414523": "TIDE_SEASON", "9414750": "TIDE_SEASON_ALA", "9414290": "TIDE_SEASON_SF", "9413450": "TIDE_SEASON_COAST" };
 function parseLocal(s) { var a = s.split(/[- :]/).map(Number); return Date.UTC(a[0], a[1] - 1, a[2], a[3], a[4] || 0); }
 function localOff() { return Math.round(((window.TIDE_SEASON ? TIDE_SEASON.now() : Date.now()) - Date.now()) / 9e5) * 9e5; }   // Pacific wall clock minus UTC
@@ -978,7 +1008,8 @@ function tideSets(id, x0, x1) {
   var st = TIDE_OF[id], sb = st === "sb", LKm = window.LOOKUPS, B = sb && LKm && LKm.sbTide ? LKm.sbTide() : null;
   var info = sb ? { name: LKm.text("sb_tide_name") || "San Bruno blended", mhhw: B ? B.mhhw : null } : LKm && LKm.station ? LKm.station(st) : { name: st, mhhw: null };
   var Ln = tideLines(id, x0, x1), red = sb ? (B && B.flood != null ? B.flood : NaN) : TFLOOD[id] != null ? TFLOOD[id] : NaN;
-  var head = "Tide (right axis) · " + (info.name || st) + (isFinite(red) ? " · flood-risk tide " + red.toFixed(sb ? 1 : 2) + " ft" + (sb ? "" : " (with heavy rain)") : "");
+  var head = "Tide (right axis) · " + (info.name || st) + (isFinite(red) ? (TRULE[id] && !sb ? " · rain + tide alarm: " + TRULE[id].value.toFixed(2) + " in in " + minWord(TRULE[id].min) + " while the tide is at or above " + red.toFixed(2) + " ft"
+      : " · flood-risk tide " + red.toFixed(sb ? 1 : 2) + " ft" + (sb ? "" : " (with heavy rain)")) : "");
   if ($("tt_" + id)) $("tt_" + id).textContent = head + (Ln ? "" : " (loading…)");
   if (!Ln || info.mhhw == null) { (sb && B ? B.ids : [st]).forEach(loadTide); return { ok: false, highs: [], sets: [] }; }
   var tp = Ln.tp, tf = Ln.tf, te = Ln.te, mh = info.mhhw;
@@ -996,8 +1027,9 @@ function tideSets(id, x0, x1) {
   var best = tag(tp.filter(function (p) { return p.x < f0 && p.x < e0 && p.x >= x0; }), "tide table").concat(tag(tf, "NOAA projection"), tag(te.filter(function (p) { return p.x > f1; }), "estimate"));
   var highs = (tideHigh(id, x0, x1, isFinite(red) ? red : null) || []).map(function (w) { w.flood = isFinite(red) && w.v >= red; return w; });
   // red: the creek's flood-risk tide (San Bruno, Belmont), or null for a creek that floods from upstream
+  var rule = !sb && TRULE[id] ? TRULE[id] : null;
   return { ok: true, sets: sets, highs: highs, best: best, lo: lo, hi: hi, mhhw: mh, flood: isFinite(red) ? red : null,
-    red: isFinite(red) ? red : null, redName: "flood-risk tide" };
+    red: isFinite(red) ? red : null, redName: rule ? "alarm tide" : "flood-risk tide", rule: rule };
 }
 function loadTideStations() {
   var LKm = window.LOOKUPS;
@@ -1007,7 +1039,9 @@ function loadTideStations() {
     if (D) renderMinis();
   }).catch(function () {});
   (LKm.ready || Promise.resolve()).then(function () { return LKm.csv("thresholds.csv"); }).then(function (rows) {
-    rows.forEach(function (r) { var v = parseFloat(r.tide_at_least_navd88); if (r.creek && r.creek !== "sanbruno" && isFinite(v)) TFLOOD[r.creek] = TFLOOD[r.creek] != null ? Math.min(TFLOOD[r.creek], v) : v; });
+    rows.forEach(function (r) { var v = parseFloat(r.tide_at_least_navd88); if (r.creek && r.creek !== "sanbruno" && isFinite(v)) {
+      TFLOOD[r.creek] = TFLOOD[r.creek] != null ? Math.min(TFLOOD[r.creek], v) : v;
+      TRULE[r.creek] = { min: parseFloat(r.minutes), value: parseFloat(r.value), tide: v, name: r.name || "" }; } });
     if (D) renderMinis();
   }).catch(function () {});
 }

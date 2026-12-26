@@ -706,7 +706,7 @@ var SITE_QUIET_HOURS;              // (lookups) a site is "not reporting" when n
 function redFor(st) { return st.id === "9414523" ? LK.num("TIDE_RED_FT_RWC") : st.id === "sb" ? LK.num("TIDE_FLOOD_FT_SB") : Infinity; }   // San Bruno: its flood threshold
 /* A creek's flood-risk tide (staff 2026-12-20): San Bruno's, and the tide in any rain + tide rule in thresholds.csv. The
    other bayside creeks flood from upstream capacity, so their creek graphs show the tide with no red line. Belmont's rain +
-   tide rule (6.32 ft NAVD88) was taken out Dec 25, 2026 to match OneRain, where rule #34 is off. The Tides tabs keep the Redwood City shoreline level (redFor). */
+   tide rule (6.32 ft NAVD88, OneRain rule #34) flags the hours where the forecast meets that alarm (see the creek graphs). The Tides tabs keep the Redwood City shoreline level (redFor). */
 function creekRed(c) {
   if (!c) return Infinity;
   if (c.id === "sanbruno") return LK.num("TIDE_FLOOD_FT_SB");
@@ -2375,7 +2375,7 @@ function drawCreekCharts(st, now) {
   var hvBandsPlugin = { id: "hvBands", beforeDatasetsDraw: function (ch) { var L = ch.options.plugins.hvBands; if (!L || !L.length) return;
     var a = ch.chartArea, xs = ch.scales.x, cx = ch.ctx; cx.save(); cx.beginPath(); cx.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); cx.clip();
     L.forEach(function (h) { var l = xs.getPixelForValue(h.a), r = xs.getPixelForValue(h.b);
-      cx.fillStyle = "rgba(239,159,39,.30)"; cx.fillRect(l, a.top, r - l, a.bottom - a.top);
+      cx.fillStyle = h.rule ? "rgba(176,40,26,.12)" : "rgba(239,159,39,.30)"; cx.fillRect(l, a.top, r - l, a.bottom - a.top);
       if (h.fl) { cx.strokeStyle = h.fl === 3 ? "#b0281a" : "#b45a00"; cx.lineWidth = 2; cx.strokeRect(l + 1, a.top + 1, r - l - 2, a.bottom - a.top - 2); } });
     cx.restore(); } };
   function put(id, cfg) {
@@ -2406,9 +2406,24 @@ function drawCreekCharts(st, now) {
   if (isFinite(cRed) && hTs) {
     var hs = (modelOK(hTs, now) ? hTs.ofs : []).concat(hTs.pred || []).filter(function (p) { return p.t > now - 6 * 3600000 && p.t < x1 + 6 * 3600000; }), pk = [];
     hs.sort(function (a, b) { return a.t - b.t; }).forEach(function (p, i, A) { if (i && i < A.length - 1 && p.v >= A[i - 1].v && p.v > A[i + 1].v && p.v >= cRed - 0.5) pk.push(p); });
+    var rTr = (c.rain_triggers || []).filter(function (tr) { return tr.high_tide && tr.tide_min != null && tr.minutes && tr.value; })[0];
+    if (rTr && c.id !== "sanbruno") {
+      /* A creek with a rain + tide alarm (Belmont, OneRain rule #34, back on Dec 25, 2026): outline the hours where the
+         forecast meets that alarm, as OneRain checks it: the forecast total over its window (4 hours) at or above its
+         amount (0.42 in) while the forecast tide is at or above its tide (6.32 ft NAVD88), at the same time. */
+      var nH = Math.max(1, Math.round(rTr.minutes / 60)), fh = aqf ? aqf.hours : [];
+      var tAt = function (t) { var b = null; hs.forEach(function (p) { if (!b || Math.abs(p.t - t) < Math.abs(b.t - t)) b = p; }); return b && Math.abs(b.t - t) <= 9e5 ? b.v : null; };
+      hv.forEach(function (h) { h.fl = 0; });
+      for (var ri = nH - 1; ri < fh.length; ri++) {
+        var rs = 0; for (var rk = ri - nH + 1; rk <= ri; rk++) rs += fh[rk].v;
+        var rtd = tAt(fh[ri].t); if (rs < rTr.value - 0.005 || rtd == null || rtd < rTr.tide_min - 0.005) continue;
+        var rl = hv[hv.length - 1];
+        if (rl && rl.rule && fh[ri].t - 36e5 <= rl.b + 60000) rl.b = fh[ri].t; else hv.push({ a: fh[ri].t - 36e5, b: fh[ri].t, lv: 0, fl: 3, rule: true });
+      }
+    } else
     hv.forEach(function (h) { pk.forEach(function (p) { if (p.t >= h.a - 6 * 3600000 && p.t <= h.b + 6 * 3600000) h.fl = Math.max(h.fl || 0, h.lv >= 3 && p.v >= cRed - 0.005 ? 3 : 2); }); });
   }
-  ropt.plugins.hvBands = hv.map(function (h) { return { a: H(h.a), b: H(h.b), fl: h.fl || 0 }; });
+  ropt.plugins.hvBands = hv.map(function (h) { return { a: H(h.a), b: H(h.b), fl: h.fl || 0, rule: !!h.rule }; });
   ropt.scales.y = yScale(0, Math.ceil(rmax * 10) / 10, Math.ceil(rmax * 10) / 20);
   ropt.datasets = { bar: { barPercentage: 1, categoryPercentage: 1 } };
   var pxPerHr = Math.max(1, (document.getElementById("chRain").parentNode.clientWidth - 40) / (CREEK_PAST_HOURS + CREEK_AHEAD_HOURS));
@@ -2421,8 +2436,8 @@ function drawCreekCharts(st, now) {
     var w = null; for (var k = r.p.length - 1; k >= 0; k--) if (r.p[k].v > 0) { w = r.p[k].t; break; }   // a rain gauge only reports rain: say when it last rained
     return "<span style='color:" + RAIN_COLORS[i % RAIN_COLORS.length] + "'>■</span> " + esc(r.g.label) + (st.rains.length > 1 ? " (" + esc(r.g.where.replace(" watershed", "")) + ")" : "") +
       " <span style='color:var(--muted)'>· " + (w ? "last rain " + esc(fTime(w)) + (now - w > 864e5 ? " " + esc(fmt(w, { month: "short", day: "numeric" })) : "") : "no rain in 2 days") + "</span>";
-  }).join(" &nbsp;") + (hv.length ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:rgba(239,159,39,.45)'></span> heavy rain</span>" : "") +
-    (hv.some(function (h) { return h.fl; }) ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;border:2px solid " + (hv.some(function (h) { return h.fl === 3; }) ? "#b0281a'></span> flood risk" : "#b45a00'></span> near high tide") + "</span>" : "") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
+  }).join(" &nbsp;") + (hv.some(function (h) { return !h.rule; }) ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:rgba(239,159,39,.45)'></span> heavy rain</span>" : "") +
+    (hv.some(function (h) { return h.fl; }) ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;border:2px solid " + (hv.some(function (h) { return h.rule; }) ? "#b0281a'></span> rain + tide alarm level" : hv.some(function (h) { return h.fl === 3; }) ? "#b0281a'></span> flood risk" : "#b45a00'></span> near high tide") + "</span>" : "") + (aqf ? " &nbsp;<span><span style='display:inline-block;width:10px;height:10px;vertical-align:-1px;background:" + fcCss(document.documentElement.dataset.theme === "dark") + "'></span> AQPI forecast" +
     " <span style='color:var(--muted)'>· to " + esc(fmt(x1, { weekday: "short" }) + " " + fmt(x1, { hour: "numeric" })) + " " + aqH.reduce(function (a, o) { return a + o.v; }, 0).toFixed(2) + " in</span></span>" : "");
 
   // Running rain total (e.g. Belmont's 4-hour rain) with its trigger line
@@ -2506,7 +2521,8 @@ function drawCreekCharts(st, now) {
       { data: tp, borderColor: cssVar("--tidetbl"), borderWidth: 1, pointRadius: 0, tension: 0.3, fill: false },
       { data: to, borderColor: "#1e88e5", borderWidth: 3, pointRadius: 0, tension: 0.2, fill: false },
       { data: tf, borderColor: cssVar("--fcline"), borderDash: [0.1, 5], borderCapStyle: "round", borderWidth: 3, pointRadius: 0, tension: 0.2, fill: false }
-    ].concat(isFinite(trl) ? [{ data: [{ x: H(x0), y: trl }, { x: H(x1), y: trl }], refLabel: c.id === "sanbruno" ? redText(tS.st, trl.toFixed(1) + " ft") : "Flood-risk tide with heavy rain, " + trl.toFixed(2) + " ft", borderColor: cssVar("--red"), borderWidth: 3, borderDash: [10, 3, 2, 3], pointRadius: 0, fill: false }] : []) }, options: topt });
+    ].concat(isFinite(trl) ? [{ data: [{ x: H(x0), y: trl }, { x: H(x1), y: trl }], refLabel: c.id === "sanbruno" ? redText(tS.st, trl.toFixed(1) + " ft") : (function () { var t0 = (c.rain_triggers || []).filter(function (tr) { return tr.high_tide && tr.tide_min != null; })[0];
+      return "Alarm tide" + (t0 ? " (with " + t0.value.toFixed(2) + " in in " + winLabel(t0.minutes).replace(/ rain$/, "") + ")" : "") + ", " + trl.toFixed(2) + " ft"; })(), borderColor: cssVar("--red"), borderWidth: 3, borderDash: [10, 3, 2, 3], pointRadius: 0, fill: false }] : []) }, options: topt });
   document.getElementById("cTideKey").innerHTML = "<span><i style='border-top:3px solid #1e88e5'></i>Measured</span>" +
     (tf.length ? "<span><i style='border-top:3px dotted var(--fcline)'></i>" + esc(LK.text("lbl_expected")) + "</span>" : "") +
     "<span><i style='border-top:1.5px solid var(--tidetbl)'></i>" + esc(LK.text("lbl_tide_table")) + "</span>";   // MHHW and the flood level are labeled on their lines
