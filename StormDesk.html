@@ -12,7 +12,7 @@
      conditions, OneRain's alarm list and Sensaphone side by side. Top: NWS alerts, OneRain's active alarm rules run on the
      data job's readings (not read from OneRain), gauges not reporting, tide now and next high, road closures, links.
      Then each creek: now (level, trend, distance to the next threshold, rain) and next (AQPI forecast, heavy bursts,
-     Belmont's rain + tide alarm on the forecast). Reads only what the other pages read. Pass 2: a past + forecast graph per creek. -->
+     Belmont's rain + tide alarm on the forecast), and a graph: 12 hours measured into 36 forecast. Reads only what the other pages read. -->
 <style>
 
   :root { --bg: #f0f4f8; --card: #ffffff; --ink: #003B5C; --text: #22303f; --muted: #5d6d80; --line: #e3e8ee; --brand: #0A5587; --link: #0a5587;
@@ -80,6 +80,21 @@
   .fast { color: var(--l3s); font-weight: 700; }
   .warn { color: var(--l2); font-weight: 700; }
   .hot { color: var(--l3s); font-weight: 700; }
+  /* pass 2: one graph per creek, the last 12 hours measured running into the next 36 forecast (staff 2026-12-26) */
+  .crk .gr { grid-column: 1 / -1; }
+  .gr svg { width: 100%; max-width: 900px; height: auto; display: block; }
+  .gr text { font: 11px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  .gr .pl { font-weight: 600; fill: var(--ink); }
+  .gr .grid { stroke: var(--line); stroke-width: 1; }
+  .gr .now { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .gr .lvl { fill: none; stroke: var(--water); stroke-width: 2; }
+  .gr .lvlf { fill: var(--waterbg); }
+  .gr .tide { fill: none; stroke: var(--tide); stroke-width: 1.6; stroke-dasharray: 4 3; }
+  .gr .thr { stroke-width: 1.3; stroke-dasharray: 6 4; }
+  .gr .rm { fill: #1e88e5; }
+  .gr .rf { fill: url(#sdStripe); }
+  .gr .rh { fill: url(#sdStripeH); }
+  .gr .ri { fill: url(#sdStripeI); }
 </style>
 <link rel="stylesheet" href="nav.css?v=20261108b">
 </head>
@@ -112,6 +127,11 @@
         <a class="btn" href="RainForecast.html">AQPI forecast</a><a class="btn" href="Creeks.html?preview=1">Creeks (staff)</a><a class="btn" href="ShorelineKiosk.html?preview=1">EOC kiosk</a></div>
       <p class="sm" id="sensaNote" style="margin:6px 0 0">Sensaphone: send its address to add the button.</p></div>
   </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="sdStripe" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(126,87,194,.25)"/><rect width="2.2" height="5" fill="#7e57c2"/></pattern>
+    <pattern id="sdStripeH" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(217,102,31,.25)"/><rect width="2.2" height="5" fill="#d9661f"/></pattern>
+    <pattern id="sdStripeI" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(176,40,26,.25)"/><rect width="2.2" height="5" fill="#b0281a"/></pattern></defs></svg>
+  <p class="sm" style="margin:6px 2px 0">Graphs: the last 12 hours measured, then the next 36 forecast. Rain bars: <b style="color:#1e88e5">measured</b> (the wettest gauge), striped = AQPI forecast (<b style="color:#7e57c2">rain</b>, <b style="color:#d9661f">heavy</b>, <b style="color:#b0281a">intense</b>). Tide: NOAA predictions, dashed.</p>
   <h2 class="sec">Creeks with established flood thresholds</h2>
   <div id="crA"></div>
   <h2 class="sec">Creeks with raw data only</h2>
@@ -275,6 +295,73 @@ function ruleForecast(e, tr) {   // Belmont #34 on the forecast: the 4-hour fore
   return "<div class='ln'><span class='hot'>Rain + tide alarm (#34) met in the forecast</span> " + dclk(hit[0].t - 3600000) + "–" + clk(hit[hit.length - 1].t) +
     " <span class='sm'>(up to " + inch(Math.max.apply(null, hit.map(function (x) { return x.s; }))) + " in in 4 hr; tide up to " + Math.max.apply(null, hit.map(function (x) { return x.td; })).toFixed(1) + " ft)</span></div>";
 }
+/* One graph per creek: 12 hours back, 36 ahead, on one time axis with a now line. Three bands stacked (never two
+   scales on one axis): the creek level (main gauge, with its next threshold), the Bay tide (NOAA predictions, for creeks
+   with a tide station) and rain per hour: measured (solid, the wettest gauge) then AQPI's forecast for the watershed
+   (striped; orange where AQPI marks heavy rain, red where intense). */
+var BACK = 12, AHEAD = 36;
+function graph(c) {
+  var now = Date.now(), H = 36e5, t0 = now - BACK * H, t1 = now + AHEAD * H, W = Math.round(Math.min(900, Math.max(330, (document.documentElement.clientWidth || 640) - 70))), L = 40, Rp = 8, x = function (t) { return L + (t - t0) / (t1 - t0) * (W - L - Rp); };
+  var g = [], y = 4;
+  // creek level: the main gauge (the first with thresholds)
+  var st = (c.stages || []).filter(function (q) { return (q.thresholds || []).length; })[0] || (c.stages || [])[0];
+  var sp = st && sens(st.key) ? (sens(st.key).points || []).map(function (p) { return { t: utc(p), v: p[1] }; }).filter(function (p) { return p.t >= t0 - H && p.t <= now; }) : [];
+  if (sp.length) {
+    g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">' + esc(st.label) + " · creek level, ft</text>"); y += 14;
+    var h = 70, vs = sp.map(function (p) { return p.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    var nx = (st.thresholds || []).filter(function (q) { return q.value > hi; })[0];
+    if (nx && nx.value - hi < Math.max(1.5, (hi - lo) * 1.5)) hi = nx.value;
+    hi += (hi - lo) * 0.06;   // the next threshold, when it's within reach
+    lo = Math.min(lo, Math.max(0, lo - 0.2)); if (hi - lo < 0.5) hi = lo + 0.5;
+    var ths = (st.thresholds || []).filter(function (q) { return q.value >= lo && q.value <= hi; });   // every threshold in view, passed ones too
+    var Y = function (v) { return y + h - (v - lo) / (hi - lo) * h; };
+    var pts = sp.map(function (p) { return x(Math.max(p.t, t0)).toFixed(1) + "," + Y(p.v).toFixed(1); });
+    var last = sp[sp.length - 1]; pts.push(x(now).toFixed(1) + "," + Y(last.v).toFixed(1));   // steady since its last report (an on-change gauge)
+    g.push('<polygon class="lvlf" points="' + x(Math.max(sp[0].t, t0)).toFixed(1) + "," + (y + h) + " " + pts.join(" ") + " " + x(now).toFixed(1) + "," + (y + h) + '"/>');
+    g.push('<polyline class="lvl" points="' + pts.join(" ") + '"/>');
+    var ly = -99; ths.slice().reverse().forEach(function (th) { var yy = Y(th.value);
+      g.push('<line class="thr" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + esc(th.color || "#c62828") + '"/>');
+      var ty = yy < y + 12 ? yy + 11 : yy - 3; if (Math.abs(ty - ly) < 11) return; ly = ty;   // labels that would overlap: the higher one only
+      g.push('<text x="' + (W - Rp - 2) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + esc(th.name) + " " + th.value + " ft</text>"); });
+    g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + +hi.toFixed(1) + '</text><text x="' + (L - 4) + '" y="' + (y + h) + '" text-anchor="end">' + +lo.toFixed(1) + "</text>");
+    y += h + 10;
+  }
+  // tide
+  var ts = c.tide === "9414750" || c.tide === 9414750 ? TIDE.alaP : c.tide === "9414523" || c.tide === 9414523 ? TIDE.rwcP : null;
+  if (ts && ts.length) {
+    g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Bay tide, predicted · ft NAVD88 (' + (ts === TIDE.alaP ? "Alameda" : "Redwood City") + ")</text>"); y += 14;
+    var h2 = 40, tp = ts.filter(function (p) { return p.t >= t0 - H && p.t <= t1 + H; }), tv = tp.map(function (p) { return p.v; }), a = Math.min.apply(null, tv), b = Math.max.apply(null, tv);
+    var Y2 = function (v) { return y + h2 - (v - a) / ((b - a) || 1) * h2; };
+    g.push('<polyline class="tide" points="' + tp.map(function (p) { return x(Math.min(Math.max(p.t, t0), t1)).toFixed(1) + "," + Y2(p.v).toFixed(1); }).join(" ") + '"/>');
+    g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + b.toFixed(1) + '</text><text x="' + (L - 4) + '" y="' + (y + h2) + '" text-anchor="end">' + a.toFixed(1) + "</text>");
+    y += h2 + 10;
+  }
+  // rain per hour: measured (the wettest gauge in 24 hours), then the AQPI forecast
+  var gs = (c.rain || []).concat(c.rain_support || []), best = null;
+  gs.forEach(function (q) { var d = total(q.key, 1440); if (d != null && (!best || d > best.d)) best = { k: q.key, d: d }; });
+  var meas = [];
+  if (best) { var ps = (sens(best.k).points || []);
+    for (var e = now; e > t0; e -= H) { var sum = 0; ps.forEach(function (p) { var tt = utc(p); if (tt > e - H && tt <= e) sum += p[1]; }); meas.push({ a: e - H, b: e, v: sum }); } }
+  var fc = [], E = R && R.creeks && R.creeks[c.id], stp = R && R.products && R.products["60"] && R.products["60"].steps;
+  if (E && E.p60 && stp) E.p60.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
+    lv: (E.heavy || []).reduce(function (m, q) { return Date.parse(q.start) < b2 && Date.parse(q.end) > a2 ? Math.max(m, q.level) : m; }, 0) }); });
+  g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Rain per hour · in' + (best ? "" : " (forecast only)") + "</text>"); y += 14;
+  var h3 = 60, rmax = Math.max.apply(null, [0.2].concat(meas.map(function (q) { return q.v; }), fc.map(function (q) { return q.v; })));
+  rmax = [0.2, 0.3, 0.5, 0.75, 1, 1.5, 2].filter(function (q) { return q >= rmax; })[0] || rmax;
+  var Y3 = function (v) { return y + h3 - v / rmax * h3; };
+  meas.forEach(function (q) { if (q.v > 0) g.push('<rect class="rm" x="' + (x(q.a) + 0.5).toFixed(1) + '" y="' + Y3(q.v).toFixed(1) + '" width="' + Math.max(1, x(q.b) - x(q.a) - 1).toFixed(1) + '" height="' + (y + h3 - Y3(q.v)).toFixed(1) + '"/>'); });
+  fc.forEach(function (q) { if (q.v > 0.004) g.push('<rect class="' + (q.lv >= 3 ? "ri" : q.lv ? "rh" : "rf") + '" x="' + (x(q.a) + 0.5).toFixed(1) + '" y="' + Y3(q.v).toFixed(1) + '" width="' + Math.max(1, x(q.b) - x(q.a) - 1).toFixed(1) + '" height="' + (y + h3 - Y3(q.v)).toFixed(1) + '"/>'); });
+  g.push('<line class="grid" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + (y + h3) + '" y2="' + (y + h3) + '"/>');
+  g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + rmax + '</text><text x="' + (L - 4) + '" y="' + (y + h3) + '" text-anchor="end">0</text>');
+  y += h3;
+  // time axis: every 6 hours, the day at midnight; the now line through every band
+  var ax = [], d0 = new Date(t0), hr = function (t) { return +new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }) % 24; };
+  for (var tt = Math.ceil(t0 / H) * H; tt <= t1; tt += H) { var hh = hr(tt); if (hh % (W < 520 ? 12 : 6)) continue;
+    ax.push('<line class="grid" x1="' + x(tt).toFixed(1) + '" x2="' + x(tt).toFixed(1) + '" y1="2" y2="' + (y + 2) + '"/><text x="' + x(tt).toFixed(1) + '" y="' + (y + 14) + '" text-anchor="middle"' + (hh === 0 ? ' class="pl"' : "") + ">" +
+      (hh === 0 ? new Date(tt).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }) : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
+  var nowL = '<line class="now" x1="' + x(now).toFixed(1) + '" x2="' + x(now).toFixed(1) + '" y1="2" y2="' + (y + 2) + '"/><text x="' + (x(now) + 3).toFixed(1) + '" y="' + (y + 26) + '">now · forecast →</text>';
+  return '<svg viewBox="0 0 ' + W + " " + (y + 30) + '" role="img" aria-label="' + esc(c.name) + ': creek level, tide and rain, the last 12 hours and the next 36">' + ax.join("") + g.join("") + nowL + "</svg>";
+}
 var PUBLIC4 = ["colma", "sanbruno", "belmont", "atherton"];
 function renderCreeks() {
   var row = function (c) {
@@ -282,7 +369,8 @@ function renderCreeks() {
     var badge = raw ? pill("raw", "raw data") : k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
     var links = c.id === "sanfrancisquito" ? '<a href="SanFrancisquito.html">Page ›</a>' : '<a href="Creeks.html?preview=1#' + esc(c.id) + '">Creek ›</a>';
     return '<div class="card crk"><div class="nm"><b>' + esc(c.name) + "</b>" + badge + "<div>" + links + '<a href="RainForecast.html#m_' + esc(c.id) + '">AQPI ›</a></div></div>' +
-      "<div><h3>Now</h3>" + (c.stages || []).map(function (g) { return stageLine(c, g); }).join("") + rainLine(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div></div>";
+      "<div><h3>Now</h3>" + (c.stages || []).map(function (g) { return stageLine(c, g); }).join("") + rainLine(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div>" +
+      '<div class="gr">' + graph(c) + "</div></div>";
   };
   var A = allCreeks().filter(function (c) { return PUBLIC4.indexOf(c.id) >= 0; }), B = allCreeks().filter(function (c) { return PUBLIC4.indexOf(c.id) < 0; });
   var sev = function (c) { return { likely: 4, ready: 3, alert: 2, offline: 1 }[c.status && c.status.key] || 0; };
@@ -301,8 +389,9 @@ function loadTides() {
   Promise.all([
     hilo("9414523").then(function (x) { TIDE.rwc = x; }),
     hilo("9414750").then(function (x) { TIDE.ala = x; }),
+    noaa("product=predictions&interval=h&datum=NAVD&station=9414750" + rng).then(function (j) { TIDE.alaP = (j.predictions || []).map(function (p) { return { t: npt(p.t), v: +p.v }; }); }),
     noaa("product=predictions&interval=h&datum=NAVD&station=9414523" + rng).then(function (j) {
-      var P = (j.predictions || []).map(function (p) { return { t: npt(p.t), v: +p.v }; });
+      var P = (j.predictions || []).map(function (p) { return { t: npt(p.t), v: +p.v }; }); TIDE.rwcP = P;
       TIDE.rwcH = function (t) { var b = null; P.forEach(function (p) { if (!b || Math.abs(p.t - t) < Math.abs(b.t - t)) b = p; }); return b && Math.abs(b.t - t) <= 36e5 ? b.v : null; }; }),
     noaa("product=water_level&date=latest&datum=NAVD&station=9414523").then(function (j) { var p = (j.data || [])[0]; if (p) TIDE.rwcNow = { t: npt(p.t), v: +p.v }; })
   ].map(function (p) { return p.catch(function () {}); })).then(render);
@@ -318,6 +407,7 @@ function load() {
   loadTides();
 }
 if (/^https:\/\//.test(SENSAPHONE)) { $("sensa").href = SENSAPHONE; $("sensa").hidden = false; $("sensaNote").textContent = "Sensaphone opens in its own tab; stay signed in there."; }
+var rsz = null; window.addEventListener("resize", function () { clearTimeout(rsz); rsz = setTimeout(render, 250); });   // the graphs are drawn to the screen's width (text stays readable on a phone)
 if (window.HERO) HERO.loadNWS(function (list, failed) { if (list) { NWS.list = list; NWS.failed = false; } else if (!NWS.list) NWS.failed = true; drawCards(); });
 load();
 setInterval(load, 2 * 60000);
