@@ -39,7 +39,7 @@ SITES = {
     "11162570":  "San Gregorio Creek at San Gregorio",
     "11162619":  "Pilarcitos Creek above Stone Dam",
     "11162620":  "Pilarcitos Creek below Stone Dam",
-    "11162630":  "Pilarcitos Creek at Half Moon Bay",
+    "11162630":  "Pilarcitos Creek near Highway 1",   # renamed by staff 2026-12-26 (USGS: "at Half Moon Bay")
     "111626182": "Pilarcitos Creek below Pilarcitos Lake Spillway",
     "11162753":  "San Mateo Creek below Crystal Springs Reservoir",
     "11162750":  "Lower Crystal Springs Reservoir (level)",
