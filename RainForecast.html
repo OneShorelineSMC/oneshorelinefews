@@ -114,17 +114,27 @@
   .mini details.sbn { margin-top: 6px; font-size: 14px; line-height: 1.4; border-left: 3px solid #efa23a; padding: 2px 0 2px 8px; }
   .mini details.sbn summary { cursor: pointer; font-weight: 600; color: var(--ink); }
   .mini details.sbn p { margin: 4px 0 0; }
+  .mini details.dt { margin-top: 8px; font-size: 14px; line-height: 1.35; }
+  .mini details.dt summary { cursor: pointer; font-weight: 600; color: var(--link, var(--ink)); padding: 6px 0; }
+  .mini details.dt p.m { margin: 4px 0 6px; color: var(--muted); font-size: 13px; }
+  .mini details.dt .htw { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .mini table.dtt { width: 100%; margin: 0; }
+  .mini table.dtt th, .mini table.dtt td { padding: 4px 6px; vertical-align: top; text-align: left; }
+  .mini table.dtt tr:first-child th { position: sticky; top: 0; background: var(--card); z-index: 1; }
+  .mini table.dtt tr.dd th { background: var(--bg); color: var(--ink); font-weight: 700; }
+  .mini table.dtt tr.dry td, .mini table.dtt .m { color: var(--muted); }
+  .mini table.dtt tr.hiw td { border-top: 1px dashed var(--line); }
   .mini .key { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .mini .nar table.ht { border-collapse: collapse; margin-top: 3px; font-size: 13.5px; width: 100%; min-width: 0; }
-  .mini .nar table.ht th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 8px 2px 0; }
-  .mini .nar table.ht td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  .mini .nar table.ht .nw { white-space: nowrap; }
-  .mini .nar .htw { overflow-x: auto; }   /* phones (staff, 2026-11-22): 3 columns that wrap, and a sideways scroll as a backstop */
+  .mini .nar table.ht ,  .mini .dt table.ht { border-collapse: collapse; margin-top: 3px; font-size: 13.5px; width: 100%; min-width: 0; }
+  .mini .nar table.ht th ,  .mini .dt table.ht th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 8px 2px 0; }
+  .mini .nar table.ht td ,  .mini .dt table.ht td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .mini .nar table.ht .nw ,  .mini .dt table.ht .nw { white-space: nowrap; }
+  .mini .nar .htw ,  .mini .dt .htw { overflow-x: auto; }   /* phones (staff, 2026-11-22): 3 columns that wrap, and a sideways scroll as a backstop */
   .mini { min-width: 0; }
-  .mini .nar table.ht tr.at td { color: var(--ta); font-weight: 600; }
-  .mini .nar table.ht tr.nr td:first-child, .mini .nar table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #d9661f; padding-left: 7px; } .mini .nar table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #b0281a; } .mini .nar table.ht tr.nr td { background: rgba(239,159,39,.10); }
-  .mini .nar table.ht .tn { color: var(--tn); font-weight: 600; } .mini .nar table.ht .ta { color: var(--ta); font-weight: 600; }
-  [data-theme="dark"] .mini .nar table.ht .tn { color: #ffa726; } [data-theme="dark"] .mini .nar table.ht .ta, [data-theme="dark"] .mini .nar table.ht tr.at td { color: #f47c79; }
+  .mini .nar table.ht tr.at td ,  .mini .dt table.ht tr.at td { color: var(--ta); font-weight: 600; }
+  .mini .nar table.ht tr.nr td:first-child,  .mini .dt table.ht tr.nr td:first-child, .mini .nar table.ht tr.at td:first-child , .mini .dt table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #d9661f; padding-left: 7px; } .mini .nar table.ht tr.at td:first-child , .mini .dt table.ht tr.at td:first-child { box-shadow: inset 3px 0 0 #b0281a; } .mini .nar table.ht tr.nr td , .mini .dt table.ht tr.nr td { background: rgba(239,159,39,.10); }
+  .mini .nar table.ht .tn ,  .mini .dt table.ht .tn { color: var(--tn); font-weight: 600; } .mini .nar table.ht .ta , .mini .dt table.ht .ta { color: var(--ta); font-weight: 600; }
+  [data-theme="dark"] .mini .nar table.ht .tn ,  [data-theme="dark"] .mini .dt table.ht .tn { color: #ffa726; } [data-theme="dark"] .mini .nar table.ht .ta, [data-theme="dark"] .mini .dt table.ht .ta, [data-theme="dark"] .mini .nar table.ht tr.at td , [data-theme="dark"] .mini .dt table.ht tr.at td { color: #f47c79; }
   .fcs { background: repeating-linear-gradient(-45deg, var(--fcline) 0 1.6px, transparent 1.6px 4.2px), rgba(126,87,194,.22) !important; }
   .mini.hot { border-color: #ef9f27; box-shadow: inset 3px 0 0 #ef9f27; }
   .mini { scroll-margin-top: 70px; }
@@ -588,7 +598,9 @@ function miniSet(boxId, C, P, top, E6) {
     box.innerHTML = ids.map(function (id) { return '<div class="mini" id="m_' + id + '"><h3>' + esc(ws ? wsLabel(C[id]) : C[id].name) + '<span id="t_' + id + '"></span></h3>' +
       (hasT(id) ? '<div class="tt" id="tt_' + id + '"></div>' : "") +
       '<div class="cb' + (hasT(id) ? " tall" : "") + '"><canvas id="c_' + id + '" role="img"></canvas></div>' + "<div class='key' id='k_" + id + "'>" + miniKey(hasT(id), TIDE_OF[id] === "sb", null) + "</div>" +
-      '<div class="nar" id="n_' + id + '"></div>' + (TIDE_OF[id] === "sb" ? SB_NOTE : "") + '</div>'; }).join(""); box.dataset.ids = ids.join() + (ws ? "" : Object.keys(TIDE_OF).join()); }
+      '<div class="nar" id="n_' + id + '"></div>' + '<details class="dt" id="dt_' + id + '"><summary id="dts_' + id + '">See the forecast as a table</summary><div id="dtb_' + id + '"></div></details>' +
+      (TIDE_OF[id] === "sb" ? SB_NOTE : "") + '</div>'; }).join("");
+    ids.forEach(function (id) { $("dt_" + id).addEventListener("toggle", function () { if (this.open) detailFill(id); }); }); box.dataset.ids = ids.join() + (ws ? "" : Object.keys(TIDE_OF).join()); }
   var grid = css("--line"), muted = css("--muted");
   ids.forEach(function (id) {
     var e = C[id], pe = e["p" + P] && e["p" + P].avg ? e["p" + P] : { avg: [], max: [] }, avg = [], mx = [], own = 0, wet = null;
@@ -618,6 +630,9 @@ function miniSet(boxId, C, P, top, E6) {
     var hot = both;
     if ($("k_" + id)) $("k_" + id).innerHTML = miniKey(hasT(id), TIDE_OF[id] === "sb", T);
     $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
+    DT[id] = { e: e, pe: pe, steps: steps, sm: sm, now: now, rrEnd: rrEnd, eb: eb, heavy: heavy, T: T, P: P, E6: E6 };
+    $("dts_" + id).textContent = E6 || eb.length ? "See the forecast as a table (hour by hour, then 6-hour blocks)" : "See the forecast as a table (" + (P === "15" ? "every 15 minutes" : "hour by hour") + ")";
+    if ($("dt_" + id).open) detailFill(id);
     $("c_" + id).setAttribute("aria-label", (ws ? wsLabel(e) : e.name) + ": forecast " + inch(tot) + " in over the period shown" + (T && T.ok ? ", with the tide" : ""));
     var rainAt = function (x) { var b = null; avg.forEach(function (p) { if (Math.abs(p.x - x) <= sm / 2) b = p; }); return b; };
     var ensAt = function (x) { var b = null; eb.forEach(function (q) { if (x >= q.a && x < q.b) b = q; }); return b; };
@@ -800,6 +815,59 @@ function rainTable(rows, T) {
         : "<span class='m'>no high tide within 6 hours</span>") + "</td>";
       return "<tr" + (at ? " class='at'" : nr ? " class='nr'" : "") + "><td>" + esc(spanD(r.a, r.b)) + "</td><td>" + r.rain + "</td><td>" + r.how + "</td>" + tc + "</tr>";
     }).join("") + "</table></div>";
+}
+/* The forecast as a table (staff 2026-12-25: "drill into the AQPI for more detail in table format"). One row per
+   forecast hour (or 15 minutes), dry stretches grouped, then the outlook's 6-hour blocks; the high tides as rows of
+   their own, in time order; a heading row for each day. Rows flagged with the same rule as the graph and the story:
+   orange = Heavy rain within 6 hours of a tide within half a foot of the flood-risk tide, red = Intense rain within
+   6 hours of a tide at or above it (tide-driven creeks only). */
+var DT = {};
+function detailFill(id) {
+  var o = DT[id], box = $("dtb_" + id); if (!o || !box) return;
+  var e = o.e, pe = o.pe, T = o.T, tied = !!(T && T.ok && T.red != null), unit = o.P === "15" ? "15 min" : "hour", rows = [];
+  var lvlIn = function (a, b) { var l = 0, yr = null; o.heavy.forEach(function (h) { if (h.a < b && h.b > a && h.level > l) { l = h.level; yr = h; } }); return yr; };
+  var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b.y : null; };
+  var flag = function (lvl, a, b) { if (!tied || !lvl) return ""; var n = nearTide(T.highs, a, b); if (!n) return ""; return lvl >= 3 && n.w.v >= T.red - 0.005 ? "at" : n.w.v >= T.red - 0.5 ? "nr" : ""; };
+  o.steps.forEach(function (t, k) {
+    var a = t - o.sm; if (a < o.now - 60000 && t <= o.now) return; if (a < o.now - o.sm) return;
+    var v = pe.avg[k], m = pe.max[k]; if (v == null) return;
+    var h = lvlIn(a, t), wet = v >= 0.005 || (m != null && m >= 0.01) || h, last = rows[rows.length - 1];
+    if (!wet) { if (last && last.dry && dayW(last.a) === dayW(a)) { last.b = t; return; } rows.push({ a: a, b: t, dry: true }); return; }
+    rows.push({ a: a, b: t, v: v, m: m, h: h, tide: tideAt(a + o.sm / 2), fl: flag(h ? h.level : 0, a, t) });
+  });
+  o.eb.forEach(function (b) {
+    var k = watchKind(b, { F: e.freq60, F6: e.freq360, highs: T ? T.highs : [], red: T && T.red != null ? T.red : null });
+    rows.push({ a: b.a, b: b.b, blk: b, wk: k });
+  });
+  if (T && T.ok) T.highs.forEach(function (w) { if (w.peak >= o.now) rows.push({ a: w.peak, b: w.peak, hi: w }); });
+  rows.sort(function (x, y) { return x.a - y.a || (x.hi ? 1 : -1); });
+  // a high tide inside a dry stretch splits it, so the rows stay in time order
+  for (var i = 0; i < rows.length; i++) { var r = rows[i]; if (!r.hi) continue;
+    for (var j = i - 1; j >= 0; j--) { var q = rows[j]; if (q.dry && q.a < r.a && q.b > r.a) { var cut = q.a + Math.ceil((r.a - q.a) / o.sm) * o.sm;
+      if (cut < q.b) { rows.splice(i + 1, 0, { a: cut, b: q.b, dry: true }); } q.b = cut; if (q.b <= q.a) rows.splice(j, 1); rows.splice(rows.indexOf(r), 1); rows.splice(rows.indexOf(q) + 1, 0, r); break; } if (!q.hi) break; } }
+  var seen = [];
+  var hasT = !!(T && T.ok), cols = hasT ? 4 : 3, day = "", out = [];
+  out.push("<p class='m'>Rain is the forecast for the whole watershed (its average); the wettest spot is the wettest grid point in it." +
+    (o.eb.length ? " After " + esc(dayClk(o.rrEnd)) + " the hourly forecast ends and the model outlook gives 6-hour blocks: the expected amount for the 6 hours and the high end (a 1 in 10 chance of more)." : "") +
+    (hasT ? " Tide in ft NAVD88." : "") + "</p>");
+  out.push("<div class='htw'><table class='ht dtt'><tr><th>When</th><th>Rain</th><th>How heavy</th>" + (hasT ? "<th>Tide</th>" : "") + "</tr>");
+  rows.forEach(function (r) {
+    var d = dayDate(r.a); if (d !== day) { day = d; out.push("<tr class='dd'><th colspan='" + cols + "'>" + esc(d) + "</th></tr>"); }
+    var sameAP = clk(r.a).slice(-2) === clk(r.b).slice(-2), when = r.hi ? clk(r.a) : r.b - r.a > o.sm ? clk(r.a, !sameAP) + "–" + clk(r.b) : clk(r.a);
+    if (r.hi) { out.push("<tr class='hiw'><td>" + esc(when) + "</td><td colspan='" + (cols - 2) + "' class='m'>High tide" + (tied ? " · " + esc(vsRed(r.hi.v, T)) : "") + "</td><td><b>" + tideFt(r.hi.v, T) + "</b></td></tr>"); return; }
+    if (r.dry) { out.push("<tr class='dry'><td>" + esc(when) + "</td><td colspan='" + (cols - 1) + "' class='m'>No rain forecast</td></tr>"); return; }
+    if (r.blk) {
+      var b = r.blk, how = r.wk === "6h" ? "High end is Heavy over 6 hours" : r.wk === "cb" ? "Heavy if most fell in one hour, near a high tide" : "<span class='m'>–</span>";
+      out.push("<tr" + (r.wk ? " class='nr'" : "") + "><td>" + esc(when) + "</td><td>Expected " + inch(b.mid) + " in<br><span class='m'>high end " + inch(b.hi) + " in</span></td><td>" + how + "</td>" + (hasT ? "<td></td>" : "") + "</tr>");
+      return;
+    }
+    var rain = inch(r.v) + " in" + (r.m != null && r.m >= 0.01 && r.m >= r.v * 1.5 ? "<br><span class='m'>wettest spot " + inch(r.m) + "</span>" : "");
+    var first = r.h && seen.indexOf(r.h) < 0; if (first) seen.push(r.h);   // the storm size once, on the burst's first row
+    var how = r.h ? esc(HW[r.h.level]) + (first && r.h.years ? "<br><span class='m'>" + esc(r.h.years + "-year storm over " + minWord(r.h.minutes)) + "</span>" : "") : "<span class='m'>–</span>";
+    out.push("<tr" + (r.fl ? " class='" + r.fl + "'" : "") + "><td>" + esc(when) + "</td><td>" + rain + "</td><td>" + how + "</td>" + (hasT ? "<td>" + (r.tide != null ? "<span class='m'>" + r.tide.toFixed(1) + " ft</span>" : "") + "</td>" : "") + "</tr>");
+  });
+  out.push("</table></div>");
+  box.innerHTML = out.join("");
 }
 // High tides, on the two tide-driven creeks: when, peak, against the flood-risk tide
 function tideTable(list, T, label) {
