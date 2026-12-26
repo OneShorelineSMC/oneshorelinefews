@@ -9,7 +9,6 @@
 > - [ ] **Flood levels:** are the heights and their meaning right? Who set them, and from what study, survey or past flood?
 > - [ ] **OneRain text alerts switched off:** High Tide Warning (Belmont) at Alameda Tide Station (rule #28); Rainfall and Tide (Belmont) at Belmont Creek at Old County Rd (rule #34). Is that intended? These send no texts while off.
 > - [ ] **Rain triggers:** are the amounts and what they show right?
-> - [ ] **Flooding likely (rain + tide):** the tide part (6.32 ft NAVD88) is below the average daily high tide at Redwood City (MHHW 7.02 ft), so it is met on most days' higher high tide. Is that the intended tide level?
 > - [ ] **Belmont 30-minute rain trigger:** The 2026 Update shows 'Flooding likely' when 30-minute rain reaches 0.20 in. OneRain's thresholds on this gauge call 0.20 in 'Potential for flooding' and 0.25 in 'Flooding likely'. Should the 2026 Update's trigger be 0.25 in?
 
 > **Words used on this page** (the same words for both systems)
@@ -94,7 +93,6 @@ How settings were chosen: the highest setting that still warned before all, or a
 | Gauge | Rain within | Rain (in) | And the tide is at least | Shows | Why this number | Status |
 |---|---|---|---|---|---|---|
 | Old County Road | 30 min | 0.20 | – | Flooding likely (rain) | Taken from OneRain's Belmont settings (Oct 2026); it matches OneRain's lower 30-minute threshold on this gauge (0.20 in, which OneRain calls 'Potential for flooding'). No study recorded | From OneRain, not yet signed off |
-| Old County Road | 4 hr | 0.42 | 6.32 ft NAVD88 | Flooding likely (rain + tide) | Rain amount from an analysis of 2022-2025 events; tide level from OneRain alarm rule #34 (7.5 ft MLLW, converted to NAVD88) | From OneRain, not yet signed off |
 
 **Rain indicator** (Heavy, Very heavy, Intense). Why these numbers: for most creeks there is no record of how much rain causes flooding, so the rain indicator says how **rare** the rain is instead. It uses NOAA Atlas 14, the federal standard for rainfall frequency, at each gauge's own location, so the same word means equally rare rain at every gauge. The three steps are the 1-, 2- and 5-year storm: Heavy is reached in most years (about a 63% chance each year), Very heavy in about 2 years in 5 (39%), Intense in about 1 year in 5 (18%). Status: **Provisional**: a starting point, not yet checked against past floods on this creek.
 
@@ -132,7 +130,7 @@ Each row is one length of time ("rain within"). **2026 Update** = the amounts at
 | Gauge | Rain within | 2026 Update (inches) | OneRain thresholds and text alerts (inches) |
 |---|---|---|---|
 | Old County Road | 30 min | **Flooding likely (rain)** at 0.20 in; Heavy from 0.305 in, Very heavy from 0.366 in, Intense from 0.45 in | Flood watch from 0.20 in, Flood warning from 0.25 in *(time window from the threshold's name only; how OneRain applies it is unconfirmed)*<br>**Text alert** rule #27 (**On**): more than 0.2 in |
-| Old County Road | 4 hr | **Flooding likely (rain + tide)** at 0.42 in (and tide ≥ 6.32 ft NAVD88) | Rainfall warning from 0.42 in |
+| Old County Road | 4 hr | nothing for this window | Rainfall warning from 0.42 in |
 
 *Why the 2026 Update uses these amounts:* for most creeks there is no record of how much rain causes flooding, so the rain indicator says how **rare** the rain is instead. It uses NOAA Atlas 14, the federal standard for rainfall frequency, at each gauge's own location, so the same word means equally rare rain at every gauge. The three steps are the 1-, 2- and 5-year storm: Heavy is reached in most years (about a 63% chance each year), Very heavy in about 2 years in 5 (39%), Intense in about 1 year in 5 (18%). Status: **Provisional**: a starting point, not yet checked against past floods on this creek.
 
