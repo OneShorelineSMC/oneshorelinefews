@@ -704,9 +704,9 @@ var SITE_QUIET_HOURS;              // (lookups) a site is "not reporting" when n
 // About tab QR codes: url_contact and url_smc_alert in lookups/display_text.csv
 // Flood level (red) at the Redwood City gauge: TIDE_RED_FT_RWC in settings.csv (provisional 8.5 ft NAVD88); other gauges have none yet
 function redFor(st) { return st.id === "9414523" ? LK.num("TIDE_RED_FT_RWC") : st.id === "sb" ? LK.num("TIDE_FLOOD_FT_SB") : Infinity; }   // San Bruno: its flood threshold
-/* A creek's flood-risk tide (staff 2026-12-20): only San Bruno and Belmont flood with the tide; the other bayside creeks
-   flood from upstream capacity, so their creek graphs show the tide with no red line. Belmont: the tide in its rain +
-   tide rule (thresholds.csv, 6.32 ft NAVD88). The Tides tabs keep the Redwood City shoreline level (redFor). */
+/* A creek's flood-risk tide (staff 2026-12-20): San Bruno's, and the tide in any rain + tide rule in thresholds.csv. The
+   other bayside creeks flood from upstream capacity, so their creek graphs show the tide with no red line. Belmont's rain +
+   tide rule (6.32 ft NAVD88) was taken out Dec 25, 2026 to match OneRain, where rule #34 is off. The Tides tabs keep the Redwood City shoreline level (redFor). */
 function creekRed(c) {
   if (!c) return Infinity;
   if (c.id === "sanbruno") return LK.num("TIDE_FLOOD_FT_SB");
@@ -3052,7 +3052,7 @@ function fillSbAbout() {
 // page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
 // Day by day tab (staff 2026-12-19): the same page's day-by-day table (&view=days), in its own frame.
 var aqpiAt = {};
-var OUTLOOK_V = "20261224a";   // bump when SanBrunoOutlook.html changes, so the kiosk's frames don't load a cached copy
+var OUTLOOK_V = "20261225a";   // bump when SanBrunoOutlook.html changes, so the kiosk's frames don't load a cached copy
 function showAqpi(id) {
   id = id || "aqpi";
   var box = document.getElementById(id);

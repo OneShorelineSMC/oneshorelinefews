@@ -180,12 +180,12 @@
     <details class="guide">
       <summary>What is this page, and how do I read it?</summary>
       <p>It shows how much rain a computer model expects over each creek's watershed, lined up with the Bay tide for the creeks that reach the Bay.
-        Use it to see when heavy rain might come and, for San Bruno and Belmont, whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
+        Use it to see when heavy rain might come and, for San Bruno, whether it lands near a high tide. It doesn't forecast creek levels or flooding.</p>
       <p><b>Pick a time span</b> with the buttons above the graphs. The next 18 hours (15-minute steps) and the next 3&frac12; days (hourly) are
         from the RRFS model and are the most reliable. The next 11 days adds an experimental outlook in 6-hour blocks after the hourly forecast ends.
         It's a rougher guide for spotting days to keep an eye on.</p>
       <p><b>Reading a graph:</b> striped purple bars are forecast rain, measured on the left axis. A bar turns orange when the rain would count as Heavy at that creek
-        (a storm that happens about once a year), and dark red when Intense rain comes within 6 hours of a flood-risk tide (San Bruno and Belmont, the two creeks the tide floods).
+        (a storm that happens about once a year), and dark red when Intense rain comes within 6 hours of a flood-risk tide (San Bruno).
         The blue line is the tide, measured on the right axis, and the blue dots mark high tides above average with their times.
         Amber shading marks hours worth watching. The lines under each graph say the same things in words.</p>
       <p><b>Below the graphs</b> are a table of totals for every creek, the same forecast for watersheds without a creek gauge, and a map of the model's grid points.</p>
@@ -236,7 +236,7 @@
       <span><i class="sw" style="background:none;border-top:3px dotted var(--tide);border-radius:0;height:0;width:16px"></i>estimate after it (table + recent offset)</span>
       <span><i class="sw" style="background:none;border-top:1.5px solid var(--tbl);border-radius:0;height:0;width:16px"></i>tide table</span>
       <span><i class="sw" style="background:none;border-top:2px dashed var(--mh);border-radius:0;height:0;width:16px"></i>MHHW (average high tide)</span>
-      <span><i class="sw" style="background:none;border-top:2px dashed var(--tred);border-radius:0;height:0;width:16px"></i>flood-risk tide, on the two creeks where the tide drives flooding: San Bruno (8.9 ft; provisional) and Belmont (6.32 ft, from its rain + tide alarm). The other bayside creeks flood from upstream capacity: their tide is shown for context, with no tide flags.</span>
+      <span><i class="sw" style="background:none;border-top:2px dashed var(--tred);border-radius:0;height:0;width:16px"></i>flood-risk tide, San Bruno only (8.9 ft; provisional). Belmont also floods with the tide, but it has no tide flags while its rain + tide alarm is off in OneRain. The other bayside creeks flood from upstream capacity. On all of these the tide is shown for context.</span>
       <span><i class="sw" style="background:var(--tide);border-radius:50%;width:7px;height:7px"></i>high tide above MHHW, with its time</span>
       <span><i class="sw" style="background:repeating-linear-gradient(-45deg,#b0281a 0 1.6px,transparent 1.6px 4.2px),#b0281a38"></i>rain bar: Intense rain within 6 hours of a high tide at the flood-risk tide (San Bruno, Belmont): flood risk</span>
     </div>
@@ -626,7 +626,7 @@ function miniSet(boxId, C, P, top, E6) {
     // the tide (bayside creeks): lines on the right axis, the hours above MHHW and where Heavy rain falls in them
     var T = hasT(id) ? tideSets(id, x0, x1) : null, highs = T ? T.highs : [], both = [];
     // red bars and the headline: Heavy rain within 6 hours of a tide at the creek's flood-risk tide (the 11-day view's
-    // window too); only San Bruno and Belmont have one (staff 2026-12-20)
+    // window too); only San Bruno has one now (staff 2026-12-25: Belmont's came from OneRain rule #34, which is off)
     // (staff 2026-12-20, the same rule on every screen: red = Intense rain at the flood-risk tide, the San Bruno outlook's "Flood risk")
     if (T && T.red != null) heavy.forEach(function (h) { var n = nearTide(highs, h.a, h.b); if (n && h.level >= 3 && n.w.v >= T.red - 0.005) both.push({ a: h.a, b: h.b, h: h, w: n.w }); });
     var hot = both;
@@ -895,8 +895,9 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
    recent record, lookups.js fixModel) and after it the estimate (tide table + the recent offset, easing; tide_season.js
    addAt), as on the Tides page. Station per creek: lookups/creeks.csv tide_station. */
 var TIDE_OF = {}, TIDES = {}, tcharts = {};
-/* Tide-driven flooding (staff 2026-12-20): only San Bruno (its flood-risk tide, TIDE_FLOOD_FT_SB) and Belmont (the tide in
-   its rain + tide rule, thresholds.csv tide_at_least_navd88, 6.32 ft) flag rain near a high tide. The other bayside creeks
+/* Tide-driven flooding (staff 2026-12-20): San Bruno (its flood-risk tide, TIDE_FLOOD_FT_SB) and any creek with a rain + tide
+   rule in thresholds.csv (tide_at_least_navd88) flag rain near a high tide. Belmont's (6.32 ft) was taken out Dec 25 to match
+   OneRain, where rule #34 is off. The other bayside creeks
    flood from upstream capacity: their tide is drawn for context, with no tide flags. TFLOOD: creek -> ft NAVD88. */
 var TFLOOD = {};
 var TS_OF = { "9414523": "TIDE_SEASON", "9414750": "TIDE_SEASON_ALA", "9414290": "TIDE_SEASON_SF", "9413450": "TIDE_SEASON_COAST" };
