@@ -488,16 +488,18 @@ var bandPlugin = { id: "bands", afterDatasetsDraw: function (ch) {
   }
   c.textBaseline = "alphabetic"; c.lineWidth = 1;
   // high tides above MHHW: a dot at each peak with its time
-  var lastX = -1e9;
-  (o.peaks || []).forEach(function (w) {
+  var placed = [];
+  (o.peaks || []).slice().sort(function (p, q) { return (q.flood ? 1 : 0) - (p.flood ? 1 : 0) || q.v - p.v; }).forEach(function (w) {
     var y2 = ch.scales.y2; if (!y2) return;
     var x = xs.getPixelForValue(w.peak), y = y2.getPixelForValue(w.v);
     if (x < xs.left || x > xs.right) return;
     c.fillStyle = w.flood ? css("--tred") : css("--tide"); c.beginPath(); c.arc(x, y, 3.2, 0, 2 * Math.PI); c.fill();
     c.font = "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; c.textAlign = x > xs.right - 30 ? "right" : x < xs.left + 30 ? "left" : "center";
     var lw = c.measureText(clk(w.peak)).width, lx = c.textAlign === "left" ? x : c.textAlign === "right" ? x - lw : x - lw / 2;
-    if (lx < lastX + 8) return;   // would touch the last time label: the dot only (the times are in the lines below)
-    lastX = lx + lw; c.strokeStyle = css("--halo"); c.lineWidth = 3; c.strokeText(clk(w.peak), x, y - 6);   // a halo, so the flood-risk line doesn't strike through
+    // the flood-risk and higher tides are labeled first (staff 2026-12-25: Belmont's 2 PM high lost its label to 3 AM's);
+    // a label that would touch one already placed is left off, the dot stays
+    if (placed.some(function (q) { return lx < q[1] + 8 && lx + lw > q[0] - 8; })) return;
+    placed.push([lx, lx + lw]); c.strokeStyle = css("--halo"); c.lineWidth = 3; c.strokeText(clk(w.peak), x, y - 6);   // a halo, so the flood-risk line doesn't strike through
     c.fillStyle = w.flood ? css("--tred") : css("--tide"); c.fillText(clk(w.peak), x, y - 6);
   });
   c.restore(); } };
@@ -877,8 +879,9 @@ function tideTable(list, T, label) {
 function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   var out = [], tied = T && T.ok && T.red != null;
   if (T && !T.ok) out.push('<span class="m">Tide loading…</span>');
-  if (tied && both.length) out.push('<b class="hit">Flood risk: Intense rain within 6 hours of a flood-risk tide:</b> ' + both.map(function (x) {
-    return "<b>" + esc(span(x.a, x.b)) + "</b> (" + (HW[Math.min(3, x.h.level)] || "Heavy") + "; tide " + x.w.v.toFixed(1) + " ft at " + esc(clk(x.w.peak)) + ")"; }).join("; ") + ".");
+  if (tied && both.length) out.push('<b class="hit">Possible flood risk: the forecast shows Intense rain within 6 hours of a flood-risk tide:</b> ' + both.map(function (x) {
+    return "<b>" + esc(span(x.a, x.b)) + "</b> (" + (HW[Math.min(3, x.h.level)] || "Heavy") + " rain; high tide " + x.w.v.toFixed(1) + " ft at " + esc(clk(x.w.peak)) + ")"; }).join("; ") +
+    '. <span class="m">Rain forecasts can shift in timing and amount; check again closer to the time.</span>');
   if (heavy.length) out.push("<b>Heavy rain in the hourly forecast:</b>" + rainTable(heavy.map(function (h) {
     return { a: Math.max(h.a, now), b: h.b, level: h.level, rain: h.inch != null ? "<span class='nw'>" + h.inch.toFixed(2) + " in</span> in " + esc(minWord(h.minutes)) : "\u2013",
       how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>about a " + (h.years >= 2 ? Math.round(h.years) : h.years) + "-year storm</span>" : "") };
