@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A5587">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<title>Storm desk · OneShoreline staff</title>
+<!-- Staff page (2026-12-26): one page to watch in a storm, instead of the Storm Tracker, the AQPI page, live
+     conditions, OneRain's alarm list and Sensaphone side by side. Top: NWS alerts, OneRain's active alarm rules run on the
+     data job's readings (not read from OneRain), gauges not reporting, tide now and next high, road closures, links.
+     Then each creek: now (level, trend, distance to the next threshold, rain) and next (AQPI forecast, heavy bursts,
+     Belmont's rain + tide alarm on the forecast). Reads only what the other pages read. Pass 2: a past + forecast graph per creek. -->
+<style>
+
+  :root { --bg: #f0f4f8; --card: #ffffff; --ink: #003B5C; --text: #22303f; --muted: #5d6d80; --line: #e3e8ee; --brand: #0A5587; --link: #0a5587;
+    --soft: rgba(26,58,92,.05); --water: #4a90d9; --waterbg: #dfeaf5; --flow: #3d6f99; --tide: #8a97a6; --wav: #1e88e5; --pope: #7e57c2; --bay: #00838f;
+    --ok: #2e7d32; --okbg: #e8f5e9; --l1: #5c4400; --l1bg: #fff3c4; --l1s: #9c7c00; --l2: #a84300; --l2bg: #fff0db; --l2s: #c05000;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #c62828; --off: #56657a; --offbg: #eef1f4; --warnbg: #fff4e5; --warnink: #7a3d00;
+    --lv1: #7a6400; --lv2: #b45a00; --lv3: #c62828; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1720; --card: #17222e; --ink: #e6edf5; --text: #d3dce6; --muted: #9aa8b8; --line: #2a3644; --link: #8cc8ff;
+    --soft: rgba(255,255,255,.05); --water: #5aa0e6; --waterbg: #1d2a38; --flow: #8cb4d9; --tide: #7d8b9b; --wav: #64b5f6; --pope: #b39ddb; --bay: #4fc3d9;
+    --ok: #66bb6a; --okbg: #1c2b1e; --l1: #f2d544; --l1bg: #3a3310; --l1s: #f2d544; --l2: #ffa94d; --l2bg: #3d2a12; --l2s: #ffa94d;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #f47c79; --off: #9aa8b8; --offbg: #1f2a36; --warnbg: #3a2a12; --warnink: #ffd59a; --lv1: #f2d544; --lv2: #ffa94d; --lv3: #f47c79; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f1720; --card: #17222e; --ink: #e6edf5; --text: #d3dce6; --muted: #9aa8b8; --line: #2a3644; --link: #8cc8ff;
+    --soft: rgba(255,255,255,.05); --water: #5aa0e6; --waterbg: #1d2a38; --flow: #8cb4d9; --tide: #7d8b9b; --wav: #64b5f6; --pope: #b39ddb; --bay: #4fc3d9;
+    --ok: #66bb6a; --okbg: #1c2b1e; --l1: #f2d544; --l1bg: #3a3310; --l1s: #f2d544; --l2: #ffa94d; --l2bg: #3d2a12; --l2s: #ffa94d;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #f47c79; --off: #9aa8b8; --offbg: #1f2a36; --warnbg: #3a2a12; --warnink: #ffd59a; --lv1: #f2d544; --lv2: #ffa94d; --lv3: #f47c79; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+  a { color: var(--link); }
+  header { background: var(--brand); color: #fff; padding: calc(9px + env(safe-area-inset-top)) 16px 9px; }
+  header .wrap, main { max-width: 760px; margin: 0 auto; }
+  header .wrap { display: flex; align-items: center; gap: 11px; }
+  header img { width: 36px; height: 36px; flex: none; }
+  header h1 { font-size: 19px; margin: 0; line-height: 1.15; }
+  header .org { font-size: 12.5px; opacity: .85; }
+  header a { color: #fff; }
+  header .h911 { margin-left: auto; font-size: 13px; font-weight: 700; text-align: right; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: .05em; background: rgba(255,255,255,.2); padding: 2px 7px; border-radius: 999px; vertical-align: middle; }
+  main { padding: 12px 16px 30px; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  h2 { margin: 0 0 8px; font-size: 17px; color: var(--ink); }
+  .note { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .prev { background: var(--warnbg); color: var(--warnink); border: 0; font-size: 13.5px; }
+  .prev b { color: inherit; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom); z-index: 1100; }
+  nav a { flex: 1; text-decoration: none; font-size: 13px; color: var(--muted); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+  nav a .i { font-size: 21px; line-height: 1.1; }
+  @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; } }
+  nav a.on { color: var(--ink); font-weight: bold; }
+  /* storm desk (staff 2026-12-26): one page in a storm: alerts, OneRain's rules, gauges out, tide, closures, then each creek now and next */
+  main { max-width: 1180px; margin: 0 auto; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .card h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h2 a { font-size: 13px; font-weight: 600; color: var(--link); }
+  .sm { font-size: 13px; color: var(--muted); }
+  table.r { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.r td { padding: 4px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.r td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .p-met { background: var(--l3bg); color: #fff; } .p-near { background: var(--l2bg); color: var(--l2); } .p-ok { background: var(--okbg); color: var(--ok); }
+  .p-off { background: var(--offbg); color: var(--off); } .p-raw { background: var(--soft); color: var(--muted); }
+  .p-alert { background: var(--l1bg); color: var(--l1); } .p-ready { background: var(--l2bg); color: var(--l2); } .p-likely { background: var(--l3bg); color: #fff; }
+  ul.l { margin: 0; padding-left: 18px; font-size: 13.5px; } ul.l li { margin: 2px 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--brand); border-radius: 10px; color: var(--brand); font-weight: 700; text-decoration: none; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { color: #8cc8ff; border-color: #8cc8ff; } }
+  h2.sec { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 2px 0; }
+  .crk { display: grid; grid-template-columns: 170px 1fr 1fr; gap: 6px 16px; align-items: start; }
+  @media (max-width: 760px) { .crk { grid-template-columns: 1fr; } }
+  .crk .nm b { font-size: 16px; color: var(--ink); display: block; }
+  .crk .nm a { font-size: 13px; color: var(--link); margin-right: 8px; }
+  .crk h3 { margin: 0 0 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .crk .ln { font-size: 14px; margin: 2px 0; }
+  .fast { color: var(--l3s); font-weight: 700; }
+  .warn { color: var(--l2); font-weight: 700; }
+  .hot { color: var(--l3s); font-weight: 700; }
+</style>
+<link rel="stylesheet" href="nav.css?v=20261108b">
+</head>
+<body>
+<header><div class="wrap">
+  <img src="img/oneshoreline-mark-white.png" alt="">
+  <div><h1>Storm desk</h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning</div></div>
+  <div class="h911">In an emergency, call 911.</div>
+</div></header>
+<nav aria-label="Pages">
+  <a href="index.html"><span class="i" aria-hidden="true">🏠</span>Home</a>
+  <a href="Creeks.html"><span class="i" aria-hidden="true">💧</span>Creeks</a>
+  <a href="Tides.html"><span class="i" aria-hidden="true"><svg class="wv" viewBox="0 0 24 24" width="1.15em" height="1.1em" style="display:block" aria-hidden="true"><path d="M1.5 12q2.6-5 5.25 0t5.25 0 5.25 0 5.25 0" fill="none" stroke="#1e88e5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tides</a>
+  <a class="on" href="staff.html"><span class="i" aria-hidden="true">🧰</span>Staff tools</a>
+  <a href="SiteMap.html"><span class="i" aria-hidden="true">🗺️</span>Map</a>
+  <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
+</nav>
+<main>
+  <p class="sm" id="upd" style="margin:0">Loading…</p>
+  <div id="ncards"></div>
+  <div class="strip">
+    <div class="card"><h2>OneRain alarm rules <a href="https://oneshorelineearlywarning.onerain.com/administration/alarm/" target="_blank" rel="noopener">OneRain alarms ↗</a></h2>
+      <p class="sm" style="margin:0 0 6px">OneRain's active rules, run here on the same readings. Not read from OneRain: check its alarm list to confirm.</p>
+      <div id="rules">Loading…</div></div>
+    <div class="card"><h2>Not reporting</h2><div id="out">Loading…</div>
+      <h2 style="margin-top:12px">Tide now and next high</h2><div id="tide">Loading…</div></div>
+    <div class="card"><h2>Road closures <a href="StormTracker.html">Storm tracker ›</a></h2><div id="roads">Loading…</div>
+      <h2 style="margin-top:12px">Other screens</h2>
+      <div class="btns"><a class="btn" id="sensa" href="#" target="_blank" rel="noopener" hidden>Sensaphone ↗</a>
+        <a class="btn" href="RainForecast.html">AQPI forecast</a><a class="btn" href="Creeks.html?preview=1">Creeks (staff)</a><a class="btn" href="ShorelineKiosk.html?preview=1">EOC kiosk</a></div>
+      <p class="sm" id="sensaNote" style="margin:6px 0 0">Sensaphone: send its address to add the button.</p></div>
+  </div>
+  <h2 class="sec">Creeks with established flood thresholds</h2>
+  <div id="crA"></div>
+  <h2 class="sec">Creeks with raw data only</h2>
+  <div id="crB"></div>
+  <p class="sm">Now: OneShoreline (OneRain), USGS and SFCJPA readings from the data job. Next: AQPI's hourly forecast (RRFS) for each watershed, then its 6-hour outlook. Tides: NOAA predictions. Refreshes every 2 minutes.</p>
+</main>
+
+<script src="lookups.js?v=20261226a"></script>
+<script src="severity.js?v=20261226a"></script>
+<script src="hero.js?v=20261226a"></script>
+<script>
+var RAW = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/";
+var SENSAPHONE = "https://www.sensaphone.net/dashboard";
+var RWC_MLLW_TO_NAVD = -1.18;   // Redwood City 9414523: NAVD88 = MLLW - 1.18 ft (checked against NOAA Dec 25, 2026)
+/* OneRain's active alarm rules (read in OneRain Dec 25-26, 2026), run here on the data job's readings. Stage rules use
+   each gauge's thresholds in creeks.json (the same as OneRain's); "off" = disabled in OneRain, shown for reference. */
+var STAGE_RULES = [
+  { creek: "sanbruno", key: "sb_stage_41102", ids: { "Flood Monitoring": 21, "Flood Watch": 19, "Flood Warning": 17 } },
+  { creek: "belmont", key: "bel_stage", ids: { "Flood Monitoring": 20, "Flood Watch": 18, "Flood Warning": 16 } },
+  { creek: "atherton", key: "ath_caltrain", ids: { "Flood Monitoring": 11, "Flood Watch": 9, "Flood Warning": 10 } },
+  { creek: "pilarcitos", key: "pil_stage_11162630", ids: { "Flood Watch": 33, "Flood Warning": 32 } },
+  { creek: "colma", key: "col_stage", ids: { "Flood Monitoring": 15, "Flood Watch": 14, "Flood Warning": 13 }, off: true }
+];
+var RAIN_RULES = [
+  { id: 27, name: "Rainfall intensity (Belmont)", key: "bel_rain", min: 30, gt: 0.2 },
+  { id: 26, name: "Rainfall warning (San Bruno)", key: "rain_first_ave", min: 30, gt: 0.5 },
+  { id: 24, name: "Rainfall intensity (San Bruno)", key: "rain_first_ave", min: 60, gt: 0.9 },
+  { id: 25, name: "Rainfall intensity (Atherton)", key: "ath_rain", min: 60, gt: 0.45 },
+  { id: 22, name: "Rainfall intensity (Colma)", key: "col_rain", min: 360, gt: 2.0 },
+  { id: 23, name: "Rainfall intensity (Colma, San Bruno Mtn)", key: "col_rain_41200", min: 360, gt: 2.0 }
+];
+var LV = { 1: "Heavy", 2: "Very heavy", 3: "Intense" };
+var C = null, R = null, F = null, ROADS = null, TIDE = { rwc: null, rwcNow: null, ala: null, rwcH: null }, NWS = { list: null, failed: false };
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function T(k, fb) { var t = window.LOOKUPS ? LOOKUPS.text(k) : ""; return t && t !== k ? t : fb; }
+function pd(x) { if (!x) return null; var t = Date.parse(x); return isFinite(t) ? t : Date.parse(String(x).replace("Z", ":00Z")); }   // "…T19:32Z" or "…T19:32:11Z"
+function utc(p) { return p && p[2] ? pd(p[2]) : null; }
+function clk(t) { return new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }); }
+function dclk(t) { var d = new Date(t), now = new Date(), f = function (x) { return x.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles" }); };
+  return (f(d) === f(now) ? "" : d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }) + " ") + clk(t); }
+function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " hr ago" : dclk(t); }
+function inch(x) { return x == null ? "–" : x < 0.005 ? "0" : x.toFixed(2); }
+function sens(k) { return C && C.sensors ? C.sensors[k] : null; }
+function total(k, min) {   // rain over the last min minutes (data job totals; 240 summed from the increments)
+  var s = sens(k); if (!s) return null;
+  var t = s.signals && s.signals.totals; if (t && t[String(min)] != null) return t[String(min)];
+  var now = Date.now(), sum = 0; (s.points || []).forEach(function (p) { var x = utc(p); if (x > now - min * 60000) sum += p[1]; }); return sum;
+}
+function allCreeks() { return C ? (C.creeks || []).concat(C.creeks_preview || []) : []; }
+function creek(id) { return allCreeks().filter(function (c) { return c.id === id; })[0]; }
+function stageOf(c, key) { return (c.stages || []).filter(function (g) { return g.key === key; })[0]; }
+function get(u) { return fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+function noaa(q) { return get("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?units=english&time_zone=gmt&format=json&application=OneShorelineFEWS&" + q); }
+function npt(s) { return Date.parse(s.replace(" ", "T") + ":00Z"); }
+
+function pill(cls, txt) { return '<span class="pill p-' + cls + '">' + esc(txt) + "</span>"; }
+function renderRules() {
+  var rows = [];
+  STAGE_RULES.forEach(function (r) {
+    var c = creek(r.creek), g = c && stageOf(c, r.key), s = sens(r.key), p = s && s.latest;
+    var th = (g && g.thresholds || []).filter(function (t) { return r.ids[t.name]; });
+    if (!th.length) return;
+    var v = p ? p[1] : null, met = th.filter(function (t) { return v != null && v > t.value; }).pop(), nxt = th.filter(function (t) { return v == null || v <= t.value; })[0];
+    var st = r.off ? pill("off", "off in OneRain") + (met ? " " + pill("near", "would be " + met.name) : "") : met ? pill("met", met.name + " #" + r.ids[met.name]) :
+      nxt && v != null && v >= nxt.value * 0.75 ? pill("near", "near " + nxt.name) : pill("ok", "not met");
+    rows.push((met && !r.off ? 2 : st.indexOf("p-near") >= 0 ? 1 : 0) + "<tr><td>" + esc(c.short || c.name) + " creek level<div class='sm'>" + th.map(function (t) { return t.name.replace("Flood ", "") + " " + t.value; }).join(" · ") + " ft</div></td><td class='v'>" +
+      (v != null ? v.toFixed(2) + " ft" : "–") + "<div class='sm'>" + (p ? ago(utc(p)) : "") + "</div></td><td>" + st + "</td></tr>");
+  });
+  RAIN_RULES.forEach(function (r) {
+    var v = total(r.key, r.min), met = v != null && v > r.gt + 1e-9;
+    rows.push((met ? 2 : v != null && v >= r.gt * 0.75 ? 1 : 0) + "<tr><td>#" + r.id + " " + esc(r.name) + "<div class='sm'>more than " + r.gt.toFixed(2) + " in in " + (r.min < 60 ? r.min + " min" : r.min / 60 + " hr") + "</div></td><td class='v'>" + inch(v) + " in</td><td>" +
+      (met ? pill("met", "met") : v != null && v >= r.gt * 0.75 ? pill("near", "near") : pill("ok", "not met")) + "</td></tr>");
+  });
+  // #34 Belmont rain + tide: the 4-hour total at or above 0.42 in while the Redwood City tide is at or above 7.5 ft MLLW
+  var v4 = total("bel_rain", 240), tn = TIDE.rwcNow, tm = tn ? tn.v - RWC_MLLW_TO_NAVD : null;
+  var met34 = v4 != null && tm != null && v4 >= 0.42 && tm >= 7.5;
+  rows.push((met34 ? 2 : (v4 != null && v4 >= 0.42) || (tm != null && tm >= 7.5) ? 1 : 0) + "<tr><td>#34 Rainfall and Tide (Belmont)<div class='sm'>4-hr rain 0.42 in or more and Redwood City tide 7.5 ft MLLW or more</div></td><td class='v'>" + inch(v4) + " in<div class='sm'>tide " +
+    (tm != null ? tm.toFixed(1) + " ft MLLW" : "…") + "</div></td><td>" + (met34 ? pill("met", "met") : v4 != null && v4 >= 0.42 ? pill("near", "rain met, tide not") : tm != null && tm >= 7.5 ? pill("near", "tide met, rain not") : pill("ok", "not met")) + "</td></tr>");
+  var hot = rows.filter(function (x) { return x[0] !== "0"; }).sort().reverse().map(function (x) { return x.slice(1); }), cold = rows.filter(function (x) { return x[0] === "0"; }).map(function (x) { return x.slice(1); });
+  var wasOpen = $("rules").querySelector("details") && $("rules").querySelector("details").open;
+  $("rules").innerHTML = (hot.length ? '<table class="r">' + hot.join("") + "</table>" : '<p class="ln" style="margin:0 0 4px">' + pill("ok", "No rule met or near") + "</p>") +
+    '<details' + (wasOpen ? " open" : "") + '><summary class="sm">' + (hot.length ? "The other " : "All ") + cold.length + " rules, not met</summary>" + '<table class="r">' + cold.join("") + "</table></details><p class='sm' style='margin:6px 0 0'>Not mirrored: San Mateo Creek below Crystal Springs flow rules (#30, #31) and battery alarms.</p>";
+}
+function renderOut() {
+  var L = [];
+  Object.keys(C.sensors || {}).forEach(function (k) {
+    var s = C.sensors[k], sg = s.signals || {};
+    if (s.error) L.push(esc(s.name) + " <span class='sm'>(" + esc(String(s.error).slice(0, 60)) + ")</span>");
+    else if (s.kind && /rain/.test(s.kind) && sg.fresh === false) L.push(esc(s.name) + " <span class='sm'>last " + (s.latest ? ago(utc(s.latest)) : "none") + "</span>");
+  });
+  allCreeks().forEach(function (c) { (c.status && c.status.out_of_service || []).forEach(function (x) { L.push(esc(c.name) + ": " + esc(x.label || x.key || x) + " out of service"); }); });
+  if (F) {
+    var q = ["waverley", "pope_chaucer", "west_bayshore", "mayfield_tide"].filter(function (k) {
+      var g = (F.gauges || []).filter(function (x) { return x.key === k; })[0], p = g && g.points && g.points[g.points.length - 1];
+      return !p || Date.now() - pd(p[2]) > 45 * 60000; });
+    if (q.length) L.push("SFCJPA Palo Alto: " + q.map(function (k) { return { waverley: "Waverley", pope_chaucer: "Pope-Chaucer", west_bayshore: "West Bayshore", mayfield_tide: "Mayfield tide" }[k]; }).join(", "));
+  }
+  $("out").innerHTML = L.length ? '<ul class="l">' + L.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : '<p class="sm" style="margin:0">Every gauge on the dashboard is reporting.</p>';
+}
+function renderTide() {
+  var h = [];
+  [["Redwood City", TIDE.rwc, TIDE.rwcNow ? TIDE.rwcNow.v : null], ["Alameda", TIDE.ala, null]].forEach(function (x) {
+    if (!x[1]) return;
+    var nx = x[1].filter(function (p) { return p.type === "H" && p.t > Date.now(); }).slice(0, 2);
+    h.push("<div class='ln'><b>" + x[0] + "</b>" + (x[2] != null ? " now " + x[2].toFixed(1) + " ft" : "") + (nx.length ? " · next high " + nx.map(function (p) { return p.v.toFixed(1) + " ft at " + dclk(p.t); }).join(", then ") : "") + "</div>");
+  });
+  $("tide").innerHTML = h.length ? h.join("") + "<p class='sm' style='margin:2px 0 0'>ft NAVD88, NOAA predictions (measured now at Redwood City). San Bruno's flood-risk tide: 8.9 ft on its blended tide (AQPI page).</p>" : '<p class="sm">Loading NOAA…</p>';
+}
+function renderRoads() {
+  if (!ROADS) return;
+  var a = {}; (ROADS.active || []).forEach(function (id) { a[id] = 1; });
+  var G = {}, L = [];   // closures that read the same (one lane per row in Caltrans's list) as one line, with a count
+  (ROADS.log || []).filter(function (x) { return a[x.id]; }).forEach(function (x) {
+    var k = [x.route, x.place, x.closure, x.what].join("|"); if (G[k]) { G[k].n++; return; } G[k] = { x: x, n: 1 }; L.push(G[k]); });
+  $("roads").innerHTML = L.length ? '<ul class="l">' + L.slice(0, 8).map(function (o) { var x = o.x;
+    return "<li><b>" + esc(x.route || "") + "</b> " + esc(x.place || "") + ": " + esc(x.closure || "") + " · " + esc(x.what || "") + (o.n > 1 ? " (" + o.n + ")" : "") + " <span class='sm'>since " + esc(x.started ? dclk(pd(x.started.replace(" ", "T") + ":00-08:00")) : "") + "</span>" +
+      (x.where ? "<div class='sm'>" + esc(x.where) + "</div>" : "") + "</li>"; }).join("") +
+    (L.length > 8 ? "<li>+" + (L.length - 8) + " more</li>" : "") + "</ul>" : '<p class="sm" style="margin:0">No closures in effect.</p>';
+}
+function stageLine(c, g) {
+  var s = sens(g.key), p = s && s.latest, sg = (s && s.signals) || {};
+  if (!p) return "<div class='ln'>" + esc(g.label) + ": <span class='warn'>no data</span></div>";
+  var v = p[1], th = g.thresholds || [], nxt = th.filter(function (t) { return v < t.value; })[0], above = th.filter(function (t) { return v >= t.value; }).pop();
+  var tr = sg.rising_fast ? "<span class='fast'>rising fast" + (sg.rising_fast.rise_ft ? " (up " + sg.rising_fast.rise_ft.toFixed(1) + " ft in " + (sg.rising_fast.minutes || 60) + " min)" : "") + "</span>" :
+    sg.trend ? esc(sg.trend) + (sg.ft_per_hr ? " " + (sg.ft_per_hr > 0 ? "+" : "") + sg.ft_per_hr.toFixed(2) + " ft/hr" : "") : "";
+  return "<div class='ln'>" + esc(g.label) + ": <b>" + v.toFixed(2) + " ft</b> " + tr + " <span class='sm'>" + ago(utc(p)) + "</span>" +
+    (above ? " · <span class='hot'>above " + esc(above.name) + " " + above.value + "</span>" : "") + (nxt ? " <span class='sm'>· " + (nxt.value - v).toFixed(2) + " ft below " + esc(nxt.name) + "</span>" : "") + "</div>";
+}
+function rainLine(c) {
+  var gs = (c.rain || []).concat(c.rain_support || []);
+  var w = gs.map(function (g) { return { g: g, a: total(g.key, 60), b: total(g.key, 180), d: total(g.key, 1440) }; }).filter(function (x) { return x.a != null; });
+  if (!w.length) return "";
+  w.sort(function (x, y) { return y.b - x.b; }); var x = w[0];
+  return "<div class='ln'>Rain" + (w.length > 1 ? " (wettest, " + esc(x.g.label) + ")" : "") + ": <b>" + inch(x.a) + "</b> in last hr · " + inch(x.b) + " in 3 hr · " + inch(x.d) + " in 24 hr</div>";
+}
+function nextLines(c) {
+  var e = R && R.creeks && R.creeks[c.id]; if (!e) return "<div class='ln sm'>No AQPI forecast for this creek.</div>";
+  var h = [], t = e.totals || {};
+  h.push("<div class='ln'>Forecast rain: <b>" + inch(t["6"]) + "</b> in next 6 hr · " + inch(t["24"]) + " in 24 hr · " + inch(t["72"]) + " in 3 days</div>");
+  (e.heavy || []).forEach(function (b) {
+    var a = Date.parse(b.start), z = Date.parse(b.end); if (z < Date.now()) return;
+    h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
+      (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + (b.years < 10 ? b.years.toFixed(1) : Math.round(b.years)) + "-year storm)</span>" : "") + "</div>");
+  });
+  if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast.</div>");
+  var tr = (c.rain_triggers || []).filter(function (x) { return x.high_tide && x.tide_min != null; })[0];
+  if (tr) h.push(ruleForecast(e, tr));
+  return h.join("");
+}
+function ruleForecast(e, tr) {   // Belmont #34 on the forecast: the 4-hour forecast total and the predicted Redwood City tide, the same hour
+  var st = R.products && R.products["60"] && R.products["60"].steps, av = e.p60 && e.p60.avg;
+  if (!st || !av || !TIDE.rwcH) return "<div class='ln sm'>Rain + tide alarm forecast: waiting for tides.</div>";
+  var n = Math.round(tr.minutes / 60), hit = [];
+  for (var i = n - 1; i < av.length; i++) {
+    var end = Date.parse(st[i]); if (end < Date.now()) continue;
+    var sum = 0; for (var k = i - n + 1; k <= i; k++) sum += av[k] || 0;
+    var td = TIDE.rwcH(end); if (sum >= tr.value - 0.005 && td != null && td >= tr.tide_min - 0.005) hit.push({ t: end, s: sum, td: td });
+  }
+  if (!hit.length) return "<div class='ln sm'>Rain + tide alarm (#34): not met in the hourly forecast.</div>";
+  return "<div class='ln'><span class='hot'>Rain + tide alarm (#34) met in the forecast</span> " + dclk(hit[0].t - 3600000) + "–" + clk(hit[hit.length - 1].t) +
+    " <span class='sm'>(up to " + inch(Math.max.apply(null, hit.map(function (x) { return x.s; }))) + " in in 4 hr; tide up to " + Math.max.apply(null, hit.map(function (x) { return x.td; })).toFixed(1) + " ft)</span></div>";
+}
+var PUBLIC4 = ["colma", "sanbruno", "belmont", "atherton"];
+function renderCreeks() {
+  var row = function (c) {
+    var k = c.status && c.status.key, raw = PUBLIC4.indexOf(c.id) < 0;
+    var badge = raw ? pill("raw", "raw data") : k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
+    var links = c.id === "sanfrancisquito" ? '<a href="SanFrancisquito.html">Page ›</a>' : '<a href="Creeks.html?preview=1#' + esc(c.id) + '">Creek ›</a>';
+    return '<div class="card crk"><div class="nm"><b>' + esc(c.name) + "</b>" + badge + "<div>" + links + '<a href="RainForecast.html#m_' + esc(c.id) + '">AQPI ›</a></div></div>' +
+      "<div><h3>Now</h3>" + (c.stages || []).map(function (g) { return stageLine(c, g); }).join("") + rainLine(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div></div>";
+  };
+  var A = allCreeks().filter(function (c) { return PUBLIC4.indexOf(c.id) >= 0; }), B = allCreeks().filter(function (c) { return PUBLIC4.indexOf(c.id) < 0; });
+  var sev = function (c) { return { likely: 4, ready: 3, alert: 2, offline: 1 }[c.status && c.status.key] || 0; };
+  A.sort(function (a, b) { return sev(b) - sev(a); });
+  $("crA").innerHTML = A.map(row).join(""); $("crB").innerHTML = B.map(row).join("");
+}
+function render() {
+  if (!C) return;
+  renderRules(); renderOut(); renderTide(); renderRoads(); renderCreeks();
+  $("upd").textContent = "Creek data " + (C.generated_utc ? ago(pd(C.generated_utc)) : C.generated) + (R ? " · AQPI run " + dclk(Date.parse(R.products["60"].run)) : "") + " · page checked " + clk(Date.now());
+}
+function loadTides() {
+  var d0 = new Date(Date.now() - 864e5), d1 = new Date(Date.now() + 3 * 864e5), ymd = function (d) { return d.toISOString().slice(0, 10).replace(/-/g, ""); };
+  var rng = "&begin_date=" + ymd(d0) + "&end_date=" + ymd(d1);
+  var hilo = function (st) { return noaa("product=predictions&interval=hilo&datum=NAVD&station=" + st + rng).then(function (j) { return (j.predictions || []).map(function (p) { return { t: npt(p.t), v: +p.v, type: p.type }; }); }); };
+  Promise.all([
+    hilo("9414523").then(function (x) { TIDE.rwc = x; }),
+    hilo("9414750").then(function (x) { TIDE.ala = x; }),
+    noaa("product=predictions&interval=h&datum=NAVD&station=9414523" + rng).then(function (j) {
+      var P = (j.predictions || []).map(function (p) { return { t: npt(p.t), v: +p.v }; });
+      TIDE.rwcH = function (t) { var b = null; P.forEach(function (p) { if (!b || Math.abs(p.t - t) < Math.abs(b.t - t)) b = p; }); return b && Math.abs(b.t - t) <= 36e5 ? b.v : null; }; }),
+    noaa("product=water_level&date=latest&datum=NAVD&station=9414523").then(function (j) { var p = (j.data || [])[0]; if (p) TIDE.rwcNow = { t: npt(p.t), v: +p.v }; })
+  ].map(function (p) { return p.catch(function () {}); })).then(render);
+}
+function drawCards() { if (window.HERO) HERO.nwsCards($("ncards"), { nws: NWS.list, nwsFailed: NWS.failed, current: null, inland: true }); }
+function load() {
+  Promise.all([
+    get(RAW + "creeks.json").then(function (j) { C = j; }),
+    get(RAW + "rrfs.json").then(function (j) { R = j; }).catch(function () {}),
+    get(RAW + "sfcjpa.json").then(function (j) { F = j; }).catch(function () {}),
+    get(RAW + "road_closures.json").then(function (j) { ROADS = j; }).catch(function () {})
+  ]).then(render).catch(function () { $("upd").textContent = "Couldn't load the creek data; retrying in 2 minutes."; });
+  loadTides();
+}
+if (/^https:\/\//.test(SENSAPHONE)) { $("sensa").href = SENSAPHONE; $("sensa").hidden = false; $("sensaNote").textContent = "Sensaphone opens in its own tab; stay signed in there."; }
+if (window.HERO) HERO.loadNWS(function (list, failed) { if (list) { NWS.list = list; NWS.failed = false; } else if (!NWS.list) NWS.failed = true; drawCards(); });
+load();
+setInterval(load, 2 * 60000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
