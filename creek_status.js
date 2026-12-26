@@ -353,7 +353,10 @@
     return h + (opts.staff === false || !STAFF ? "" : staffTable(data));
   }
   function sortCards(by) {
-    var g = document.getElementById("csAll");
+    ["csAll", "csMore"].forEach(function (gid) { sortOne(document.getElementById(gid), by); });   // csMore: the creeks with raw data only (Creeks page)
+    Array.prototype.forEach.call(document.querySelectorAll(".cs-sort button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.sort === by)); });
+  }
+  function sortOne(g, by) {
     if (!g) return;
     var kids = Array.prototype.slice.call(g.children);
     kids.sort(function (a, b) {
@@ -363,7 +366,6 @@
       return ns;
     });
     kids.forEach(function (k) { g.appendChild(k); });
-    Array.prototype.forEach.call(document.querySelectorAll(".cs-sort button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.sort === by)); });
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".cs-sort button");

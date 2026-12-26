@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A5587">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<title>San Francisquito Creek · preview</title>
-<!-- PREVIEW for staff review (2026-11-16), linked from staff.html only, not from the public pages. San Francisquito Creek
+<title>San Francisquito Creek – OneShoreline</title>
+<!-- PUBLIC since 2026-12-26 (staff): replaces the Creeks page's San Francisquito card (Creeks.html#sanfrancisquito comes
+     here). Raw data only: no flood status, no Stay alert / Be ready levels, until SFCJPA confirms them (the preview's
+     statuses and channel-capacity lines are off; see the FEWS project notes). Staff preview since 2026-11-16. San Francisquito Creek
      from the hills to the Bay, live: rain in the hills, the upper creeks, Stanford (USGS), SFCJPA's three gauges in Palo
      Alto and East Palo Alto with their channel-capacity levels, and the Mayfield Slough tide. Data: sfcjpa.json on the
      data branch (scripts/fetch_sfcjpa.py, from SFCJPA's Contrail site; gauges and levels in lookups/sfcjpa_gauges.csv).
@@ -59,6 +60,10 @@
   .status.s-ready { border-left-color: var(--l2s); background: var(--l2bg); } .status.s-ready .hd { color: var(--l2); }
   .status.s-likely { border-left-color: var(--l3s); background: var(--l3bg); color: #fff; } .status.s-likely .hd, .status.s-likely .why, .status.s-likely .todo { color: #fff; }
   .status.s-offline { border-left-color: var(--off); border-left-style: dashed; } .status.s-offline .hd { color: var(--off); }
+  .status.s-raw { border-left-color: var(--brand); } .status.s-raw .hd { font-size: 17px; }
+  .loc.k-raw { border-left-color: var(--brand); } .loc.k-raw .w { color: var(--ink); }
+  .chip.k-raw { color: var(--ink); }
+  .foot { padding: 0 2px; }
   .status .why { margin: 6px 0 0; }
   .status .todo { margin: 6px 0 0; }
   .locs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 10px; }
@@ -107,21 +112,17 @@
 <body>
 <header><div class="wrap">
   <img src="img/oneshoreline-mark-white.png" alt="">
-  <div><h1>San Francisquito Creek <span class="tag">PREVIEW</span></h1><div class="org"><a href="staff.html">Staff tools</a> · OneShoreline Flood Early Warning</div></div>
+  <div><h1>San Francisquito Creek</h1><div class="org"><a href="Creeks.html">Creek Conditions</a> · OneShoreline Flood Early Warning</div></div>
   <div class="h911">In an emergency, call 911.</div>
 </div></header>
 <nav aria-label="Pages">
   <a href="index.html"><span class="i" aria-hidden="true">🏠</span>Home</a>
-  <a href="Creeks.html"><span class="i" aria-hidden="true">💧</span>Creeks</a>
+  <a class="on" href="Creeks.html"><span class="i" aria-hidden="true">💧</span>Creeks</a>
   <a href="Tides.html"><span class="i" aria-hidden="true"><svg class="wv" viewBox="0 0 24 24" width="1.15em" height="1.1em" style="display:block" aria-hidden="true"><path d="M1.5 12q2.6-5 5.25 0t5.25 0 5.25 0 5.25 0" fill="none" stroke="#1e88e5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tides</a>
-  <a class="on" href="staff.html"><span class="i" aria-hidden="true">🧰</span>Staff tools</a>
   <a href="SiteMap.html"><span class="i" aria-hidden="true">🗺️</span>Map</a>
   <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
 </nav>
 <main>
-  <div class="card prev"><b>Preview for staff review.</b> Not linked from the public pages. Live readings from SFCJPA (Contrail) and USGS.
-    Statuses assumed until confirmed with SFCJPA: 50% of channel capacity = Stay alert, 70% = Be ready, road level = Flooding likely.</div>
-
   <div id="ncards"></div>
 
   <section class="status s-offline" id="status" aria-live="polite">
@@ -138,24 +139,12 @@
     <p class="note" id="meta" style="margin-top:8px"></p>
   </div>
 
-  <div class="card">
-    <h2>For the review</h2>
-    <ol class="note">
-      <li><b>Statuses.</b> 50% of channel capacity = Stay alert, 70% = Be ready, road level = Flooding likely: assumed, to confirm with SFCJPA (and Palo Alto).</li>
-      <li><b>Top of the page.</b> The creek's status is the most serious of the three Palo Alto gauges, with each location below it, so a resident sees which reach. A gauge that hasn't reported in 45 minutes shows as not reporting and doesn't count; if all three are quiet, the status says so and points to Stanford.</li>
-      <li><b>Rising fast.</b> A Palo Alto gauge up 1 ft or more in the last hour is flagged "rising fast" (assumed, to tune with a season of storms).</li>
-      <li><b>Datum.</b> One datum for every gauge and its levels (assumed). Ask SFCJPA why the lower gauges read 1.5–2.5 ft in dry weather last January and 0–0.7 ft now.</li>
-      <li><b>Thresholds.</b> SFCJPA: Pope-Chaucer 13 / 16.5 ft. City of Palo Alto: Chaucer St 13.2 / 17.9 ft. Pick one.</li>
-      <li><b>Cameras.</b> The City of Palo Alto's camera snapshots at Pope-Chaucer and West Bayshore show here for the review; ask the City before going public.</li>
-      <li><b>Stanford's levels.</b> FEWS uses OneRain's levels for the Stanford gauge: 11, 12 and 12.8 ft. January's storm (1,070 cfs, the biggest this year) reached 4.83 ft, and today it reads under 0.5 ft. Confirm with SFCJPA or OneRain whether those levels are in the same datum as the USGS reading; if not, San Francisquito can't show above Normal on the Creeks page either.</li>
-      <li><b>Travel time.</b> "Water at Stanford usually reaches Palo Alto within 1 to 2 hours" comes from the Jan 3–7, 2026 storm; the Storm Tracker would refine it each season.</li>
-    </ol>
-  </div>
+  <p class="note foot">Readings from SFCJPA (its Contrail site) and USGS. For informational purposes only. <a href="Creeks.html#about">About this site</a></p>
 </main>
 
-<script src="lookups.js?v=20261224a"></script>
-<script src="severity.js?v=20261224a"></script>
-<script src="hero.js?v=20261224a"></script>
+<script src="lookups.js?v=20261226a"></script>
+<script src="severity.js?v=20261226a"></script>
+<script src="hero.js?v=20261226a"></script>
 <script>
 var DATA_URL = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/sfcjpa.json";
 var QUIET_MIN = 45, FAST_FT = 1.0, HOURS = 48;
@@ -194,15 +183,17 @@ function nextLevel(key) {
   return "At or above road level";
 }
 
+/* Public, raw data only (staff 2026-12-26): no flood status until SFCJPA confirms the levels. The top says what the
+   page is, then each Palo Alto gauge's reading; with all three out, it says the Palo Alto data isn't reporting. */
+var RAW_NOTE = "San Francisquito Creek doesn\u2019t have established flood thresholds on this dashboard, so this page shows raw data only, with no flood status. A higher or rising level doesn\u2019t by itself mean flooding. In an emergency, call 911.";
 function renderStatus() {
-  var ks = LOWER.map(function (k) { return { k: k, lv: level(k) }; });
+  var ks = LOWER.map(function (k) { return { k: k, lv: level(k) === "offline" ? "offline" : "raw" }; });
   var live = ks.filter(function (x) { return x.lv !== "offline"; });
-  var worst = live.reduce(function (a, b) { return !a || RANKS[b.lv] > RANKS[a.lv] ? b : a; }, null);
   var st = $("status"), head, why, td = "";
   if (!live.length) {
     st.className = "status s-offline";
     var q = last("stanford_flow");
-    head = "Palo Alto gauges not reporting";
+    head = "Data from Palo Alto gauges is not reporting";
     // say how long: the newest last report of the three (from the readings, or the reader's two-week look back)
     var lastAny = LOWER.map(function (k) { var x = g(k) || {}, p = last(k) || x.latest; return p ? ms(p) : 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0);
     why = "SFCJPA's three gauges in Palo Alto and East Palo Alto " + (!lastAny ? "haven't reported in the last 2 weeks." :
@@ -210,27 +201,21 @@ function renderStatus() {
       "haven't reported since " + new Date(lastAny).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ".") +
       " This page can't show the creek in Palo Alto until they're back; check SFCJPA or the City of Palo Alto creek cameras." +
       (q && !quiet("stanford_flow") ? " Upstream at Stanford: " + Math.round(q[1]).toLocaleString() + " cfs, " + ago(ms(q)) + "." : "");
-  } else if (worst.lv === "normal") {
-    st.className = "status s-normal";
-    head = "Normal";
-    why = "All " + live.length + " reporting gauges in Palo Alto and East Palo Alto are below Stay alert (50% of channel capacity).";
+    why += " In an emergency, call 911.";
   } else {
-    st.className = "status s-" + worst.lv;
-    var at2 = live.filter(function (x) { return x.lv === worst.lv; }).map(function (x) { return g(x.k).label; });
-    head = word(worst.lv) + ": " + at2.join(", ");
-    why = "The water is " + { alert: "above 50%", ready: "above 70%", likely: "at road level, 100%" }[worst.lv] + " of the channel's capacity at " + at2.join(" and ") + ".";
-    td = todo(worst.lv);
+    st.className = "status s-raw";
+    head = "Creek levels in Palo Alto and East Palo Alto";
+    why = (live.length < ks.length ? (ks.length - live.length) + " of the " + ks.length + " Palo Alto gauges aren\u2019t reporting. " : "") + RAW_NOTE;
   }
-  var svl = { normal: "normal", alert: "watch", ready: "advisory", likely: "warning", offline: "offline" }[live.length ? worst.lv : "offline"];
-  $("stHead").innerHTML = (window.SEVERITY ? SEVERITY.icon(svl) : "") + esc(head);
+  $("stHead").innerHTML = (!live.length && window.SEVERITY ? SEVERITY.icon("offline") : "") + esc(head);
   $("stWhy").textContent = why;
   $("stTodo").innerHTML = td ? "<b>What to do:</b> " + esc(td) : "";
   $("locs").innerHTML = ks.map(function (x) {
     var p = last(x.k), r = rise1h(x.k), fast = x.lv !== "offline" && r != null && r >= FAST_FT;
     // a gauge quiet for the whole window still has its last report, from the reader's two-week look back
     var lp = p || (g(x.k) || {}).latest;
-    var extra = x.lv === "offline" ? (lp ? "Last report " + new Date(ms(lp)).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "No report in the last 2 weeks") : p[1].toFixed(2) + " ft · " + nextLevel(x.k).replace(/ \(.*?\)/, "").replace(/, [\d.]+ ft$/, "");
-    return '<a class="loc k-' + x.lv + '" href="#g-' + x.k + '"><b>' + esc(g(x.k) ? g(x.k).label : x.k) + '</b><span class="w">' + esc(word(x.lv)) + (fast ? " · rising fast" : "") + '</span><span class="x">' + esc(extra) + "</span></a>";
+    var extra = x.lv === "offline" ? (lp ? "Last report " + new Date(ms(lp)).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "No report in the last 2 weeks") : ago(ms(p));
+    return '<a class="loc k-' + x.lv + '" href="#g-' + x.k + '"><b>' + esc(g(x.k) ? g(x.k).label : x.k) + '</b><span class="w">' + esc(x.lv === "offline" ? "Not reporting" : p[1].toFixed(2) + " ft") + (fast ? " · rising fast" : "") + '</span><span class="x">' + esc(extra) + "</span></a>";
   }).join("");
   say();
 }
@@ -458,19 +443,17 @@ function renderFlow() {
   if (ss || sq) h += row("stanford_stage", "Stanford", "San Francisquito Creek at Stanford (USGS 11164500)",
     ss ? "<b>" + ss[1].toFixed(2) + "</b> <small>ft</small>" : '<b class="empty">–</b>',
     '<span class="trend">' + trendText("stanford_stage", 0.15) + "</span>" + (sq ? '<span class="trend">' + Math.round(sq[1]).toLocaleString() + " cfs</span>" : "") + stale("stanford_stage"),
-    ss ? (SFQ_LEVELS[0] - ss[1]).toFixed(1) + " ft below OneRain's Flood Monitoring level, " + SFQ_LEVELS[0] + " ft. OneRain's levels are on the graph, to confirm (this year's highest was 4.83 ft, on Jan 5)." : "",
-    stageGraph("stanford_stage", "Stanford · water level (ft) · OneRain's levels, to confirm",
-      [{ name: "Monitoring", value: SFQ_LEVELS[0], level: 1 }, { name: "Watch", value: SFQ_LEVELS[1], level: 2 }, { name: "Warning", value: SFQ_LEVELS[2], level: 3 }]));
+    "",
+    stageGraph("stanford_stage", "Stanford · water level (ft)", []));
   h += '<div class="link">Downstream through Palo Alto and Menlo Park</div>';
   LOWER.forEach(function (k) {
     var x = g(k), p = last(k); if (!x) return;
     var lv = level(k), fast = lv !== "offline" && (rise1h(k) || 0) >= FAST_FT;
     var cam = /^https:\/\/[^\s"'<>]+$/.test(x.camera || "") ? '<span class="cam"><img src="' + esc(x.camera + (x.camera.indexOf("?") >= 0 ? "&" : "?") + "t=" + Math.floor(Date.now() / 6e4)) + '" alt="City of Palo Alto camera at ' + esc(x.label) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.hidden=true"><span>City of Palo Alto camera</span></span>' : "";
     h += row(k, x.label, x.where + " (SFCJPA)", p ? "<b>" + p[1].toFixed(2) + "</b> <small>ft</small>" : '<b class="empty">–</b>',
-      '<span class="trend">' + trendText(k, 0.15) + "</span>" + '<span class="chip k-' + lv + '">' + esc(word(lv)) + (fast ? " · rising fast" : "") + "</span>" + (lv === "offline" ? stale(k) : ""),
-      (p && lv !== "offline" ? nextLevel(k) + "." : p ? "Last reading " + dayClock(ms(p)) + ". Not counted in the creek's status until it reports again." : "") + (k === "west_bayshore" && last("mayfield_tide") && last("mayfield_tide")[1] >= 5 && !quiet("mayfield_tide") ? " High tide in the Bay is holding water up here." : "") + cam,
-      stageGraph(k, esc(x.label) + " · water level (ft)",
-        [{ name: "50% capacity", value: x.levels[0], level: 1 }, { name: "70% capacity", value: x.levels[1], level: 2 }, { name: "Road level", value: x.levels[2], level: 3 }]));
+      '<span class="trend">' + trendText(k, 0.15) + "</span>" + (fast ? '<span class="chip k-raw">rising fast</span>' : "") + (lv === "offline" ? '<span class="chip k-offline">Not reporting</span>' + stale(k) : ""),
+      (p && lv === "offline" ? "Last reading " + dayClock(ms(p)) + "." : "") + (k === "west_bayshore" && last("mayfield_tide") && last("mayfield_tide")[1] >= 5 && !quiet("mayfield_tide") ? " High tide in the Bay is holding water up here." : "") + cam,
+      stageGraph(k, esc(x.label) + " · water level (ft)", []));
   });
   var t = last("mayfield_tide");
   if (t) {
@@ -486,8 +469,7 @@ function renderFlow() {
 function render() { if (!D) return; renderStatus(); renderFlow(); drawCards(); }
 function drawCards() {
   if (!window.HERO) return;
-  var worst = D ? LOWER.map(level).filter(function (k) { return k !== "offline" && k !== "normal"; }).sort(function (a, b) { return RANKS[b] - RANKS[a]; })[0] : null;
-  HERO.nwsCards($("ncards"), { nws: NWS.list, nwsFailed: NWS.failed, current: "creek", only: true, inland: true, localCreek: worst ? word(worst) : null });
+  HERO.nwsCards($("ncards"), { nws: NWS.list, nwsFailed: NWS.failed, current: "creek", only: true, inland: true, localCreek: null });   // raw data only: no creek status
 }
 function load() {
   fetch(DATA_URL + "?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })

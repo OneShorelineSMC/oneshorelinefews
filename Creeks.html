@@ -142,6 +142,7 @@
   .ago { flex: none; font-size: 15px; font-weight: 600; color: var(--link); padding: 4px 0 4px 10px; min-height: 24px; }   /* a real link (keyboard and screen readers), not just a tappable card */
   /* More creeks: readings only (no flood levels set yet) */
   .moreh { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 2px 4px; }
+  .moreh2 { margin-top: 26px; }   /* "Creeks with raw data only", under the creeks with flood thresholds */
   .morei { font-size: 14px; color: var(--muted); margin: 0 2px 10px; line-height: 1.45; }
   .acard.ro, .scard.ro { border-left-color: #66717d; }
   .ac.ro { background: var(--soft); color: var(--muted); }
@@ -393,10 +394,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261224a"></script>
-<script src="severity.js?v=20261224a"></script>
-<script src="creek_status.js?v=20261224a"></script>
-<script src="hero.js?v=20261224a"></script>
+<script src="lookups.js?v=20261226a"></script>
+<script src="severity.js?v=20261226a"></script>
+<script src="creek_status.js?v=20261226a"></script>
+<script src="hero.js?v=20261226a"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Creeks, gauges and flood thresholds come from the data file (lookups/creeks.csv, creek_gauges.csv, thresholds.csv).
@@ -459,7 +460,10 @@ var $ = function (id) { return document.getElementById(id); };
 /* ---------- state ---------- */
 var D = { creek: null, tides: {}, alerts: null, charts: {}, sel: "all", built: null, view: null, week: null };
 try { var _r = +localStorage.getItem("fewsRange"); RANGES.forEach(function (x) { if (x[0] === _r) { PAST_HOURS = x[0]; AHEAD_HOURS = x[1]; } }); } catch (e) {}
+// creeks with a page of their own (staff 2026-12-26: San Francisquito's page replaces its card here); every way in goes there
+var OWN_PAGE = { sanfrancisquito: "SanFrancisquito.html" };
 var hashCreek = location.hash.replace("#", "");
+if (OWN_PAGE[hashCreek]) location.replace(OWN_PAGE[hashCreek]);
 if (hashCreek && hashCreek !== "about") D.sel = hashCreek;   // e.g. Creeks.html#belmont; no hash = All creeks
 
 /* ---------- data loading ---------- */
@@ -969,7 +973,7 @@ function render() {
     document.title = "Creek Conditions – OneShoreline";
     if (PV) {
       $("creekView").insertBefore($("cityPick"), $("allView"));   // out of the way before the cards are redrawn
-      $("allView").innerHTML = CS.page(D.creek, function (x) { return "#" + encodeURIComponent(x.id); }, { previewLinks: true, compactNotes: true, nws: D.alerts || [], noBanner: true, allTitle: "All creeks" });
+      $("allView").innerHTML = CS.page(D.creek, function (x) { return "#" + encodeURIComponent(x.id); }, { previewLinks: true, compactNotes: true, nws: D.alerts || [], noBanner: true, allTitle: LK.text("quiet_title") });
       var slot = $("cpSlot"); if (slot) slot.appendChild($("cityPick"));   // under the summary: answer first, then "your city"
     }
     else renderAll(states, now);
@@ -1160,7 +1164,12 @@ function renderAll(states, now) {
 /* Readings-only creeks as rows in the one "All creeks" list (staff, 2026-11-17): the same tap target as the others,
    tagged "Readings only"; they sort with the rest (last when sorted by status) */
 function renderMoreRows(now) {
-  var CS = window.CREEK_STATUS, grid = $("csAll"), more = moreCreeks();
+  var CS = window.CREEK_STATUS, more = moreCreeks();
+  // their own list under the creeks with flood thresholds (staff 2026-12-26), with its own heading; the section heading
+  // says "raw data only", so the rows carry no tag
+  var all = $("csAll"); if (!all || !more.length) return;
+  var grid = $("csMore");
+  if (!grid) { all.insertAdjacentHTML("afterend", '<h2 class="cs-qh moreh2">' + esc(LK.text("more_creeks_title")) + '</h2><p class="morei">' + esc(LK.text("more_creeks_intro")) + '</p><div class="cs-grid" id="csMore"></div>'); grid = $("csMore"); }
   function inch(x) { return x < 0.005 ? "0" : x.toFixed(2); }
   more.forEach(function (c, i) {
     if (grid.querySelector('[data-creek="' + c.id + '"]')) return;   // the staff view already has it, with its status
@@ -1177,8 +1186,8 @@ function renderMoreRows(now) {
         wet.map(function (r) { return "<b>" + inch(r.w[wl]) + " in</b>" + (st.rains.length > 1 ? " at " + esc(r.g.label) : ""); }).join(", "));
     }
     grid.insertAdjacentHTML("beforeend", '<article class="cs-card cs-brief cs-rowc cs-none cs-ro" data-creek="' + esc(c.id) + '" data-sev="0" data-ns="' + CS.nsKey(c, 50 + i) +
-      '" data-az="' + esc(c.name.toLowerCase()) + '"><a class="cs-rowa" href="#' + esc(c.id) + '">' +   // named by its own text (WCAG 2.5.3); the hint is hidden text at the end
-      '<span class="cs-rowt"><span class="cs-rown"><b>' + esc(c.name) + '</b><span class="ro-tag">' + esc(LK.text("more_creeks_badge")) + "</span></span>" +
+      '" data-az="' + esc(c.name.toLowerCase()) + '"><a class="cs-rowa" href="' + (OWN_PAGE[c.id] ? esc(OWN_PAGE[c.id]) : "#" + esc(c.id)) + '">' +   // named by its own text (WCAG 2.5.3); the hint is hidden text at the end
+      '<span class="cs-rowt"><span class="cs-rown"><b>' + esc(c.name) + "</b></span>" +
       d.map(function (x) { return '<span class="cs-rowd">' + x + "</span>"; }).join("") + '</span><span class="cs-sr">Graphs and readings</span><span class="cs-go" aria-hidden="true">›</span></a></article>');
   });
 }
@@ -1222,12 +1231,13 @@ function fillFinder() {
   // one list (staff, 2026-12-17): a quiet creek is just its name; a creek with something going on shows it (Stay alert,
   // Be ready, Flooding likely, Not reporting); creeks without flood levels carry a short tag (finder_readings_tag)
   var more = moreCreeks();
-  var h = '<option value="">' + (c ? "" : CITY.sel && CITY.sel !== "_other" ? "" : "Find your creek or city") + "</option>" + '<optgroup label="Creeks">' +
-    allList().slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (x) {
-      var ro = more.indexOf(x) >= 0, v = !ro && CS && x.status ? CS.view(D.creek, x) : null;
-      var w = ro ? LK.text("finder_readings_tag") : v && v.rank > 0 ? v.word : "";
-      return '<option value="c:' + esc(x.id) + '">' + esc(x.name) + (w ? " · " + esc(w) : "") + "</option>";
-    }).join("") + "</optgroup>";
+  // two groups (staff 2026-12-26), as on the page: creeks with established flood thresholds, then creeks with raw data only
+  var srt = allList().slice().sort(function (a, b) { return a.name.localeCompare(b.name); }), opt = function (x) {
+    var ro = more.indexOf(x) >= 0, v = !ro && CS && x.status ? CS.view(D.creek, x) : null, w = v && v.rank > 0 ? v.word : "";
+    return '<option value="c:' + esc(x.id) + '">' + esc(x.name) + (w ? " · " + esc(w) : "") + "</option>"; };
+  var h = '<option value="">' + (c ? "" : CITY.sel && CITY.sel !== "_other" ? "" : "Find your creek or city") + "</option>" +
+    '<optgroup label="' + esc(LK.text("quiet_title")) + '">' + srt.filter(function (x) { return more.indexOf(x) < 0; }).map(opt).join("") + "</optgroup>" +
+    (more.length ? '<optgroup label="' + esc(LK.text("more_creeks_title")) + '">' + srt.filter(function (x) { return more.indexOf(x) >= 0; }).map(opt).join("") + "</optgroup>" : "");
   if (CITY.list) h += '<optgroup label="Cities and communities">' + CITY.list.map(function (x) {
     return '<option value="city:' + esc(x.slug) + '">' + esc(x.name) + "</option>"; }).join("") +
     '<option value="city:_other">' + esc(LK.text("city_other")) + "</option></optgroup>";
@@ -1268,6 +1278,7 @@ $("fSel").addEventListener("change", function () {
    opened straight from a link (Home, a shared link) gets All creeks put under it. */
 function go(id, mode) {   // mode: "push" (a new step), "replace", or "none" (the browser already moved)
   id = id || "all";
+  if (OWN_PAGE[id]) { location.href = OWN_PAGE[id]; return; }
   try {
     if (mode === "push") {
       if (D.sel === "all") history.replaceState(Object.assign({}, history.state, { v: "all", y: window.scrollY }), "", location.href);
