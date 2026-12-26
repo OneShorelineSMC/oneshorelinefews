@@ -203,6 +203,7 @@
   #pday .tl, #pday .rlab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
   #pday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #pday .tl.tn { fill: var(--w2); } #pday .tl.ta { fill: var(--w3); }
   #pday .hv { stroke: #d9661f; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .8; } #pday .hvl { font-size: 11px; font-weight: 600; fill: #b45a00; }
+  #pday .iv { stroke: #c0392b; stroke-width: 1.2; stroke-dasharray: 8 3 2 3; opacity: .8; } #pday .ivl { font-size: 11px; font-weight: 600; fill: #a3281a; }
   #pday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   html.kgraph #ktab > h2, html.kgraph #ktable, html.kgraph #kfoot { display: none; }
   html.kgraph #kgday { display: flex; gap: 4px; margin: 0 0 4px; }
@@ -224,6 +225,7 @@
   #kday .tl, #kday .rlab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
   #kday .tl { font-size: 11.5px; font-weight: 600; fill: var(--ink); } #kday .tl.tn { fill: var(--w2); } #kday .tl.ta { fill: var(--w3); }
   #kday .hv { stroke: #d9661f; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .8; } #kday .hvl { font-size: 11px; font-weight: 600; fill: #b45a00; }
+  #kday .iv { stroke: #c0392b; stroke-width: 1.2; stroke-dasharray: 8 3 2 3; opacity: .8; } #kday .ivl { font-size: 11px; font-weight: 600; fill: #a3281a; }
   #kday .rh { fill: none; stroke: var(--rain); stroke-width: 1.3; stroke-dasharray: 3 2; }
   .kt .sub { display: inline; color: var(--muted); font-size: .96em; margin: 0 0 0 3px; }
   .kt tr.sp td { font-size: .92em; color: var(--muted); text-align: center; padding: 2px; border-bottom: 1px dashed var(--line); }
@@ -642,9 +644,9 @@ function openDay(k, note, keep) {
   var Y = function (v) { return top + th - (v - lo) / (hi - lo) * th; };
   /* one rain scale for every day (staff 2026-12-20), never topping out below a Heavy hour (the 1-year one-hour storm,
      0.44 in at First Avenue), so a light day looks light; a wetter forecast raises it for all days */
-  var rn = dayRain(k, a, b), F1 = KT.F && KT.F["1"] ? KT.F["1"] : 0.44, all = 0;
+  var rn = dayRain(k, a, b), F1 = KT.F && KT.F["1"] ? KT.F["1"] : 0.44, F5 = KT.F && KT.F["5"] ? KT.F["5"] : 0.67, all = 0;
   (KT.rows || []).forEach(function (x) { var s0 = dayStart(x.d.k); dayRain(x.d.k, s0, s0 + 24 * H).forEach(function (q) { all = Math.max(all, q.hi); }); });
-  var rmax = Math.max(all, F1 * 1.05), rtop = [0.5, 0.75, 1, 1.5, 2, 3].filter(function (x) { return x >= rmax; })[0] || rmax, ry0 = top + th + rg + rh;
+  var rmax = Math.max(all, F5 * 1.05), rtop = [0.5, 0.75, 1, 1.5, 2, 3].filter(function (x) { return x >= rmax; })[0] || rmax, ry0 = top + th + rg + rh;
   var RY = function (v) { return ry0 - v / rtop * rh; };
   var g = [];
   // flagged stretch
@@ -668,7 +670,9 @@ function openDay(k, note, keep) {
   g.push('<text x="' + PL + '" y="' + (top + th + rg - 4) + '" class="ax">Rain (in/hr)' + (rn.some(function (q) { return q.six; }) ? (ph ? " · 6-hr blocks: expected striped, high end dashed" : " · 6-hour blocks: expected (striped) and high end (dashed), averaged per hour") : "") + "</text>");
   [0, rtop / 2, rtop].forEach(function (v) { g.push('<text x="' + (PL - 4) + '" y="' + (RY(v) + 4) + '" class="ax" text-anchor="end">' + +v.toFixed(2) + "</text>"); });
   g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ry0 + '" y2="' + ry0 + '" class="gl"/>');
-  g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + RY(F1) + '" y2="' + RY(F1) + '" class="hv"/><text x="' + (W - PR - 2) + '" y="' + (RY(F1) - 3) + '" class="hvl rlab" text-anchor="end">Heavy: ' + F1.toFixed(2) + " in in an hour</text>");
+  // the two lines people are told about (staff 2026-12-25): Heavy (about a 1-year storm) and Intense (about a 5-year storm)
+  g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + RY(F1) + '" y2="' + RY(F1) + '" class="hv"/><text x="' + (W - PR - 2) + '" y="' + (RY(F1) - 3) + '" class="hvl rlab" text-anchor="end">Heavy (about a 1-year storm): ' + F1.toFixed(2) + " in in an hour</text>");
+  g.push('<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + RY(F5) + '" y2="' + RY(F5) + '" class="iv"/><text x="' + (W - PR - 2) + '" y="' + (RY(F5) - 3) + '" class="ivl rlab" text-anchor="end">Intense (about a 5-year storm): ' + F5.toFixed(2) + " in in an hour</text>");
   rn.forEach(function (q) { var x0 = X(Math.max(a, q.a)) + 1, x1 = X(Math.min(b, q.b)) - 1; if (x1 <= x0) return;
     if (q.six && q.hi > q.mid) g.push('<rect x="' + x0 + '" y="' + RY(q.hi) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.hi)) + '" class="rh"/>');
     if (q.mid > 0.001) g.push('<rect x="' + x0 + '" y="' + RY(q.mid) + '" width="' + (x1 - x0) + '" height="' + (ry0 - RY(q.mid)) + '" fill="url(#kstr)"/>'); });
