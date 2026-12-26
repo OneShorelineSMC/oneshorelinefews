@@ -124,7 +124,7 @@ Monitoring location,,2,Creek card (no alert): label,display_text brief_location,
 Creek level,,2,Creek card (no alert): label,display_text brief_level,,,2026-12-09
 +{n} more gauges,,2,"Creeks page, one-row creek (creeks with more than one level gauge)",display_text brief_more_gauges,,,2026-12-09
 None recorded,,2,Creek cards: rainfall when no rain has fallen recently (the kiosk keeps rain_none),display_text rain_none_card,,,2026-12-09
-Creeks with flood levels,,2,"Creeks page heading over every creek's card (with the order buttons: most serious first, north to south, A-Z)",display_text quiet_title,,,2026-12-09
+Creeks with established flood thresholds,,2,"Creeks page heading over every creek's card (with the order buttons: most serious first, north to south, A-Z)",display_text quiet_title,,,2026-12-09
 Creeks with no alerts ({n}),,2,Creeks page: the folded list below creeks with an alert,display_text quiet_some,,,2026-12-09
 Streets and low areas elsewhere in {city} can flood too.,,2,City finder,display_text city_coverage,,,2026-12-09
 Show all monitored creeks,,2,City finder: clears the city,display_text city_all,,,2026-12-09
@@ -277,9 +277,9 @@ Tap any day to see its highest tide and time.,,2,Tides page calendar (above the 
 highest tide {ft} at {time} (tide table),,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_cal_day,,,2026-12-09
 "Heights at NOAA’s Redwood City tide gauge (9414523), {units}: the tide table for each day, and for the next 2 days the NOAA projection, which adds storms and ocean conditions. Yellow = above the average high tide: higher than usual, not flooding. Orange with “!” = {red} or more, OneShoreline’s provisional level for flooding near the Bay shoreline and in low-lying areas along tidally connected creeks. For reference, the 1-year tide here (a tide the Bay reaches about once a year on average; SF Bay Tidal Datums and Extreme Tides Study, 2016) is {king}.",,2,"King Tide line (kiosk), Tides page card and calendar",display_text tide_cal_source,,,2026-12-09
 "More creeks · data only, not monitored for flooding",,2,"Creeks page, heading above the readings-only creeks",display_text more_creeks_title,,,2026-12-09
-"Readings from gauges on other San Mateo County creeks. Only Colma, San Bruno, Belmont and Atherton have a flood status here, so these show readings alone. Tap a creek for its graphs.",,2,"Creeks page, under that heading",display_text more_creeks_intro,,,2026-12-09
+"Gauge readings from other San Mateo County creeks. These creeks don’t have established flood thresholds, so they have no flood status here: a higher or rising level doesn’t by itself mean flooding. Tap a creek for its graphs.",,2,"Creeks page, under that heading",display_text more_creeks_intro,,,2026-12-09
 Data only · not monitored for flooding,,2,"Creeks page, kiosk: label on each creek without flood levels (staff 2026-11-18)",display_text more_creeks_badge,,,2026-12-09
-"This creek has no flood status on this dashboard, so these are readings only. A higher or rising level doesn't by itself mean flooding. In an emergency, call 911.",,2,"Creeks page, a readings-only creek's own view (under the graphs)",display_text more_creeks_note,,,2026-12-09
+"This creek doesn’t have established flood thresholds, so this is raw data only, with no flood status. A higher or rising level doesn’t by itself mean flooding. In an emergency, call 911.",,2,"Creeks page, a readings-only creek's own view (under the graphs)",display_text more_creeks_note,,,2026-12-09
 Flood levels not set yet,,2,creek status cards: heading of the box where the level bar would be (creeks without thresholds); compact cards: footer,display_text no_flood_level_title,,,2026-12-09
 Methodology under review,,2,"creek status cards, home page creek lines, kiosk board (every creek except the four dashboard creeks)",display_text method_review,,,2026-12-09
 Under review,,2,kiosk creek board (narrow rows),display_text method_review_short,,,2026-12-09
@@ -366,7 +366,7 @@ not updated in the last hour,,2,"home page, rain forecast row, when NWS couldn't
 "If the forecast holds: about a {size} storm ({aep} chance in any year), {inches} inches in {hours} hours at {gauge}, {creek}. Short bursts can be heavier than the forecast shows",,2,"home page, rain forecast row: the forecast's storm size, shown only at a 1-year storm or more (nws_forecast.py, Atlas 14 at the creek's main rain gauge, the rarest creek)",display_text home_rain_size,,,2026-12-09
 "Source: National Weather Service, issued {time}",,2,"home page, rain forecast row: the source",display_text home_rain_source,,,2026-12-09
 ; storm size from NOAA Atlas 14,,2,"home page, rain forecast row: added to the source when the storm size line shows",display_text home_rain_source_atlas,,,2026-12-09
-{n} creeks,,2,"home page, Right now rows (creeks)",display_text home_row_creeks_n,,,2026-12-09
+{n} creeks with established flood thresholds,,2,"home page, Right now rows (creeks)",display_text home_row_creeks_n,,,2026-12-09
 {n} other creeks no alerts,,2,"home page, Right now rows (creeks with an alert)",display_text home_row_creeks_others,,,2026-12-09
 1 not reporting,,2,"home page, Right now rows (creeks)",display_text home_row_out_one,,,2026-12-09
 {n} not reporting,,2,"home page, Right now rows (creeks)",display_text home_row_out_many,,,2026-12-09
