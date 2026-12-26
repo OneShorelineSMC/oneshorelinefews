@@ -38,67 +38,6 @@
 
 ## Creek level gauges
 
-### Pilarcitos Creek below Pilarcitos Lake Spillway
-
-| | |
-|---|---|
-| Source and ID | USGS 111626182 ([gauge page](https://waterdata.usgs.gov/monitoring-location/USGS-111626182/)) |
-| Location | 37.54769, -122.42089 |
-| Reports | Every 15 minutes (USGS) |
-| Record starts | Mar 1, 2022 |
-| Affected by the tide? | No |
-| Rising-fast indicator | 0.5 ft within an hour · **Tested on past data (4.6 yr)** |
-| Why this rising-fast setting | Rises come when the lake spills. All 8 times it came on, the creek went on to its typical yearly high, but never beforehand: a "happening now" signal, not an early warning. |
-| History and known issues | Rises come when Pilarcitos Lake spills. |
-
-**Flood levels:** none in the 2026 Update, so this creek's status comes from indicators only (rain and rising fast).
-
-<details><summary>Background: how the rising-fast indicator performed on past data (no action needed)</summary>
-
-Tested on 4.6 years of readings, against 3.54 ft, the creek's typical yearly high (about a 2-year event). That is **not** a flood level: "warned" means the indicator came on before a typical yearly high, not before flooding.
-
-| Setting (ft within an hour) | Times shown per year | Warned before reaching it | Typical warning time |
-|---|---|---|---|
-| 0.25 | 5.0 | 3 of 16 | 15 min |
-| 0.5 (current setting) | 1.7 | 0 of 16 | – |
-| 0.75 | 1.3 | 0 of 16 | – |
-| 1.0 | 1.1 | 0 of 16 | – |
-| 1.5 | 0.0 | 0 of 16 | – |
-
-How settings were chosen: the highest setting that still warned before all, or all but one, of the big rises, ideally at least 2 hours ahead; on flashy creeks such as Belmont, kept low to protect warning time. Method and limits: [RISING_FAST_BASIS.md](../RISING_FAST_BASIS.md).
-
-</details>
-
-### Pilarcitos Creek above Stone Dam
-
-| | |
-|---|---|
-| Source and ID | USGS 11162619 ([gauge page](https://waterdata.usgs.gov/monitoring-location/USGS-11162619/)) |
-| Location | 37.52814, -122.40010 |
-| Reports | Every 15 minutes (USGS) |
-| Record starts | Feb 28, 2022 |
-| Affected by the tide? | No |
-| Rising-fast indicator | 0.25 ft within an hour · **Provisional (4.6 yr)** |
-| Why this rising-fast setting | Small creek, weak at any setting: 0.25 ft warned of 6 of 13 (about 1¼ h ahead); 0.5 ft of 4 of 13 |
-
-**Flood levels:** none in the 2026 Update, so this creek's status comes from indicators only (rain and rising fast).
-
-<details><summary>Background: how the rising-fast indicator performed on past data (no action needed)</summary>
-
-Tested on 4.6 years of readings, against 3.4 ft, the creek's typical yearly high (about a 2-year event). That is **not** a flood level: "warned" means the indicator came on before a typical yearly high, not before flooding.
-
-| Setting (ft within an hour) | Times shown per year | Warned before reaching it | Typical warning time |
-|---|---|---|---|
-| 0.25 (current setting) | 8.2 | 6 of 13 | 75 min |
-| 0.5 | 4.3 | 4 of 13 | 82 min |
-| 0.75 | 1.1 | 2 of 13 | 38 min |
-| 1.0 | 0.2 | 0 of 13 | – |
-| 1.5 | 0.0 | 0 of 13 | – |
-
-How settings were chosen: the highest setting that still warned before all, or all but one, of the big rises, ideally at least 2 hours ahead; on flashy creeks such as Belmont, kept low to protect warning time. Method and limits: [RISING_FAST_BASIS.md](../RISING_FAST_BASIS.md).
-
-</details>
-
 ### Pilarcitos Creek below Stone Dam
 
 | | |
@@ -130,7 +69,7 @@ How settings were chosen: the highest setting that still warned before all, or a
 
 </details>
 
-### Pilarcitos Creek near Highway 92
+### Pilarcitos Creek near Pilarcitos Quarry Road
 
 | | |
 |---|---|
@@ -146,7 +85,7 @@ How settings were chosen: the highest setting that still warned before all, or a
 
 **Flood levels:** none in the 2026 Update, so this creek's status comes from indicators only (rain and rising fast).
 
-### Pilarcitos Creek at Half Moon Bay
+### Pilarcitos Creek near Highway 1
 
 | | |
 |---|---|
@@ -167,7 +106,7 @@ How settings were chosen: the highest setting that still warned before all, or a
 | 3 | Flood Warning | 17.00 | OneRain sensor thresholds (Oct 2026) | OneRain: Flooding likely in downstream reaches |
 | 4 | Major Flood Stage | 24.00 | OneRain sensor thresholds (Oct 2026) | OneRain: Damaging flooding |
 
-What they mean: Flood levels at Half Moon Bay are OneRain's (Oct 2026): Flood Monitoring = potential flooding; Flood Watch = flooding probable with continued rain; Flood Warning = flooding likely in downstream reaches; Major Flood Stage = damaging flooding. Not yet reviewed by staff. The other Pilarcitos gauges have none.
+What they mean: Flood levels at the Highway 1 gauge (USGS 11162630 in Half Moon Bay) are OneRain's (Oct 2026): Flood Monitoring = potential flooding; Flood Watch = flooding probable with continued rain; Flood Warning = flooding likely in downstream reaches; Major Flood Stage = damaging flooding. Not yet reviewed by staff. The other Pilarcitos gauges have none.
 
 Why these heights: they are OneRain's thresholds for this gauge, copied in October 2026. Who set the heights, and from what study, survey or past flood, isn't recorded. Status: **From OneRain, basis unknown; not yet signed off.**
 
@@ -192,7 +131,7 @@ How settings were chosen: the highest setting that still warned before all, or a
 | Gauge | OneRain ID | Location | Where | Use in the 2026 Update |
 |---|---|---|---|---|
 | Pilarcitos Dam | PLD | 37.54800, -122.42200 | upper watershed | Shown on the 2026 Update page and counts toward the rain indicator |
-| Highway 92 | 41301 | **To add** | middle watershed | Shown on the 2026 Update page and counts toward the rain indicator |
+| Near Pilarcitos Quarry Road | 41301 | **To add** | middle watershed | Shown on the 2026 Update page and counts toward the rain indicator |
 
 **Rain indicator** (Heavy, Very heavy, Intense). Why these numbers: for most creeks there is no record of how much rain causes flooding, so the rain indicator says how **rare** the rain is instead. It uses NOAA Atlas 14, the federal standard for rainfall frequency, at each gauge's own location, so the same word means equally rare rain at every gauge. The three steps are the 1-, 2- and 5-year storm: Heavy is reached in most years (about a 63% chance each year), Very heavy in about 2 years in 5 (39%), Intense in about 1 year in 5 (18%). Status: **Provisional**: a starting point, not yet checked against past floods on this creek.
 
@@ -205,9 +144,9 @@ The rain indicator uses the heaviest rain over any window: Heavy = 1-year storm,
 | Pilarcitos Dam | Heavy (1-year) | 0.316 | 0.444 | 0.629 | 2.89 |
 | Pilarcitos Dam | Very heavy (2-year) | 0.383 | 0.539 | 0.763 | 3.66 |
 | Pilarcitos Dam | Intense (5-year) | 0.473 | 0.665 | 0.942 | 4.68 |
-| Highway 92 | Heavy (1-year) | – | – | – | – |
-| Highway 92 | Very heavy (2-year) | – | – | – | – |
-| Highway 92 | Intense (5-year) | – | – | – | – |
+| Near Pilarcitos Quarry Road | Heavy (1-year) | – | – | – | – |
+| Near Pilarcitos Quarry Road | Very heavy (2-year) | – | – | – | – |
+| Near Pilarcitos Quarry Road | Intense (5-year) | – | – | – | – |
 
 Source: NOAA Atlas 14 Vol. 6 v2, partial-duration series, point estimate at the gauge (pulled 2026-10-13).
 
@@ -221,19 +160,15 @@ On the 2026 Update's public pages this creek shows readings only; its status sho
 
 | Gauge | Level | 2026 Update uses | OneRain threshold | Same? | OneRain text alert |
 |---|---|---|---|---|---|
-| Pilarcitos Creek below Pilarcitos Lake Spillway | Flood levels | none set | none set | – | – |
-| Pilarcitos Creek below Pilarcitos Lake Spillway | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
-| Pilarcitos Creek above Stone Dam | Flood levels | none set | none set | – | – |
-| Pilarcitos Creek above Stone Dam | Rising fast | 0.25 ft within an hour | nothing comparable | 2026 Update only | – |
 | Pilarcitos Creek below Stone Dam | Flood levels | none set | none set | – | – |
 | Pilarcitos Creek below Stone Dam | Rising fast | off | nothing comparable | 2026 Update only | – |
-| Pilarcitos Creek near Highway 92 | Flood levels | none set | none set | – | – |
-| Pilarcitos Creek near Highway 92 | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
-| Pilarcitos Creek at Half Moon Bay | Flood Monitoring | 7.50 ft | 7.50 ft ("Potential flooding") | Same | none |
-| Pilarcitos Creek at Half Moon Bay | Flood Watch | 9.10 ft | 9.10 ft ("Flooding probable with continued rain") | Same | **On** (rule #33) |
-| Pilarcitos Creek at Half Moon Bay | Flood Warning | 17.00 ft | 17.00 ft ("Flooding likely in downstream reaches") | Same | **On** (rule #32) |
-| Pilarcitos Creek at Half Moon Bay | Major Flood Stage | 24.00 ft | 24.00 ft ("Damaging flooding") | Same | none |
-| Pilarcitos Creek at Half Moon Bay | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
+| Pilarcitos Creek near Pilarcitos Quarry Road | Flood levels | none set | none set | – | – |
+| Pilarcitos Creek near Pilarcitos Quarry Road | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
+| Pilarcitos Creek near Highway 1 | Flood Monitoring | 7.50 ft | 7.50 ft ("Potential flooding") | Same | none |
+| Pilarcitos Creek near Highway 1 | Flood Watch | 9.10 ft | 9.10 ft ("Flooding probable with continued rain") | Same | **On** (rule #33) |
+| Pilarcitos Creek near Highway 1 | Flood Warning | 17.00 ft | 17.00 ft ("Flooding likely in downstream reaches") | Same | **On** (rule #32) |
+| Pilarcitos Creek near Highway 1 | Major Flood Stage | 24.00 ft | 24.00 ft ("Damaging flooding") | Same | none |
+| Pilarcitos Creek near Highway 1 | Rising fast | 0.5 ft within an hour | nothing comparable | 2026 Update only | – |
 
 How often the creek reached OneRain's levels (USGS record, water years 2008–2026): Flood Monitoring 7.50 ft: 16 of 19 years (highest 14.64 ft); Flood Watch 9.10 ft: 10 of 19 years (highest 14.64 ft); Flood Warning 17.00 ft: 0 of 19 years (highest 14.64 ft); Major Flood Stage 24.00 ft: 0 of 19 years (highest 14.64 ft).
 
@@ -248,9 +183,8 @@ No OneRain rain thresholds on: Pilarcitos Dam.
 
 <details><summary>Internal to-do for the project team (reviewers can skip)</summary>
 
-- Below Pilarcitos Lake Spillway (stage): USGS 111626182 and OneRain PLD (Pilarcitos Dam) are at the same spot
 - Pilarcitos Dam (rain): check they open the Rain Increment sensor
-- Highway 92 (stage): how often it reports (set as on change until there is a week of record)
+- Near Pilarcitos Quarry Road (stage): how often it reports (set as on change until there is a week of record)
 
 </details>
 
