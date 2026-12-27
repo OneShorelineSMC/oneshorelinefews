@@ -523,8 +523,10 @@ function csvRows(t) {   // a small CSV reader (quoted fields, "" inside quotes);
 }
 var IMP = null;
 /* Staff notes on a storm (staff 2026-12-26): lookups/storm_notes.csv, one row per note (date, creek, gauge, note, source,
-   link, checked_by, added_on). Shown on that creek's storm record and in its export, so a check like "verified by
-   radar" travels with the numbers into reports. */
+   link, checked_by, added_on, image, image_caption). Shown on that creek's storm record and in its export, so a check like
+   "verified by radar" travels with the numbers into reports. image (staff 2026-12-27): a figure kept in the repo under
+   img/storms/ (the radar frames from a rain burst check); the export shows it under the note and puts it in the zip,
+   the storm record links to it. */
 var NOTES = [];
 function loadNotes() {
   fetch("lookups/storm_notes.csv?v=" + Math.floor(Date.now() / 600000), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(csvRows).then(function (rows) {
@@ -535,12 +537,16 @@ function notesFor(s) {
   var a = String(s.start || "").slice(0, 10), b = String(s.end || s.start || "").slice(0, 10);
   return NOTES.filter(function (n) { return (!n.creek || n.creek === s.creek) && n.date >= a && n.date <= b; });
 }
+function noteImg(n) { return /^img\/storms\/[A-Za-z0-9_.-]+\.(png|jpe?g)$/.test(n.image || "") ? new URL(n.image, location.href).href : ""; }
 function notesHTML(s, plain) {
   var L = notesFor(s); if (!L.length) return "";
   return (plain ? "<h2>Notes</h2>" : "<h3>Notes <span class='sm' style='display:inline;font-weight:400'>staff checks on this storm</span></h3>") + L.map(function (n) {
     return "<p class='note' style='margin:4px 0'>" + esc(n.note) + (n.source ? " <span class='sm' style='display:inline'>Source: " + esc(n.source) + ".</span>" : "") +
       (n.link && /^https:\/\//.test(n.link) ? " <a href='" + esc(n.link) + "' target='_blank' rel='noopener'>Write-up ↗</a>" : "") +
-      (n.checked_by ? " <span class='sm' style='display:inline'>(" + esc(n.checked_by) + (n.added_on ? ", " + esc(n.added_on) : "") + ")</span>" : "") + "</p>"; }).join("");
+      (n.checked_by ? " <span class='sm' style='display:inline'>(" + esc(n.checked_by) + (n.added_on ? ", " + esc(n.added_on) : "") + ")</span>" : "") +
+      (noteImg(n) && !plain ? " <a href='" + esc(noteImg(n)) + "' target='_blank' rel='noopener'>" + (/radar/.test(n.image) ? "Radar figure" : "Figure") + " ↗</a>" : "") + "</p>" +
+      (noteImg(n) && plain ? "<figure style='margin:8px 0 12px'><img src='" + esc(noteImg(n)) + "' alt='" + esc(n.image_caption || "Figure for this note") + "'>" +
+        (n.image_caption ? "<figcaption class='note'>" + esc(n.image_caption) + "</figcaption>" : "") + "</figure>" : ""); }).join("");
 }
 function impactItem(x) {
   var lk = /^https:\/\/[^\s"'<>]+$/.test(x.link || "") ? x.link : "", k = (x.kind || "").toLowerCase();
@@ -1157,7 +1163,10 @@ function exportEvent(s) {
       dir.file(base + "_tables.csv", files.tables); dir.file(base + "_hourly.csv", files.hourly);
       if (raw && raw.n) dir.file(base + "_raw_readings.csv", raw.text);
       if (png) dir.file(base + "_graph.png", png.split(",")[1], { base64: true });
-      return z.generateAsync({ type: "blob" }).then(function (b) { return rpt(raw, URL.createObjectURL(b)); });
+      // figures on this storm's notes (radar), so the zip has them even offline
+      var figs = notesFor(s).map(noteImg).filter(Boolean);
+      return Promise.all(figs.map(function (u) { return fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) dir.file(base + "_" + u.split("/").pop(), b); }).catch(function () {}); }))
+        .then(function () { return z.generateAsync({ type: "blob" }).then(function (b) { return rpt(raw, URL.createObjectURL(b)); }); });
     }).catch(function () { return html; });
   };
   rawCsv(s).catch(function () { return null; }).then(finish).then(function (html) {
