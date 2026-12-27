@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <title>Colma Creek desk · OneShoreline staff</title>
 <!-- Staff page (2026-12-26): the storm desk for Colma Creek alone. Its own Bay tide (San Francisco, Alameda and Redwood
-     City blended by distance from the Orange Memorial Park gauge) and Oyster Point Marina's NOAA tide table at the creek
-     mouth; now (level, rain, this storm's AEPs), next (AQPI, NWS), a graph of the last day and next three, 11 day cards,
+     City blended by distance from the Orange Memorial Park gauge) and Oyster Point Marina's NOAA tide table (the nearest
+     NOAA station to the creek's outlet); the next high and low tide; now (level, rain, this storm's AEPs), next (AQPI, NWS), a graph of the last day and next three, 11 day cards,
      and a tide viewer like the Tides page (measured, NOAA projection, tide table, estimate, MHHW; high tide tables). -->
 <style>
 
@@ -122,6 +122,12 @@
   .gr .tf { fill: none; stroke: #e07b00; stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
   .gr .mh { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
   .gr svg { max-width: 1100px; }
+  /* next high and low tide (staff 2026-12-26) */
+  .tt { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; }
+  .tt .tl { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+  .tt .tv2 { font-size: 30px; font-weight: 700; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .tt .tv2 small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tt .tw { font-size: 17px; font-weight: 700; color: var(--ink); }
 </style>
 <link rel="stylesheet" href="nav.css?v=20261108b">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"
@@ -145,6 +151,7 @@
 <main>
   <p class="sm" id="upd" style="margin:0">Loading…</p>
   <div id="ncards"></div>
+  <div class="card" id="nextTides"><h2>Next high and low tide at Colma <a href="#tides">Tide viewer ↓</a></h2><div id="ntt"><p class="sm" style="margin:0">Loading NOAA…</p></div></div>
   <div class="strip">
     <div class="card"><h2>Colma Creek <a href="Creeks.html?preview=1#colma">Creek page ›</a></h2><div id="stat">Loading…</div>
       <h2 style="margin-top:12px">OneRain alarm rules <a href="https://oneshorelineearlywarning.onerain.com/administration/alarm/" target="_blank" rel="noopener">OneRain alarms ↗</a></h2>
@@ -186,9 +193,9 @@ var CID = "colma";
    readings sits at Colma, so its tide is the three nearest NOAA gauges weighted by 1 / distance from the Orange Memorial
    Park gauge (41101, 37.65379, -122.42669), the way San Bruno's is from First Avenue: San Francisco 9414290 17.3 km,
    Alameda 9414750 17.2 km, Redwood City 9414523 25.0 km -> 0.37, 0.37, 0.26. Applied to the tide table, the measured
-   tide and the NOAA projection. (Weighted from the creek mouth instead, 0.34 / 0.39 / 0.27: within 0.05 ft.) */
+   tide and the NOAA projection. (Weighted from the creek's outlet instead, 0.34 / 0.39 / 0.27: within 0.05 ft.) */
 var TIDE_IDS = ["9414290", "9414750", "9414523"], TIDE_W = [0.37, 0.37, 0.26], TIDE_NAME = { "9414290": "San Francisco", "9414750": "Alameda", "9414523": "Redwood City" };
-/* Oyster Point Marina 9414392, at Colma Creek's mouth: NOAA ran a gauge there 1974-1983; today it gives tide-table highs and
+/* Oyster Point Marina 9414392, about 3 km northeast of Colma Creek's outlet and the nearest NOAA station to it: NOAA ran a gauge there 1974-1983; today it gives tide-table highs and
    lows only (a subordinate station: San Francisco's tide x 1.23 at high tide, 41 minutes later), in MLLW, no NAVD88. Its
    MSL is 3.77 ft above its MLLW; MSL is 3.18-3.22 ft NAVD88 at all three gauges around it, so MLLW there is about -0.56 ft
    NAVD88 (NOAA datums, checked Dec 26, 2026). The curve between its highs and lows is NOAA's usual cosine fill. */
@@ -266,6 +273,36 @@ function bestAt(t) { var B = TD.B; if (!B) return null;
   return TD.off && t > B.fcEnd ? { v: p.v + TD.off.ft, src: "estimate", table: p.v } : { v: p.v, src: "tide table" }; }
 function peakNear(arr, t, win) { var b = null; (arr || []).forEach(function (p) { if (Math.abs(p.t - t) <= win && (!b || p.v > b.v)) b = p; }); return b; }
 function opHigh(t) { return TD.op ? peakNear(TD.op.filter(function (p) { return p.type === "H"; }), t, 2.5 * H) : null; }
+
+/* ---------- next high and low tide (staff 2026-12-26: "with the est. tide and its time") ----------
+   From the best series at Colma: measured up to now, then NOAA's projection, then the tide table plus the recent offset
+   (bestAt). A turn is a point higher (or lower) than everything within an hour either side; the series starts 2 hours back
+   so a high or low in the next hour is still found. Also: the plain tide table's high or low and Oyster Point's. */
+function nextTurns() {
+  var now = Date.now(), ser = [], out = {};
+  for (var t = Math.ceil((now - 2 * H) / 36e4) * 36e4; t <= now + 36 * H; t += 36e4) { var b = bestAt(t); if (b) ser.push({ t: t, v: b.v, src: b.src }); }
+  for (var i = 10; i < ser.length - 10 && !(out.H && out.L); i++) { var p = ser[i]; if (p.t <= now) continue;
+    var w = ser.slice(i - 10, i + 11), hi = w.every(function (q) { return q.v <= p.v; }), lo = w.every(function (q) { return q.v >= p.v; });
+    if (hi && !out.H) out.H = p; if (lo && !out.L) out.L = p; }
+  return out;
+}
+function extNear(arr, t, win, high) { var b = null; (arr || []).forEach(function (p) { if (Math.abs(p.t - t) <= win && (!b || (high ? p.v > b.v : p.v < b.v))) b = p; }); return b; }
+function renderNextTides() {
+  var B = TD.B; if (!B) { $("ntt").innerHTML = '<p class="sm" style="margin:0">' + (TD.failed ? "NOAA didn't answer; retrying in 6 minutes." : "Loading NOAA…") + "</p>"; return; }
+  var X = nextTurns(), m = colMHHW(), now = Date.now();
+  var src = function (s) { return s === "projection" ? "NOAA projection" : s === "estimate" ? "estimate: tide table " + (TD.off ? sgn(TD.off.ft) : "") + " ft (recent offset)" : s === "measured" ? "measured" : "tide table"; };
+  var tile = function (p, high) {
+    if (!p) return "<div><div class='tl'>Next " + (high ? "high" : "low") + " tide</div><p class='sm'>Not in the next 36 hours of data.</p></div>";
+    var tb = extNear(B.pred, p.t, 1.5 * H, high), op = TD.op ? extNear(TD.op.filter(function (q) { return q.type === (high ? "H" : "L"); }), p.t, 2.5 * H, high) : null;
+    var hrs = (p.t - now) / H, inT = hrs < 1 ? "in " + Math.max(1, Math.round(hrs * 60)) + " min" : "in " + (hrs < 10 ? hrs.toFixed(1).replace(/\.0$/, "") : Math.round(hrs)) + " hr";
+    return "<div><div class='tl'>Next " + (high ? "high" : "low") + " tide</div><div class='tv2'>≈ " + p.v.toFixed(1) + " <small>ft NAVD88</small></div>" +
+      "<div class='tw'>" + esc(dclk(p.t)) + " <span class='sm' style='font-weight:400'>" + inT + "</span></div>" +
+      "<div class='sm'>" + esc(src(p.src)) + (high ? " · " + sgn(p.v - m) + " ft against Colma's average high tide (MHHW " + m.toFixed(2) + ")" : "") + "</div>" +
+      "<div class='sm'>Tide table " + (tb ? tb.v.toFixed(1) + " ft at " + clk(tb.t) : "–") + (op ? " · Oyster Point table " + (op.v + OP.mllw2navd).toFixed(1) + " ft at " + clk(op.t) : "") + "</div></div>";
+  };
+  $("ntt").innerHTML = "<div class='tt'>" + tile(X.H, true) + tile(X.L, false) + "</div><p class='sm' style='margin:8px 0 0'>Colma's tide blended from San Francisco, Alameda and Redwood City. The estimate uses NOAA's projection where it reaches" +
+    (B.ofs.length ? " (to " + esc(dclk(B.fcEnd)) + ")" : ", not available right now") + ", then the tide table plus the recent offset.</p>";
+}
 
 /* ---------- top strip ---------- */
 function renderStat() {
@@ -509,7 +546,7 @@ function renderTideTables() {
     res.map(function (r) { var o = opHigh(r.t); return "<tr><td>" + wd(r.t) + " " + dnum(r.t) + " " + clk(r.mt) + "</td><td class='v'>" + ft(r.pred, 2) + "</td><td class='v'><b>" + ft(r.meas, 2) + "</b></td><td class='v'>" + sgn(r.d) + "</td><td class='v'>" + (o ? ft(o.v + OP.mllw2navd, 2) : "–") + "</td></tr>"; }).join("") +
     "</table>" + (TD.off ? "<p class='sm' style='margin:4px 0 0'>Average of the last " + TD.off.n + ": " + sgn(TD.off.ft) + " ft. That is the offset the estimate adds after the NOAA projection ends.</p>" : "") : "<p class='sm'>No measured high tides yet (the blend needs all three gauges reporting).</p>";
   $("tmeth").innerHTML = "How Colma's tide is worked out: the three nearest NOAA gauges weighted by distance from the Orange Memorial Park gauge (1 / distance): San Francisco 37%, Alameda 37%, Redwood City 26%, the same method as San Bruno's tide. " +
-    "Oyster Point Marina (9414392) sits at the creek mouth but has had no live gauge since 1983. NOAA still gives its tide-table highs and lows, worked out from San Francisco's; they are in MLLW, converted here to NAVD88 by −0.56 ft (estimated from mean sea level, which is 3.2 ft NAVD88 at the three gauges). " +
+    "Oyster Point Marina (9414392), about 3 km northeast of the creek's outlet, is the nearest NOAA station to it but has had no live gauge since 1983. NOAA still gives its tide-table highs and lows, worked out from San Francisco's; they are in MLLW, converted here to NAVD88 by −0.56 ft (estimated from mean sea level, which is 3.2 ft NAVD88 at the three gauges). " +
     "This week its highs run " + (function () { var d = [], hs = B.highs.filter(function (q) { return q.t > now; }).slice(0, 14); hs.forEach(function (q) { var o = opHigh(q.t); if (o) d.push(o.v + OP.mllw2navd - q.v); });
       if (!d.length) return "close to the blend."; var a = d.reduce(function (u, x) { return u + x; }, 0) / d.length;
       return Math.abs(a) < 0.05 ? "about the same as the blend." : "about " + Math.abs(a).toFixed(1) + " ft " + (a > 0 ? "higher" : "lower") + " than the blend (the Bay's tide range grows going south, and the blend leans on San Francisco and Alameda)."; })();
@@ -518,7 +555,7 @@ function renderTideTables() {
 /* ---------- load ---------- */
 function render() {
   if (C) { renderStat(); renderRules(); renderCreek(); }
-  renderOut(); renderTideNow(); renderTideTables(); drawTides();
+  renderOut(); renderNextTides(); renderTideNow(); renderTideTables(); drawTides();
   $("upd").textContent = (C ? "Creek data " + (C.generated_utc ? ago(pd(C.generated_utc)) : "") : "Loading creek data") + (R ? " · AQPI run " + dclk(Date.parse(R.products["60"].run)) : "") + (TD.B ? " · NOAA tides loaded" : "") + " · page checked " + clk(Date.now());
 }
 function loadTides() {
