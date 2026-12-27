@@ -522,6 +522,26 @@ function csvRows(t) {   // a small CSV reader (quoted fields, "" inside quotes);
     .map(function (r) { var o = {}; head.forEach(function (h, j) { o[h] = (r[j] || "").trim(); }); return o; });
 }
 var IMP = null;
+/* Staff notes on a storm (staff 2026-12-26): lookups/storm_notes.csv, one row per note (date, creek, gauge, note, source,
+   link, checked_by, added_on). Shown on that creek's storm record and in its export, so a check like "verified by
+   radar" travels with the numbers into reports. */
+var NOTES = [];
+function loadNotes() {
+  fetch("lookups/storm_notes.csv?v=" + Math.floor(Date.now() / 600000), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(csvRows).then(function (rows) {
+    NOTES = rows.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.note; }); if (J) render();
+  }).catch(function () {});
+}
+function notesFor(s) {
+  var a = String(s.start || "").slice(0, 10), b = String(s.end || s.start || "").slice(0, 10);
+  return NOTES.filter(function (n) { return (!n.creek || n.creek === s.creek) && n.date >= a && n.date <= b; });
+}
+function notesHTML(s, plain) {
+  var L = notesFor(s); if (!L.length) return "";
+  return (plain ? "<h2>Notes</h2>" : "<h3>Notes <span class='sm' style='display:inline;font-weight:400'>staff checks on this storm</span></h3>") + L.map(function (n) {
+    return "<p class='note' style='margin:4px 0'>" + esc(n.note) + (n.source ? " <span class='sm' style='display:inline'>Source: " + esc(n.source) + ".</span>" : "") +
+      (n.link && /^https:\/\//.test(n.link) ? " <a href='" + esc(n.link) + "' target='_blank' rel='noopener'>Write-up ↗</a>" : "") +
+      (n.checked_by ? " <span class='sm' style='display:inline'>(" + esc(n.checked_by) + (n.added_on ? ", " + esc(n.added_on) : "") + ")</span>" : "") + "</p>"; }).join("");
+}
 function impactItem(x) {
   var lk = /^https:\/\/[^\s"'<>]+$/.test(x.link || "") ? x.link : "", k = (x.kind || "").toLowerCase();
   return "<li><b>" + esc(x.place || "Place not given") + "</b>" + ' <span class="chip ' + (k === "damage" || k === "evacuation" ? "kf" : "ks") + '">' + esc(IMPACT_LABEL[k] || "Reported") + "</span>" +
@@ -908,7 +928,7 @@ function showRest(s, d, tbl, lvt, quiet) {
   d.innerHTML = '<button type="button" class="exp" id="expBtn">Export event</button>' +
     "<h2>" + esc(s.name) + " · " + esc(when(s.start)) + " to " + esc(when(s.end).replace(/^\w+, \w+ \d+, /, "")) + (s.live ? liveChip(s) : "") + "</h2>" +
     '<div class="gd"><div>' + graphBoxes(s) + "</div>" +
-    "<div><p style='margin:0'><b style='font-size:22px;color:var(--ink)'>" + inch(sTotal(s)) + " in</b>" + sAt(s) + " in " + s.hours + " hours " + chip(sLevel(s)) + "</p>" + rareText(s) + lvt +
+    "<div><p style='margin:0'><b style='font-size:22px;color:var(--ink)'>" + inch(sTotal(s)) + " in</b>" + sAt(s) + " in " + s.hours + " hours " + chip(sLevel(s)) + "</p>" + rareText(s) + notesHTML(s) + lvt +
     (s.tide ? tideText(s.tide) : "") +
     (s.status ? "<p class='note'>Highest status: <b>" + esc(STATUS[s.status]) + "</b>" + (s.rising_fast ? " · rising fast" : "") + "</p>" : "") +
     (s.quiet && s.quiet.length ? "<p class='note'>⚠ Went quiet during the storm: " + esc(s.quiet.join(", ")) + ". Its rain may be missing." +
@@ -1165,7 +1185,7 @@ function reportHtml(s, png, dl, raw, zipUrl, base) {
     (zipUrl ? "<a href='" + zipUrl + "' download='" + esc(base) + ".zip'>Download everything (.zip)</a>" : "") +
     dl.map(function (x) { return x[1] ? "<a href='" + x[1] + "' download='" + esc(x[2]) + "'>" + esc(x[0]) + "</a>" : ""; }).join("") + "</div>" +
     (raw && raw.missing && raw.missing.length ? "<p class='note noprint'>Not in the data archive yet: " + esc(raw.missing.join(", ")) + ". Raw readings for those days come from the live 7-day file where it still has them.</p>" : "") +
-    "<h2>Summary</h2>" + nar +
+    "<h2>Summary</h2>" + nar + notesHTML(s, true) +
     (png ? "<h2>Rain, creek and tide</h2><img src='" + png + "' alt='Hourly rain, creek level and tide during the storm'>" : "") +
     "<h2>Creek</h2>" + lvt + (s.tide ? "<h2>Tide</h2>" + tideText(s.tide) : "") +
     "<h2>Largest rain in each window</h2><p class='note' style='margin:0 0 4px'>With storm size and annual exceedance probability (AEP) from NOAA Atlas 14.</p>" + rainTable(s) +
@@ -1320,7 +1340,8 @@ setTimeout(loadImpacts, 1500);
 loadAlerts();
 loadFc();
 loadBay();
-setInterval(function () { load(); loadRoads(); loadNow(); loadAlerts(); loadFc(); loadBay(); loadImpacts(); }, 5 * 60000);
+loadNotes();
+setInterval(function () { load(); loadRoads(); loadNow(); loadAlerts(); loadFc(); loadBay(); loadImpacts(); loadNotes(); }, 5 * 60000);
 </script>
 </body>
 </html>
