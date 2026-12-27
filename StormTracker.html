@@ -167,6 +167,7 @@
 
   <div id="col">
   <div class="card" id="openCard" hidden>
+    <p class="note" id="deskNote" hidden style="margin:0 0 6px">Storm in progress. For live conditions, OneRain's alarm rules and the forecast, use the <a href="StormDesk.html">storm desk ›</a> This page keeps the storm's record.</p>
     <h2 id="openH">Creeks</h2>
     <div id="opens"></div>
   </div>
@@ -594,6 +595,7 @@ function render() {
   // most people come here for one creek (staff, 2026-11-30)
   var fc = $("fCreek").value;
   $("openCard").hidden = !!fc;
+  $("deskNote").hidden = !(J.open || []).length;   // a storm on: live conditions are on the storm desk (staff 2026-12-26)
   if (!fc) creekCards();
   glance();
   // season by creek
