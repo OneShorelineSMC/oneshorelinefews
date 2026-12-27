@@ -135,6 +135,15 @@
   .ccard .acts { margin-top: auto; padding-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
   .ccard .lk { all: unset; cursor: pointer; color: var(--link); text-decoration: underline; font-size: 13.5px; }
   .ccard .ssn { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); }
+  /* now vs. the last storm (staff 2026-12-27: yesterday's peaks read as current statuses) */
+  .ccard .nowr { margin: 2px 0; }
+  .ccard .stm { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .ccard .stm .sh { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .ccard.past { border-style: dashed; } .ccard.past .stm b.big { color: var(--muted); }
+  .chip.p1 { color: var(--lv1); box-shadow: inset 0 0 0 1.5px var(--lv1); } .chip.p2 { color: var(--lv2); box-shadow: inset 0 0 0 1.5px var(--lv2); }
+  .chip.p3 { color: var(--lv3); box-shadow: inset 0 0 0 1.5px var(--lv3); } .chip.p0 { color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+  .chip.sw { color: var(--rain); box-shadow: inset 0 0 0 1.5px var(--rain); }
+  .upd { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
   ul.glance { margin: 4px 0 0; padding-left: 18px; } ul.glance li { margin: 4px 0; }
   details.ana > summary { cursor: pointer; }
   summary.rollup::-webkit-details-marker { display: none; }
@@ -167,7 +176,8 @@
 
   <div id="col">
   <div class="card" id="openCard" hidden>
-    <p class="note" id="deskNote" hidden style="margin:0 0 6px">Storm in progress. For live conditions, OneRain's alarm rules and the forecast, use the <a href="StormDesk.html">storm desk ›</a> This page keeps the storm's record.</p>
+    <p class="upd" id="upd"></p>
+    <p class="note" id="deskNote" hidden style="margin:0 0 6px"></p>
     <h2 id="openH">Creeks</h2>
     <div id="opens"></div>
   </div>
@@ -582,6 +592,25 @@ function closesAt(s) {
 }
 function STORM_HRS() { var r = J.rules || {}; return (r.STORM_RESPONSE_HOURS != null ? r.STORM_RESPONSE_HOURS : 12) + " hours"; }
 function liveChip(s) { return rainOver(s) ? ' <span class="chip">rain ended</span>' : ' <span class="chip live">in progress</span>'; }
+/* Now vs. the last storm (staff 2026-12-27: the morning after the Dec 26 storm the page said "Storm in progress",
+   "raining at 2" and showed red Flood Warning chips, though it wasn't raining and no creek was at a flood level).
+   "Raining" now means rain at the creek's gauges in the last hour (creeks.json); rain in the last 6 hours without that
+   is "rain in the last 6 hours"; a storm whose rain has ended shows its peaks in the past tense, as outlined chips. */
+function localNow() { return pt(new Date().toLocaleString("sv-SE", { timeZone: "America/Los_Angeles" })); }
+function agoText(t) { var m = Math.round((localNow() - t) / 6e4); if (!isFinite(m)) return "";
+  return m < 60 ? Math.max(1, m) + " min ago" : m < 48 * 60 ? Math.round(m / 60) + (Math.round(m / 60) === 1 ? " hour ago" : " hours ago") : Math.round(m / 1440) + " days ago"; }
+function cjCreek(id) { return CJ ? (CJ.creeks || []).concat(CJ.creeks_preview || []).filter(function (x) { return x.id === id; })[0] : null; }
+// true = rain in the last hour at any of the creek's rain gauges; false = none; null = can't tell (creeks.json not loaded)
+function rainNow(id) {
+  var c = cjCreek(id); if (!c) return null;
+  var gs = (c.rain || []).concat(c.rain_support || []), seen = false, wet = false;
+  gs.forEach(function (g) { var e = (CJ.sensors || {})[g.key], t = e && e.signals && e.signals.totals; if (t && t["60"] != null) { seen = true; if (t["60"] >= 0.01) wet = true; } });
+  return seen ? wet : null;
+}
+var STATUS_NOW = { none: ["No alerts", "l0"], alert: ["Stay alert", "l1"], ready: ["Be ready", "l2"], likely: ["Flooding likely", "l3"], offline: ["Not reporting", "l0"] };
+function statusNow(id) { var c = cjCreek(id), k = c && c.status && c.status.key, v = STATUS_NOW[k]; return v ? '<span class="chip ' + v[1] + '">' + v[0] + "</span>" : ""; }
+function pastChip(l) { return l == null ? "" : '<span class="chip p' + l + '">' + (l ? "was " + WORD[l] : "below Heavy") + "</span>"; }
+function pastReached(l) { return l ? '<span class="chip p' + l + '">reached ' + LEVEL[l] + "</span>" : "below Flood Monitoring"; }
 // Separate creek peaks within one storm (storm_tracker.py creek_peaks; staff 2026-11-19, San Bruno's two peaks on Nov 18)
 function peakRain(w, p) { var x = p && p[w]; if (!x || !(x.in > 0)) return "";
   return (w === "60" ? "wettest hour " : "wettest 3 hours ") + inch(x.in) + " in" + (x.rate && x.rate.years ? " (about " + yr(x.rate.years) + ", " + aep(x.rate.years) + " AEP)" : ""); }
@@ -614,15 +643,15 @@ function render() {
   var r = J.rules || {};
   Array.prototype.forEach.call(document.querySelectorAll(".rule"), function (el) { var v = r[el.dataset.r]; if (v != null) el.textContent = el.dataset.r === "STORM_MIN_IN" ? v.toFixed(2) : v; });
   $("meta").textContent = "Water year " + String(J.water_year || "").replace("WY", "") + " · this record starts " + (J.since ? day(J.since) : "–") +
-    " · updated " + when(J.generated).replace(/^\w+, /, "") + " · " + (J.storms || []).length + " storms closed, " + (J.open || []).length + " in progress";
+    " · updated " + when(J.generated).replace(/^\w+, /, "") + " · " + (J.storms || []).length + " storms closed, " + (J.open || []).length + " still open";
   $("warn").textContent = J.since && J.wy_start && J.since > J.wy_start ? "This record started " + day(J.since) + ", so the season totals don't include rain before then. " +
     "Earlier storms can be added from the OneRain history." : "";
   // a card per creek, in the same order every time: what it's doing now (or its last storm) and its season;
   // most people come here for one creek (staff, 2026-11-30)
   var fc = $("fCreek").value;
   $("openCard").hidden = !!fc;
-  $("deskNote").hidden = !(J.open || []).length;   // a storm on: live conditions are on the storm desk (staff 2026-12-26)
-  if (!fc) creekCards();
+  if (!fc) creekCards(); else $("deskNote").hidden = true;   // the banner is set with the cards (deskBanner)
+  updLine();
   glance();
   // season by creek
   if (J.wy_start) $("seasonSince").textContent = "since " + day(J.wy_start);
@@ -797,7 +826,7 @@ var CJ = null, CJ_URL = DATA_URL.replace("storm_tracker.json", "creeks.json");
 var TREND = { fast: ["↑↑", "Rising fast"], rising: ["↑", "Rising"], steady: ["→", "Holding steady"], falling: ["↓", "Falling"] };
 function loadNow() {
   fetch(CJ_URL + "?t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (j) { CJ = j; if (J && !$("fCreek").value) creekCards(); }).catch(function () {});
+    .then(function (j) { CJ = j; if (J && !$("fCreek").value) creekCards(); if (J) { glance(); updLine(); } }).catch(function () {});
 }
 function levelNow(id) {
   if (!CJ) return "";
@@ -816,41 +845,81 @@ function levelNow(id) {
 }
 function creekCards() {
   var mine = {}; allStorms().forEach(function (s) { (mine[s.creek] = mine[s.creek] || []).push(s); });
-  var nRain = 0;
+  var nNow = 0, nRecent = 0, namesNow = [], namesRecent = [];
   $("opens").innerHTML = '<div class="ccards">' + (J.creeks || []).map(function (cr) {
-    var c = (J.summary || []).filter(function (x) { return x.creek === cr.id; })[0], ss = mine[cr.id] || [];
-    var raining = ss.filter(function (s) { return s.live && !rainOver(s); })[0], ended = ss.filter(function (s) { return s.live && rainOver(s); })[0];
-    if (raining) nRain++;
-    // what is happening now only (staff, 2026-11-30: a season "reached Flood Warning" read as a warning now). Raining:
-    // the rain so far and the creek's peak so far; rain ended (the creek still being recorded): that storm; dry: just when it last rained
-    var cur = raining || ended, last = ss.filter(function (s) { return !s.live; })[0];
+    var ss = mine[cr.id] || [];
+    var open = ss.filter(function (s) { return s.live && !rainOver(s); })[0], ended = ss.filter(function (s) { return s.live && rainOver(s); })[0];
+    var rn = rainNow(cr.id), now = open && (rn === null ? true : rn), recent = open && !now;   // can't tell → as before
+    if (now) { nNow++; namesNow.push(cr.name); } else if (recent) { nRecent++; namesRecent.push(cr.name); }
+    // what is happening now first, then the storm (staff, 2026-11-30 and 2026-12-27)
+    var cur = open || ended, last = ss.filter(function (s) { return !s.live; })[0];
     var k = cur ? "o|" + cur.creek + "|" + cur.start : last ? "c|" + last.creek + "|" + last.start : "";
     var lv = cur ? (cur.levels || []).filter(function (x) { return x.peak != null; })[0] : null;
-    var state = raining ? '<span class="chip live">raining</span>' : ended ? '<span class="chip">rain just ended</span>' : '<span class="chip l0">no rain now</span>';
-    var sub = raining ? "Raining since " + when(cur.start).replace(/^\w+, /, "") : ended ? "Rain ended " + when(cur.end).replace(/^\w+, /, "") :
+    var state = now ? '<span class="chip live">raining</span>' : recent ? '<span class="chip sw">rain in the last 6 hours</span>' :
+      ended ? '<span class="chip">rain ended ' + esc(agoText(pt(ended.end))) + "</span>" : '<span class="chip l0">no rain now</span>';
+    var sub = now ? "Raining since " + when(cur.start).replace(/^\w+, /, "") : recent ? "Last rain " + when(cur.end).replace(/^\w+, /, "") + " (" + agoText(pt(cur.end)) + ")" :
+      ended ? "Rain ended " + when(cur.end).replace(/^\w+, /, "") + " · record closes " + when(closesAt(cur)).replace(/^\w+, /, "") :
       last ? "Last rain " + day(last.start) + (day(last.end) !== day(last.start) ? " to " + day(last.end) : "") + " (" + inch(sTotal(last)) + " in)" : "No storms yet this season";
-    return '<div class="ccard' + (raining ? " rain" : "") + '" data-href="' + esc(creekPage(cr)) + '"><div><a class="nm" href="' + esc(creekPage(cr)) + '">' + esc(cr.name) + " ›</a> " + state + "</div>" +
-      '<span class="sm">' + esc(sub) + (cr.preview_only ? " · readings only" : "") + "</span>" + levelNow(cr.id) +
-      (cur ? "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (raining ? " so far" : "") + " " + chip(sLevel(cur)) + "</div>" +
-        (lv ? '<span class="sm">Creek ' + (raining ? "peak so far " : "peaked at ") + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) +
-          (lv.reached ? " · " + reached(lv.reached) : lv.thresholds && lv.thresholds.length ? " · below Flood Monitoring" : "") + "</span>" : "") : "") +
+    var st = statusNow(cr.id), lvNow = levelNow(cr.id);
+    var nowRow = (st || lvNow) ? '<div class="nowr"><b class="sm" style="display:inline;color:var(--text)">Now:</b> ' + st + " " + lvNow + "</div>" : "";
+    var stormBlk = "";
+    if (cur) {
+      var live = now || recent, dt = day(cur.start) + (day(cur.end) !== day(cur.start) ? " to " + day(cur.end) : "");
+      stormBlk = '<div class="stm"><span class="sh">' + (live ? "This storm" : esc(dt) + " storm") + "</span>" +
+        "<div><b class='big'>" + inch(sTotal(cur)) + "</b> in" + (live ? " so far " + chip(sLevel(cur)) : " " + pastChip(sLevel(cur))) + "</div>" +
+        (lv ? '<span class="sm">Creek ' + (live ? "peak so far " : "peaked at ") + lv.peak.toFixed(2) + " ft " + esc(when(lv.peak_at).replace(/^\w+, /, "")) +
+          (lv.reached ? " · " + (live ? reached(lv.reached) : pastReached(lv.reached)) : lv.thresholds && lv.thresholds.length ? " · below Flood Monitoring" : "") + "</span>" : "") + "</div>";
+    }
+    return '<div class="ccard' + (now ? " rain" : ended ? " past" : "") + '" data-href="' + esc(creekPage(cr)) + '"><div><a class="nm" href="' + esc(creekPage(cr)) + '">' + esc(cr.name) + " ›</a> " + state + "</div>" +
+      '<span class="sm">' + esc(sub) + (cr.preview_only ? " · readings only" : "") + "</span>" + nowRow + stormBlk +
       '<div class="acts"><button type="button" class="lk" data-c="' + esc(cr.id) + '">Storm history ›</button>' +
-        (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (cur ? "Graphs now ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
+        (k ? '<button type="button" class="lk" data-k="' + esc(k) + '">' + (live ? "Graphs now ›" : cur ? "This storm's graphs ›" : "Last storm's graphs ›") + "</button>" : "") + "</div></div>";
   }).join("") + "</div>";
-  $("openH").textContent = nRain ? "Creeks · raining at " + nRain : "Creeks";
+  $("openH").textContent = nNow ? "Creeks · raining now at " + nNow : nRecent ? "Creeks · no rain now · rain in the last 6 hours at " + nRecent : "Creeks · no rain now";
+  deskBanner(nNow, namesNow, namesRecent);
+}
+// the note above the cards: a storm in progress only when it is raining now (staff 2026-12-27)
+// "Updated" line above the cards (staff 2026-12-27): how fresh the storm record and the creek readings are
+function updLine() {
+  var o = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }, t = pt(J.generated);
+  var cg = CJ && CJ.generated_utc ? new Date(CJ.generated_utc).toLocaleString("en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)) : "";
+  $("upd").textContent = "Storm record updated " + (t != null ? fmt(t, o) : "–") + (cg ? " · creek readings " + cg : "") + " · page checks every 5 minutes";
+}
+function deskBanner(nNow, namesNow, namesRecent) {
+  var op = J.open || [], el = $("deskNote"), desk = ' For live conditions, OneRain\'s alarm rules and the forecast, use the <a href="StormDesk.html">storm desk ›</a>';
+  if (!op.length) { el.hidden = true; return; }
+  var lastEnd = op.slice().sort(function (a, b) { return pt(b.end) - pt(a.end); })[0], closes = op.map(closesAt).sort().pop();
+  var list = function (a) { return a.map(function (x) { return x.replace(/ (Creek|Channel)$/, ""); }).join(", "); };
+  el.innerHTML = nNow ? "<b>Storm in progress:</b> raining now at " + esc(list(namesNow)) + "." + desk + " This page keeps the storm's record." :
+    "<b>No rain now.</b> " + (namesRecent.length ? "Rain in the last 6 hours at " + esc(list(namesRecent)) + ". " : "") +
+    "The last rain ended " + esc(when(lastEnd.end).replace(/^\w+, /, "")) + " at " + esc(lastEnd.name) + ". The cards below are that storm's record, kept open to record the creeks' response; they close by " +
+    esc(when(closes).replace(/^\w+, /, "")) + "." + desk.replace("For live conditions, OneRain's alarm rules and the forecast,", "For current conditions,");
+  el.hidden = false;
+}
+// creeks with a FEWS status above "No alerts" right now (creeks.json), for At a glance
+function alertsNow() {
+  if (!CJ) return "";
+  var on = (J.creeks || []).map(function (cr) { var c = cjCreek(cr.id), k = c && c.status && c.status.key; return STATUS_NOW[k] && k !== "none" && k !== "offline" ? cr.name.replace(/ (Creek|Channel)$/, "") + " (" + STATUS_NOW[k][0] + ")" : ""; }).filter(Boolean);
+  return on.length ? " Status now: " + esc(on.join(", ")) + "." : " No creek has an alert now.";
 }
 // At a glance: a few lines written from the data, for people who visit now and then (staff, 2026-11-30)
 function glance() {
   var L = [], op = (J.open || []).map(function (s) { return Object.assign({ live: true }, s); });
-  var raining = op.filter(function (s) { return !rainOver(s); }), ended = op.filter(rainOver);
+  var open6 = op.filter(function (s) { return !rainOver(s); }), ended = op.filter(rainOver);
+  // raining now = rain in the last hour (creeks.json); the rest of the open storms had rain in the last 6 hours (staff 2026-12-27)
+  var raining = open6.filter(function (s) { var r = rainNow(s.creek); return r === null ? true : r; }), recent = open6.filter(function (s) { return raining.indexOf(s) < 0; });
   if (raining.length) {
     var top = raining.slice().sort(function (a, b) { return sTotal(b) - sTotal(a); })[0], lv = Math.max.apply(null, raining.map(function (s) { return sLevel(s) || 0; }));
     var rk = Math.max.apply(null, raining.map(function (s) { return s.reached || 0; }));
     L.push("<b>Now:</b> rain at " + raining.length + " creek" + (raining.length === 1 ? "" : "s") + ", the most so far " + inch(sTotal(top)) + " in at " + esc(top.name) + ". " +
       (lv ? "Heavy rain or more at " + raining.filter(function (s) { return (sLevel(s) || 0) >= 1; }).length + "." : "None above Heavy.") +
       (rk ? " " + reached(rk) + " at " + esc(raining.filter(function (s) { return s.reached === rk; }).map(function (s) { return s.name; }).join(", ")) + "." : " No creek at a flood level.") +
-      (ended.length ? " Rain has ended at " + ended.length + " more." : ""));
-  } else if (ended.length) L.push("<b>Now:</b> no rain. A storm just ended at " + ended.length + " creek" + (ended.length === 1 ? "" : "s") + ".");
+      (recent.length ? " Rain in the last 6 hours at " + recent.length + " more." : "") + (ended.length ? " Rain has ended at " + ended.length + " more." : ""));
+  } else if (recent.length || ended.length) {
+    var le = recent.concat(ended).sort(function (a, b) { return pt(b.end) - pt(a.end); })[0];
+    L.push("<b>Now:</b> no rain at any creek gauge in the last hour." + (recent.length ? " Rain in the last 6 hours at " + esc(recent.map(function (s) { return s.name.replace(/ (Creek|Channel)$/, ""); }).join(", ")) + "." : "") +
+      " The last rain ended " + esc(when(le.end).replace(/^\w+, /, "")) + " (" + esc(agoText(pt(le.end))) + ")." + alertsNow());
+  }
   else L.push("<b>Now:</b> no rain at any creek.");
   if (RC && RC.log) {
     var act = groupClosures(RC.log.filter(function (c) { return c.active && !c.notice; }));
@@ -863,7 +932,7 @@ function glance() {
       var la = Math.max.apply(null, a.storms.map(function (s) { return sLevel(s) || 0; })), lb = Math.max.apply(null, b.storms.map(function (s) { return sLevel(s) || 0; }));
       return (lb - la) || (sTotal(b.storms[0]) - sTotal(a.storms[0])); })[0];
     var bt = big.storms.slice().sort(function (a, b) { return ((sLevel(b) || 0) - (sLevel(a) || 0)) || (sTotal(b) - sTotal(a)); })[0], m = mainOf(bt);
-    L.push("<b>This season</b> (since " + esc(day(J.wy_start || J.since || "")) + "): " + gs.length + " storms" + (gs.some(function (g) { return g.live; }) ? " counting the one going now" : "") + ", " + nb.length + " of the finished ones notable. The biggest, " + esc(day(big.start)) +
+    L.push("<b>This season</b> (since " + esc(day(J.wy_start || J.since || "")) + "): " + gs.length + " storms" + (gs.some(function (g) { return g.live; }) ? " counting the one still open" : "") + ", " + nb.length + " of the finished ones notable. The biggest, " + esc(day(big.start)) +
       (day(big.end) !== day(big.start) ? " to " + esc(day(big.end)) : "") + ", put " + inch(sTotal(bt)) + " in at " + esc(bt.name) +
       (m && m.rarest && m.rarest.years ? " (" + WORD[sLevel(bt)] + ", about a " + yr(m.rarest.years) + " storm)" : "") + ".");
   }
