@@ -75,6 +75,9 @@
     rs = rs.filter(function (r) { return !(oos && r.code === "why_gauge_offline"); });
     rs.sort(function (a, b) { return (/^why_trigger/.test(b.code) ? 1 : 0) - (/^why_trigger/.test(a.code) ? 1 : 0); });
     var reasons = rs.map(reason).filter(Boolean);
+    // a rain + tide trigger with the creek gauge below its levels (staff 2026-12-26, Belmont: "Flooding likely" over a
+    // "Normal, falling" creek level read as a contradiction): say why the two can differ
+    if (rs.some(function (r) { return r.code === "why_trigger_tide"; }) && !st.level && key === "likely") reasons.push(T("why_trigger_tide_level"));
     if (oos && key === "offline") { var sw = stillWatching(data, c); if (sw) reasons.push(sw); }
     if (late && st.key && st.key !== "none") reasons.unshift(T("verdict_" + st.key) + " at " + clock(data.generated) + ", the last update.");
     // "Since 1:40 PM · before that: Stay alert" (the data job keeps when each status started)
@@ -86,7 +89,8 @@
   function reason(r) {
     if (r.code === "why_level_note") return r.text || T("why_warning");   // thresholds.csv public_note (Atherton: water on the road)
     if (r.code === "why_out_of_service") return T("why_out_of_service", { gauge: r.gauge }) + (r.note ? " " + r.note : "");
-    var s = T(r.code, { rain: rainWord(r.rain).toLowerCase(), Rain: rainWord(r.rain), time: clock(r.time) });
+    var s = T(r.code, { rain: rainWord(r.rain).toLowerCase(), Rain: rainWord(r.rain), time: clock(r.time),
+      inches: r.inches != null ? r.inches.toFixed(2) : "", window: r.minutes ? winLabel(r.minutes) : "" });
     if (!s) return "";
     if (r.code === "why_watch" && r.rising_fast) s = s.replace(/\.$/, " and rising fast.");
     if (r.code === "why_monitoring" && (r.rising || r.rising_fast)) s = s.replace(/\.$/, r.rising_fast ? " and rising fast." : " and rising.");
