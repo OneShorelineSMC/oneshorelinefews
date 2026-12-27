@@ -12,7 +12,9 @@
      conditions, OneRain's alarm list and Sensaphone side by side. Top: NWS alerts, OneRain's active alarm rules run on the
      data job's readings (not read from OneRain), gauges not reporting, tide now and next high, road closures, links.
      Then each creek: now (level, trend, distance to the next threshold, rain) and next (AQPI forecast, heavy bursts,
-     Belmont's rain + tide alarm on the forecast), and a graph: 12 hours measured into 36 forecast. Reads only what the other pages read. -->
+     Belmont's rain + tide alarm on the forecast), and a graph: 12 hours measured into 36 forecast. Reads only what the other pages read.
+     Radar card (2026-12-27): a folding NEXRAD loop (Iowa Environmental Mesonet tiles, images only) with our gauges on top. -->
+
 <style>
 
   :root { --bg: #f0f4f8; --card: #ffffff; --ink: #003B5C; --text: #22303f; --muted: #5d6d80; --line: #e3e8ee; --brand: #0A5587; --link: #0a5587;
@@ -106,8 +108,45 @@
   .days td b, .days td span { display: block; white-space: nowrap; }
   .days td .dr { font-size: 15px; font-weight: 700; color: var(--ink); }
   .days td.fl { border-color: var(--l2s, #d9661f); background: var(--l2bg); }
+  /* radar card (staff 2026-12-27): NEXRAD loop with our gauges on top; folds, and loads nothing until opened */
+  details.radar > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  details.radar > summary::-webkit-details-marker { display: none; }
+  details.radar > summary h2 { margin: 0; }
+  details.radar > summary h2::before { content: "▸ "; color: var(--muted); }
+  details.radar[open] > summary h2::before { content: "▾ "; }
+  #rmap { position: relative; height: 560px; border-radius: 10px; margin-top: 8px; background: var(--soft); z-index: 0; }
+  @media (max-width: 900px) { #rmap { height: 460px; } } @media (max-width: 600px) { #rmap { height: 400px; } }
+  .rctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; font-size: 14px; }
+  .rctl button { font: inherit; font-size: 14px; font-weight: 700; min-height: 38px; min-width: 40px; padding: 4px 10px; border: 1.5px solid var(--brand); border-radius: 8px; background: var(--card); color: var(--brand); cursor: pointer; }
+  .rctl button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rctl button { color: #8cc8ff; border-color: #8cc8ff; } :root:not([data-theme="light"]) .rctl button[aria-pressed="true"] { background: #8cc8ff; color: #0f1720; } }
+  .rctl input[type=range] { flex: 1 1 160px; min-width: 120px; accent-color: var(--brand); }
+  .rctl label { display: inline-flex; align-items: center; gap: 5px; }
+  #rtime { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 12em; }
+  .rleg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .rleg .sw { display: inline-flex; }
+  .rleg .sw i { display: inline-block; width: 16px; height: 11px; }
+  .rleg .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45); vertical-align: -1px; margin-right: 3px; }
+  .rleg .dot.s { border-radius: 2px; }
+  #rmsg { position: absolute; z-index: 1000; left: 50%; top: 12px; transform: translateX(-50%); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13.5px; box-shadow: 0 2px 8px rgba(0,0,0,.2); max-width: 90%; }
+  .rg { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .rg .ic { display: flex; gap: 3px; }
+  .rg .d { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); background: #8a97a6; }
+  .rg .d.s { border-radius: 3px; }
+  .rg .v { font: 700 11.5px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1a1a1a; background: rgba(255,255,255,.9); border-radius: 4px; padding: 0 3px; margin-top: 2px; white-space: nowrap; }
+  .g0 { background: #ffffff !important; } .gw { background: #1e88e5 !important; } .g1 { background: #ffc94a !important; } .g2 { background: #f0a030 !important; } .g3 { background: #b71c1c !important; }
+  .goff { background: transparent !important; border-style: dashed !important; border-color: #56657a !important; box-shadow: none !important; }
+  .leaflet-container .leaflet-control-attribution { font-size: 10px; }
+  .leaflet-control-attribution a { text-decoration: underline; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #rmap .leaflet-tile-pane { filter: brightness(.8); } }
 </style>
 <link rel="stylesheet" href="nav.css?v=20261108b">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w=="
+  crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
+  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -138,6 +177,30 @@
         <a class="btn" href="StormTracker.html">This storm so far</a><a class="btn" href="TideTracker.html">Tide season</a><a class="btn" href="RainForecast.html">AQPI forecast</a><a class="btn" href="Creeks.html?preview=1">Creeks (staff)</a><a class="btn" href="ShorelineKiosk.html?preview=1">EOC kiosk</a></div>
       <p class="sm" id="sensaNote" style="margin:6px 0 0">Sensaphone: send its address to add the button.</p></div>
   </div>
+  <details class="card radar" id="radar">
+    <summary><h2>Radar, the last 50 minutes</h2><span class="sm" id="rsum">Loading…</span></summary>
+    <div class="rctl">
+      <button type="button" id="rplay" aria-pressed="false">Play</button>
+      <button type="button" id="rprev" aria-label="Earlier frame">‹</button>
+      <input type="range" id="rslide" min="0" max="10" step="1" value="10" aria-label="Radar frame time">
+      <button type="button" id="rnext" aria-label="Later frame">›</button>
+      <span id="rtime">…</span>
+    </div>
+    <div class="rctl">
+      <span class="sm">Show</span><button type="button" data-v="county">County</button><button type="button" data-v="bay">Bayside</button><button type="button" data-v="coast">Coast</button>
+      <label class="sm"><input type="checkbox" id="rws" checked> Watersheds</label>
+      <label class="sm">Radar strength <input type="range" id="rop" min="20" max="100" step="10" value="70" aria-label="Radar opacity" style="flex:0 1 110px;min-width:90px"></label>
+    </div>
+    <div id="rmap" role="region" aria-label="Radar map with OneShoreline rain and creek gauges"><div id="rmsg" hidden></div></div>
+    <div class="rleg"><span>Radar:</span>
+      <span class="sw" aria-hidden="true"><i style="background:#02fd02"></i><i style="background:#01c501"></i><i style="background:#008e00"></i><i style="background:#fdf802"></i><i style="background:#e5bc00"></i><i style="background:#fd9500"></i><i style="background:#fd0000"></i><i style="background:#bc0000"></i><i style="background:#f800fd"></i></span>
+      <span>light (green, 20–30 dBz) → moderate (yellow, 35–40) → downpour (orange–red, 45–55) → very strong, often hail (magenta, 65+)</span></div>
+    <div class="rleg"><span>Our gauges, last hour:</span>
+      <span><i class="dot g0"></i>dry</span><span><i class="dot gw"></i>rain</span><span><i class="dot g1"></i>Heavy</span><span><i class="dot g2"></i>Very heavy</span><span><i class="dot g3"></i>Intense</span>
+      <span><i class="dot goff"></i>not reporting</span><span><i class="dot s g0"></i>creek level (colored by threshold passed)</span></div>
+    <p class="sm" style="margin:6px 0 0">Gauge colors use the desk's scale: Heavy, Very heavy and Intense are a 1-, 2- and 5-year storm at that gauge over 15, 30 or 60 minutes (NOAA Atlas 14). Numbers: inches in the last hour, or the creek level in feet. Tap a gauge for details; its link jumps to the creek below.</p>
+    <p class="sm" style="margin:4px 0 0">Radar: NEXRAD base reflectivity, the national mosaic from the Iowa Environmental Mesonet (Iowa State University), in 5-minute frames a few minutes behind real time; legend colors are approximate. Radar shows where rain is and how strong, not how much fell; the gauges measure that. The Bay Area radar on Mount Umunhum looks over the hills, so it can miss low showers on the coast. AQPI's sharper radar mosaic and next-hour nowcast: <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">CW3E's AQPI page ↗</a></p>
+  </details>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <pattern id="sdStripe" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(126,87,194,.25)"/><rect width="2.2" height="5" fill="#7e57c2"/></pattern>
     <pattern id="sdStripeH" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(217,102,31,.25)"/><rect width="2.2" height="5" fill="#d9661f"/></pattern>
@@ -437,7 +500,7 @@ function renderCreeks() {
     var badge = raw ? pill("raw", "raw data") : k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
     var links = c.id === "sanfrancisquito" ? '<a href="SanFrancisquito.html">Page ›</a>' : '<a href="Creeks.html?preview=1#' + esc(c.id) + '">Creek ›</a>';
     if (c.id === "colma") links += '<a href="ColmaCreek.html">Colma desk ›</a>';
-    return '<div class="card crk"><div class="nm"><b>' + esc(c.name) + "</b>" + badge + "<div>" + links + '<a href="RainForecast.html#m_' + esc(c.id) + '">AQPI ›</a></div></div>' +
+    return '<div class="card crk" id="crk_' + esc(c.id) + '"><div class="nm"><b>' + esc(c.name) + "</b>" + badge + "<div>" + links + '<a href="RainForecast.html#m_' + esc(c.id) + '">AQPI ›</a></div></div>' +
       "<div><h3>Now</h3>" + (c.stages || []).map(function (g) { return stageLine(c, g); }).join("") + rainLine(c) + stormLines(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div>" +
       '<div class="gr">' + graph(c) + days(c) + "</div></div>";
   };
@@ -457,9 +520,164 @@ function renderCreeks() {
   A.sort(function (a, b) { return sev(b) - sev(a); });
   $("crA").innerHTML = A.map(row).join(""); $("crB").innerHTML = B.map(row).join("");
 }
+/* Radar card (staff 2026-12-27): NEXRAD base reflectivity from the Iowa Environmental Mesonet (IEM, Iowa State) as map
+   tiles: the current mosaic and the ones 5 to 50 minutes old, in 5-minute steps. All eleven frames stay on the map
+   (hidden but loaded) so the loop runs smoothly; the tiles are refetched every 5 minutes while the card is open and the
+   tab is in view. OneShoreline's gauges sit on top: rain rated on the desk's scale (1-, 2-, 5-year storm at the gauge,
+   NOAA Atlas 14 from creeks.json) and creek levels by thresholds passed. Positions: sites.json. IEM sends images only;
+   nothing from it is run. The frame times come from IEM's small status file (parsed as data, checked, size-capped);
+   if that's missing the label counts minutes back from the latest frame. Nothing loads until the card is opened. */
+var IEM_TILES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913";
+var IEM_VALID = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
+var RFRAMES = ["-m50m", "-m45m", "-m40m", "-m35m", "-m30m", "-m25m", "-m20m", "-m15m", "-m10m", "-m05m", ""];
+var RVIEW = { county: [[37.11, -122.53], [37.71, -122.10]], bay: [[37.43, -122.50], [37.71, -122.16]], coast: [[37.15, -122.53], [37.56, -122.27]] };
+var RD = { map: null, frames: [], i: 10, timer: null, hold: 0, playing: false, valid: null, stamp: 0, loads: 0, errs: 0, gl: null, ws: null, sites: null, decided: false, auto: false, op: 0.7, refreshed: 0 };
+function rStamp() { return Math.floor(Date.now() / 3e5); }
+function rUrl(i) { return IEM_TILES + RFRAMES[i] + "/{z}/{x}/{y}.png?_=" + RD.stamp; }
+function rSiteNo(name) { var m = /\(([^()]+)\)\s*–[^()]*$/.exec(name || ""); return m ? m[1].replace(/^USGS\s+/, "").trim() : null; }
+function rRate(s) {   // the strongest of 15, 30 and 60 minutes against the gauge's 1-, 2- and 5-year storms
+  var sg = (s && s.signals) || {}, f = sg.freq && sg.freq.minutes, tot = sg.totals || {}, best = { lv: 0 };
+  [15, 30, 60].forEach(function (m) { var v = tot[String(m)], q = f && f[String(m)]; if (v == null || !q) return;
+    var at = function (y) { var d = q[y.toFixed(1)]; return d == null ? q[String(y)] : d; };
+    var lv = at(5) != null && v >= at(5) ? 3 : at(2) != null && v >= at(2) ? 2 : at(1) != null && v >= at(1) ? 1 : 0;
+    if (lv > best.lv) best = { lv: lv, m: m, v: v }; });
+  return best;
+}
+function rRainingCount() { if (!C) return 0; var n = 0, seen = {};
+  Object.keys(C.sensors || {}).forEach(function (k) { var s = C.sensors[k], no = rSiteNo(s.name);
+    if (!/rain/.test(s.kind || "") || s.out_of_service || seen[no]) return; seen[no] = 1;
+    var v = s.signals && s.signals.totals && s.signals.totals["60"]; if (v != null && v >= 0.01) n++; });
+  return n; }
+function rGauges() {   // markers for every gauge with a position, rebuilt on each data refresh
+  if (!RD.map || !RD.sites || !C) return;
+  RD.gl.clearLayers();
+  var pos = {}; (RD.sites.sites || []).forEach(function (s) { if (typeof s.lat === "number" && typeof s.lon === "number" && Math.abs(s.lat - 37.4) < 1 && Math.abs(s.lon + 122.3) < 1) pos[String(s.number)] = s; });
+  var creekOf = {}; allCreeks().forEach(function (c) { (c.stages || []).concat(c.rain || [], c.rain_support || []).forEach(function (g) { if (!creekOf[g.key]) creekOf[g.key] = c; }); });
+  // one marker per site: a creek square and/or a rain dot side by side, their values stacked below, one popup
+  var site = {}, add = function (no, part, z) { if (!pos[no]) return; var o = site[no] || (site[no] = { z: 0 }); if (!o[part.k]) { o[part.k] = part; o.z = Math.max(o.z, z); } };
+  var jump = function (c) { return c ? '<br><a href="#crk_' + esc(c.id) + '" data-jump="' + esc(c.id) + '">' + esc(c.name) + " on the desk ›</a>" : ""; };
+  allCreeks().forEach(function (c) { (c.stages || []).forEach(function (g) {
+    var s = sens(g.key), no = String(g.number || rSiteNo(s && s.name) || ""), p = s && s.latest; if (!no) return;
+    var stale = !p || Date.now() - utc(p) > 6 * 36e5, v = p ? p[1] : null, th = g.thresholds || [], passed = th.filter(function (t) { return v != null && v >= t.value; }).pop();
+    add(no, { k: "s", cls: stale || (s && s.out_of_service) ? "goff" : passed ? "g" + Math.min(3, passed.level || 1) : "g0", lab: v != null && !stale ? v.toFixed(1) + " ft" : "",
+      tip: "<b>" + esc(g.site_name || g.label) + "</b><br>" + (v != null ? "Creek level " + v.toFixed(2) + " ft · " + esc(ago(utc(p))) : "No reading") +
+        (passed ? "<br>Above " + esc(passed.name) + " (" + passed.value + " ft)" : th.length && v != null ? "<br>" + (th[0].value - v).toFixed(2) + " ft below " + esc(th[0].name) : "") +
+        (s && s.signals && s.signals.rising_fast ? "<br><b>Rising fast</b>" : "") + jump(c) }, passed ? 500 : 0);
+  }); });
+  Object.keys(C.sensors || {}).forEach(function (k) { var s = C.sensors[k]; if (!/rain/.test(s.kind || "")) return;
+    var no = rSiteNo(s.name); if (!no || (site[no] && site[no].r)) return;
+    var tot = (s.signals && s.signals.totals) || {}, h1 = tot["60"], fresh = !(s.signals && s.signals.fresh === false) && !s.error, oos = s.out_of_service, r = rRate(s);
+    add(no, { k: "r", cls: oos || !fresh ? "goff" : r.lv ? "g" + r.lv : h1 >= 0.01 ? "gw" : "g0", lab: fresh && !oos && h1 >= 0.01 ? inch(h1) + " in" : "",
+      tip: "<b>" + esc(s.name.replace(/\s*–\s*Rain$/, "")) + "</b> (rain)<br>" + (oos ? "Out of service: " + esc(oos.note || "") + "<br>" : !fresh ? "Not reporting (last " + esc(s.latest ? ago(utc(s.latest)) : "none") + ")<br>" : "") +
+        "Rain: " + inch(tot["15"]) + " in 15 min · " + inch(h1) + " in 1 hr · " + inch(tot["180"]) + " in 3 hr" +
+        (r.lv ? "<br><b>" + LV[r.lv] + "</b> over " + r.m + " min (" + inch(r.v) + " in)" : "") + (site[no] && site[no].s ? "" : jump(creekOf[k])) }, 1000 + r.lv * 100 + (h1 >= 0.01 ? 50 : 0));
+  });
+  (RD.sites.sites || []).forEach(function (st) { var no = String(st.number); if (site[no] && site[no].r) return;
+    var rs = (st.sensors || []).filter(function (x) { return x.kind === "increment"; })[0]; if (!rs) return;
+    var tm = rs.time ? Date.parse(rs.time.replace(" ", "T") + ":00-08:00") : null, stale = !tm || Date.now() - tm > 3 * 36e5, h1 = typeof rs.rain1 === "number" ? rs.rain1 : null;
+    var num = function (x) { return typeof x === "number" ? x : null; };
+    add(no, { k: "r", cls: stale ? "goff" : h1 >= 0.01 ? "gw" : "g0", lab: !stale && h1 >= 0.01 ? inch(h1) + " in" : "",
+      tip: "<b>" + esc(st.name) + "</b> (rain)<br>" + (stale ? "Not reporting (last " + esc(tm ? ago(tm) : "none") + ")<br>" : "") + "Rain: " + inch(num(rs.rain15m)) + " in 15 min · " + inch(h1) + " in 1 hr · " + inch(num(rs.rain3)) + " in 3 hr<br><span class='sm'>Not rated (no storm sizes for this gauge)</span>" }, 900);
+  });
+  Object.keys(site).forEach(function (no) { var o = site[no], p = pos[no];
+    var icons = (o.s ? '<span class="d s ' + o.s.cls + '"></span>' : "") + (o.r ? '<span class="d ' + o.r.cls + '"></span>' : "");
+    var labs = [o.r && o.r.lab, o.s && o.s.lab].filter(Boolean).map(function (t) { return '<span class="v">' + esc(t) + "</span>"; }).join("");
+    var m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: '<div class="rg"><div class="ic">' + icons + "</div>" + labs + "</div>", iconSize: [70, 44], iconAnchor: [35, 8] }),
+      keyboard: true, title: p.name, zIndexOffset: o.z, riseOnHover: true });
+    m.bindPopup([o.r && o.r.tip, o.s && o.s.tip].filter(Boolean).join("<hr style='border:0;border-top:1px solid #ccc;margin:6px 0'>"), { maxWidth: 270 }); m.addTo(RD.gl);
+  });
+}
+function rShow(i) {
+  RD.i = Math.max(0, Math.min(10, i));
+  RD.frames.forEach(function (l, k) { l.setOpacity(k === RD.i ? RD.op : 0); });
+  $("rslide").value = RD.i;
+  var back = 10 - RD.i, t = RD.valid ? RD.valid - back * 3e5 : null;
+  var txt = t ? clk(t) + (back ? "" : " · latest") + " (" + ago(t) + ")" : back ? back * 5 + " min before the latest" : "Latest frame";
+  $("rtime").textContent = txt; $("rslide").setAttribute("aria-valuetext", txt);
+}
+function rPlay(on) {
+  RD.playing = on; $("rplay").setAttribute("aria-pressed", String(on)); $("rplay").textContent = on ? "Pause" : "Play";
+  clearInterval(RD.timer); RD.timer = null;
+  if (on && !document.hidden && $("radar").open) RD.timer = setInterval(function () {   // 0.6 s a frame, a 2-second pause on the latest
+    if (RD.i === 10 && RD.hold < 3) { RD.hold++; return; } RD.hold = 0; rShow(RD.i === 10 ? 0 : RD.i + 1); }, 600);
+}
+function rValid() {
+  fetch(IEM_VALID + "?_=" + RD.stamp, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+    if (t.length > 20000) throw new Error("too big");
+    var j = JSON.parse(t), v = j && j.meta && j.meta.valid, ms = typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(v) ? Date.parse(v) : NaN;
+    RD.valid = isFinite(ms) && Math.abs(Date.now() - ms) < 3 * 36e5 ? ms : null; rShow(RD.i);
+  }).catch(function () { RD.valid = null; rShow(RD.i); });
+}
+function rMsg(t) { var m = $("rmsg"); m.textContent = t || ""; m.hidden = !t; }
+function rRefresh() {   // new tiles every 5 minutes, only while someone can see the card
+  if (!RD.map || document.hidden || !$("radar").open || rStamp() === RD.stamp) return;
+  RD.stamp = rStamp(); RD.loads = RD.errs = 0; RD.refreshed = Date.now();
+  RD.frames.forEach(function (l, i) { l.setUrl(rUrl(i)); });
+  rValid(); rCheck();
+}
+function rCheck() { setTimeout(function () { if (!RD.loads && RD.errs) rMsg("Radar isn't available right now (Iowa Environmental Mesonet). The gauges still update."); }, 20000); }
+function rWatersheds(on) {
+  if (!RD.map) return;
+  if (!on) { if (RD.ws) RD.map.removeLayer(RD.ws); return; }
+  if (RD.ws) { RD.ws.addTo(RD.map); return; }
+  fetch("data/watersheds.geojson").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (gj) {
+    RD.ws = L.geoJSON(gj, { pane: "rws", interactive: false, style: { color: "#2f6b3a", weight: 1.3, opacity: 0.8, fill: false, dashArray: "5 4" } });
+    if ($("rws").checked) RD.ws.addTo(RD.map);
+  }).catch(function () {});
+}
+function rInit() {
+  if (RD.map) { RD.map.invalidateSize(); return; }
+  if (!window.L) { $("rsum").textContent = "The map library didn't load; reload the page."; return; }
+  try { var o = +localStorage.getItem("stormdesk_radar_op"); if (o >= 0.2 && o <= 1) { RD.op = o; $("rop").value = Math.round(o * 100); } } catch (e) {}
+  var map = RD.map = L.map("rmap", { scrollWheelZoom: false, zoomSnap: 0.25, minZoom: 7, maxZoom: 14 }).fitBounds(RVIEW.county);
+  map.on("focus", function () { map.scrollWheelZoom.enable(); }); map.on("blur", function () { map.scrollWheelZoom.disable(); });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 14, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  map.createPane("radar").style.zIndex = 350; map.createPane("rws").style.zIndex = 360;
+  RD.stamp = rStamp(); RD.refreshed = Date.now();
+  RFRAMES.forEach(function (s, i) {
+    var l = L.tileLayer(rUrl(i), { pane: "radar", opacity: 0, maxZoom: 14, attribution: i === 10 ? 'Radar: NEXRAD via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>' : "" });
+    l.on("tileload", function () { RD.loads++; rMsg(""); }); l.on("tileerror", function () { RD.errs++; });
+    l.addTo(map); RD.frames.push(l);
+  });
+  RD.gl = L.layerGroup().addTo(map);
+  $("rmap").addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[data-jump]"); if (!a) return; e.preventDefault(); rJump(a.getAttribute("data-jump")); });
+  rShow(10); rValid(); rCheck(); rWatersheds($("rws").checked);
+  get(RAW + "sites.json").then(function (j) { RD.sites = j; rGauges(); }).catch(function () {});
+  if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) rPlay(true);
+}
+function rJump(id) {
+  var el = $("crk_" + id);
+  if (!el) { var s = $("pickC"); s.value = id; if (s.value !== id) return; renderCreeks(); el = $("crk_" + id); }
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function rSummary() {
+  var n = rRainingCount();
+  $("rsum").textContent = (n ? "Rain in the last hour at " + n + " gauge" + (n > 1 ? "s" : "") : "No rain at our gauges in the last hour") + ($("radar").open ? "" : " · tap to show");
+  if (!RD.decided) {   // first load: open when it's raining, unless the user chose before
+    RD.decided = true; var p = null; try { p = localStorage.getItem("stormdesk_radar"); } catch (e) {}
+    if (p === "1" || (p == null && n > 0)) { RD.auto = true; $("radar").open = true; }
+  }
+}
+$("radar").addEventListener("toggle", function () {
+  var open = this.open;
+  if (!RD.auto) { try { localStorage.setItem("stormdesk_radar", open ? "1" : "0"); } catch (e) {} }
+  RD.auto = false;
+  if (open) { rInit(); rRefresh(); if (RD.map && RD.playing) rPlay(true); } else { clearInterval(RD.timer); RD.timer = null; }   // closed: stop the loop, remember play/pause
+  rSummary();
+});
+$("rplay").addEventListener("click", function () { rPlay(!RD.playing); });
+$("rprev").addEventListener("click", function () { rPlay(false); rShow(RD.i - 1); });
+$("rnext").addEventListener("click", function () { rPlay(false); rShow(RD.i + 1); });
+$("rslide").addEventListener("input", function () { rPlay(false); rShow(+this.value); });
+$("rop").addEventListener("input", function () { RD.op = +this.value / 100; try { localStorage.setItem("stormdesk_radar_op", RD.op); } catch (e) {} if (RD.map) rShow(RD.i); });
+$("rws").addEventListener("change", function () { rWatersheds(this.checked); });
+Array.prototype.forEach.call(document.querySelectorAll(".rctl button[data-v]"), function (b) { b.addEventListener("click", function () { if (RD.map) RD.map.fitBounds(RVIEW[b.getAttribute("data-v")]); }); });
+document.addEventListener("visibilitychange", function () { if (document.hidden) { clearInterval(RD.timer); RD.timer = null; } else if (RD.map && $("radar").open) { rRefresh(); if (RD.playing) rPlay(true); } });
+setInterval(rRefresh, 60000);
+
 function render() {
   if (!C) return;
-  renderRules(); renderOut(); renderTide(); renderRoads(); renderCreeks();
+  renderRules(); renderOut(); renderTide(); renderRoads(); renderCreeks(); rSummary(); rGauges();
   $("upd").textContent = "Creek data " + (C.generated_utc ? ago(pd(C.generated_utc)) : C.generated) + (R ? " · AQPI run " + dclk(Date.parse(R.products["60"].run)) : "") + " · page checked " + clk(Date.now());
 }
 function loadTides() {
