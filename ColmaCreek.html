@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A5587">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<title>Colma Creek desk · OneShoreline staff</title>
+<!-- Staff page (2026-12-26): the storm desk for Colma Creek alone. Its own Bay tide (San Francisco, Alameda and Redwood
+     City blended by distance from the Orange Memorial Park gauge) and Oyster Point Marina's NOAA tide table at the creek
+     mouth; now (level, rain, this storm's AEPs), next (AQPI, NWS), a graph of the last day and next three, 11 day cards,
+     and a tide viewer like the Tides page (measured, NOAA projection, tide table, estimate, MHHW; high tide tables). -->
+<style>
+
+  :root { --bg: #f0f4f8; --card: #ffffff; --ink: #003B5C; --text: #22303f; --muted: #5d6d80; --line: #e3e8ee; --brand: #0A5587; --link: #0a5587;
+    --soft: rgba(26,58,92,.05); --water: #4a90d9; --waterbg: #dfeaf5; --flow: #3d6f99; --tide: #8a97a6; --wav: #1e88e5; --pope: #7e57c2; --bay: #00838f;
+    --ok: #2e7d32; --okbg: #e8f5e9; --l1: #5c4400; --l1bg: #fff3c4; --l1s: #9c7c00; --l2: #a84300; --l2bg: #fff0db; --l2s: #c05000;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #c62828; --off: #56657a; --offbg: #eef1f4; --warnbg: #fff4e5; --warnink: #7a3d00;
+    --lv1: #7a6400; --lv2: #b45a00; --lv3: #c62828; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1720; --card: #17222e; --ink: #e6edf5; --text: #d3dce6; --muted: #9aa8b8; --line: #2a3644; --link: #8cc8ff;
+    --soft: rgba(255,255,255,.05); --water: #5aa0e6; --waterbg: #1d2a38; --flow: #8cb4d9; --tide: #7d8b9b; --wav: #64b5f6; --pope: #b39ddb; --bay: #4fc3d9;
+    --ok: #66bb6a; --okbg: #1c2b1e; --l1: #f2d544; --l1bg: #3a3310; --l1s: #f2d544; --l2: #ffa94d; --l2bg: #3d2a12; --l2s: #ffa94d;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #f47c79; --off: #9aa8b8; --offbg: #1f2a36; --warnbg: #3a2a12; --warnink: #ffd59a; --lv1: #f2d544; --lv2: #ffa94d; --lv3: #f47c79; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f1720; --card: #17222e; --ink: #e6edf5; --text: #d3dce6; --muted: #9aa8b8; --line: #2a3644; --link: #8cc8ff;
+    --soft: rgba(255,255,255,.05); --water: #5aa0e6; --waterbg: #1d2a38; --flow: #8cb4d9; --tide: #7d8b9b; --wav: #64b5f6; --pope: #b39ddb; --bay: #4fc3d9;
+    --ok: #66bb6a; --okbg: #1c2b1e; --l1: #f2d544; --l1bg: #3a3310; --l1s: #f2d544; --l2: #ffa94d; --l2bg: #3d2a12; --l2s: #ffa94d;
+    --l3: #ffffff; --l3bg: #b71c1c; --l3s: #f47c79; --off: #9aa8b8; --offbg: #1f2a36; --warnbg: #3a2a12; --warnink: #ffd59a; --lv1: #f2d544; --lv2: #ffa94d; --lv3: #f47c79; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+  a { color: var(--link); }
+  header { background: var(--brand); color: #fff; padding: calc(9px + env(safe-area-inset-top)) 16px 9px; }
+  header .wrap, main { max-width: 760px; margin: 0 auto; }
+  header .wrap { display: flex; align-items: center; gap: 11px; }
+  header img { width: 36px; height: 36px; flex: none; }
+  header h1 { font-size: 19px; margin: 0; line-height: 1.15; }
+  header .org { font-size: 12.5px; opacity: .85; }
+  header a { color: #fff; }
+  header .h911 { margin-left: auto; font-size: 13px; font-weight: 700; text-align: right; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: .05em; background: rgba(255,255,255,.2); padding: 2px 7px; border-radius: 999px; vertical-align: middle; }
+  main { padding: 12px 16px 30px; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  h2 { margin: 0 0 8px; font-size: 17px; color: var(--ink); }
+  .note { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .prev { background: var(--warnbg); color: var(--warnink); border: 0; font-size: 13.5px; }
+  .prev b { color: inherit; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom); z-index: 1100; }
+  nav a { flex: 1; text-decoration: none; font-size: 13px; color: var(--muted); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+  nav a .i { font-size: 21px; line-height: 1.1; }
+  @media (max-width: 420px) { nav a { font-size: 11px; } nav a .i { font-size: 19px; } header .h911 { display: none; } }
+  nav a.on { color: var(--ink); font-weight: bold; }
+  /* storm desk (staff 2026-12-26): one page in a storm: alerts, OneRain's rules, gauges out, tide, closures, then each creek now and next */
+  main { max-width: 1180px; margin: 0 auto; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .card h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h2 a { font-size: 13px; font-weight: 600; color: var(--link); }
+  .sm { font-size: 13px; color: var(--muted); }
+  table.r { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.r td { padding: 4px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.r td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .p-met { background: var(--l3bg); color: #fff; } .p-near { background: var(--l2bg); color: var(--l2); } .p-ok { background: var(--okbg); color: var(--ok); }
+  .p-off { background: var(--offbg); color: var(--off); } .p-raw { background: var(--soft); color: var(--muted); }
+  .p-alert { background: var(--l1bg); color: var(--l1); } .p-ready { background: var(--l2bg); color: var(--l2); } .p-likely { background: var(--l3bg); color: #fff; }
+  ul.l { margin: 0; padding-left: 18px; font-size: 13.5px; } ul.l li { margin: 2px 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--brand); border-radius: 10px; color: var(--brand); font-weight: 700; text-decoration: none; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { color: #8cc8ff; border-color: #8cc8ff; } }
+  h2.sec { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 2px 0; }
+  .crk { display: grid; grid-template-columns: 170px 1fr 1fr; gap: 6px 16px; align-items: start; }
+  @media (max-width: 760px) { .crk { grid-template-columns: 1fr; } }
+  .crk .nm b { font-size: 16px; color: var(--ink); display: block; }
+  .crk .nm a { font-size: 13px; color: var(--link); margin-right: 8px; }
+  .crk h3 { margin: 0 0 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .crk .ln { font-size: 14px; margin: 2px 0; }
+  .fast { color: var(--l3s); font-weight: 700; }
+  .warn { color: var(--l2); font-weight: 700; }
+  .hot { color: var(--l3s); font-weight: 700; }
+  /* pass 2: one graph per creek, the last 12 hours measured running into the next 36 forecast (staff 2026-12-26) */
+  .crk .gr { grid-column: 1 / -1; }
+  .crk > div { min-width: 0; }   /* the 11-day strip scrolls inside its row instead of widening the page */
+  .gr svg { width: 100%; max-width: 900px; height: auto; display: block; }
+  .gr text { font: 11px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  .gr .pl { font-weight: 600; fill: var(--ink); }
+  .gr .grid { stroke: var(--line); stroke-width: 1; }
+  .gr .now { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .gr .lvl { fill: none; stroke: var(--water); stroke-width: 2; }
+  .gr .lvlf { fill: var(--waterbg); }
+  .gr .tide { fill: none; stroke: var(--tide); stroke-width: 1.6; stroke-dasharray: 4 3; }
+  .gr .thr { stroke-width: 1.3; stroke-dasharray: 6 4; }
+  .gr .rm { fill: #1e88e5; }
+  .gr .rf { fill: url(#sdStripe); }
+  .gr .rh { fill: url(#sdStripeH); }
+  .gr .ri { fill: url(#sdStripeI); }
+  .pick { margin: 14px 2px 0; font-size: 15px; } .pick label { font-weight: 700; color: var(--ink); }
+  .pick select { font: inherit; font-size: 15px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); min-width: 220px; }
+  .days { overflow-x: auto; margin-top: 4px; }
+  .dh { margin: 14px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+  .gr .dayband { fill: var(--soft, rgba(127,127,127,.06)); }
+  .days table { border-collapse: separate; border-spacing: 3px 0; font-size: 12.5px; }
+  .days td { min-width: 62px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; vertical-align: top; background: var(--card); }
+  .days td b, .days td span { display: block; white-space: nowrap; }
+  .days td .dr { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .days td.fl { border-color: var(--l2s, #d9661f); background: var(--l2bg); }
+  /* Colma Creek desk (staff 2026-12-26): the storm desk for one creek, with Colma's own Bay tide */
+  .tv { position: relative; height: 340px; }
+  @media (max-width: 520px) { .tv { height: 280px; } }
+  .rng { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+  .rng button { font: inherit; font-size: 13.5px; padding: 5px 11px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .rng button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .rng label { font-size: 13.5px; color: var(--muted); margin-left: 6px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+  .key i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; vertical-align: middle; margin-right: 4px; }
+  table.r th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px; }
+  table.r th.v { text-align: right; }
+  .twrap { overflow-x: auto; }
+  .gr .op { fill: none; stroke: #00897b; stroke-width: 1.3; }
+  .gr .tm { fill: none; stroke: #1e88e5; stroke-width: 2; }
+  .gr .tf { fill: none; stroke: #e07b00; stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
+  .gr .mh { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+  .gr svg { max-width: 1100px; }
+</style>
+<link rel="stylesheet" href="nav.css?v=20261108b">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"
+  integrity="sha512-WoViKhKD4qI2WruSZqv9+kvM4WfFhUMQCLN4QlDTt5aU56fLQy2gYoxWIqlEnXqJy/+Ac5q/hk1oWfqnMDhwMA=="
+  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="img/oneshoreline-mark-white.png" alt="">
+  <div><h1>Colma Creek desk</h1><div class="org"><a href="staff.html">Staff tools</a> · <a href="StormDesk.html">Storm desk</a> · OneShoreline Flood Early Warning</div></div>
+  <div class="h911">In an emergency, call 911.</div>
+</div></header>
+<nav aria-label="Pages">
+  <a href="index.html"><span class="i" aria-hidden="true">🏠</span>Home</a>
+  <a href="Creeks.html"><span class="i" aria-hidden="true">💧</span>Creeks</a>
+  <a href="Tides.html"><span class="i" aria-hidden="true"><svg class="wv" viewBox="0 0 24 24" width="1.15em" height="1.1em" style="display:block" aria-hidden="true"><path d="M1.5 12q2.6-5 5.25 0t5.25 0 5.25 0 5.25 0" fill="none" stroke="#1e88e5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tides</a>
+  <a class="on" href="staff.html"><span class="i" aria-hidden="true">🧰</span>Staff tools</a>
+  <a href="SiteMap.html"><span class="i" aria-hidden="true">🗺️</span>Map</a>
+  <a href="Creeks.html#about"><span class="i" aria-hidden="true">ℹ️</span>About</a>
+</nav>
+<main>
+  <p class="sm" id="upd" style="margin:0">Loading…</p>
+  <div id="ncards"></div>
+  <div class="strip">
+    <div class="card"><h2>Colma Creek <a href="Creeks.html?preview=1#colma">Creek page ›</a></h2><div id="stat">Loading…</div>
+      <h2 style="margin-top:12px">OneRain alarm rules <a href="https://oneshorelineearlywarning.onerain.com/administration/alarm/" target="_blank" rel="noopener">OneRain alarms ↗</a></h2>
+      <div id="rules">Loading…</div></div>
+    <div class="card"><h2>Bay tide at Colma <a href="#tides">Tide viewer ↓</a></h2><div id="tnow">Loading NOAA…</div></div>
+    <div class="card"><h2>Not reporting</h2><div id="out">Loading…</div>
+      <h2 style="margin-top:12px">Other screens</h2>
+      <div class="btns"><a class="btn" href="StormDesk.html">Storm desk (all creeks)</a><a class="btn" href="StormTracker.html">This storm so far</a><a class="btn" href="RainForecast.html#m_colma">AQPI forecast</a><a class="btn" href="TideTracker.html">Tide season</a></div></div>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="sdStripe" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(126,87,194,.25)"/><rect width="2.2" height="5" fill="#7e57c2"/></pattern>
+    <pattern id="sdStripeH" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(217,102,31,.25)"/><rect width="2.2" height="5" fill="#d9661f"/></pattern>
+    <pattern id="sdStripeI" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="rgba(176,40,26,.25)"/><rect width="2.2" height="5" fill="#b0281a"/></pattern>
+  </defs></svg>
+  <div class="card crk" id="crk"><p class="sm">Loading…</p></div>
+  <div class="card" id="tides">
+    <h2>Tide viewer: Colma Creek's Bay tide <a href="Tides.html?side=ala">Alameda on the Tides page ›</a></h2>
+    <div class="rng" role="group" aria-label="Time range">
+      <button type="button" data-r="3" aria-pressed="true">Yesterday to 2 days ahead</button><button type="button" data-r="9" aria-pressed="false">Past 2 days and next 7</button>
+      <label><input type="checkbox" id="show3"> Show the three NOAA gauges</label>
+    </div>
+    <div class="tv"><canvas id="tch" role="img" aria-label="Colma Creek's Bay tide"></canvas></div>
+    <div class="key" id="tkey"></div>
+    <div id="thead"></div>
+    <h3 class="dh">High tides, next 7 days</h3><div class="twrap" id="tnext"></div>
+    <h3 class="dh">Recent high tides: measured against the tide table</h3><div class="twrap" id="tpast"></div>
+    <p class="sm" id="tmeth" style="margin:10px 0 0"></p>
+  </div>
+  <p class="sm">Now: OneShoreline (OneRain) readings from the data job. Next: AQPI's hourly forecast (RRFS) for the Colma Creek watershed, then its 6-hour outlook. Tides: NOAA (San Francisco 9414290, Alameda 9414750, Redwood City 9414523, Oyster Point Marina 9414392). Refreshes every 2 minutes.</p>
+</main>
+
+<script src="lookups.js?v=20261226b"></script>
+<script src="severity.js?v=20261226b"></script>
+<script src="hero.js?v=20261226b"></script>
+<script>
+var RAW = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/";
+var CID = "colma";
+/* Colma Creek's Bay tide (staff 2026-12-26: "a blended tide for its location, location weighted"): no NOAA gauge with live
+   readings sits at Colma, so its tide is the three nearest NOAA gauges weighted by 1 / distance from the Orange Memorial
+   Park gauge (41101, 37.65379, -122.42669), the way San Bruno's is from First Avenue: San Francisco 9414290 17.3 km,
+   Alameda 9414750 17.2 km, Redwood City 9414523 25.0 km -> 0.37, 0.37, 0.26. Applied to the tide table, the measured
+   tide and the NOAA projection. (Weighted from the creek mouth instead, 0.34 / 0.39 / 0.27: within 0.05 ft.) */
+var TIDE_IDS = ["9414290", "9414750", "9414523"], TIDE_W = [0.37, 0.37, 0.26], TIDE_NAME = { "9414290": "San Francisco", "9414750": "Alameda", "9414523": "Redwood City" };
+/* Oyster Point Marina 9414392, at Colma Creek's mouth: NOAA ran a gauge there 1974-1983; today it gives tide-table highs and
+   lows only (a subordinate station: San Francisco's tide x 1.23 at high tide, 41 minutes later), in MLLW, no NAVD88. Its
+   MSL is 3.77 ft above its MLLW; MSL is 3.18-3.22 ft NAVD88 at all three gauges around it, so MLLW there is about -0.56 ft
+   NAVD88 (NOAA datums, checked Dec 26, 2026). The curve between its highs and lows is NOAA's usual cosine fill. */
+var OP = { id: "9414392", mllw2navd: -0.56 };
+var LV = { 1: "Heavy", 2: "Very heavy", 3: "Intense" };
+var C = null, R = null, ST = null, NWS = { list: null, failed: false };
+var TD = { s: {}, op: null, B: null, off: null, failed: false };
+var RANGE = 3, SHOW3 = false, CH = null;
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function T(k, fb) { var t = window.LOOKUPS ? LOOKUPS.text(k) : ""; return t && t !== k ? t : fb; }
+function pd(x) { if (!x) return null; var t = Date.parse(x); return isFinite(t) ? t : Date.parse(String(x).replace("Z", ":00Z")); }
+function utc(p) { return p && p[2] ? pd(p[2]) : null; }
+function clk(t) { return new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }); }
+function wd(t) { return new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }); }
+function dnum(t) { return new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" }); }
+function dclk(t) { var f = function (x) { return new Date(x).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles" }); };
+  return (f(t) === f(Date.now()) ? "" : wd(t) + " ") + clk(t); }
+function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " hr ago" : dclk(t); }
+function inch(x) { return x == null ? "–" : x < 0.005 ? "0" : x.toFixed(2); }
+function ft(v, d) { return v == null || !isFinite(v) ? "–" : v.toFixed(d == null ? 1 : d); }
+function sgn(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2); }
+function sens(k) { return C && C.sensors ? C.sensors[k] : null; }
+function total(k, min) {
+  var s = sens(k); if (!s) return null;
+  var t = s.signals && s.signals.totals; if (t && t[String(min)] != null) return t[String(min)];
+  var now = Date.now(), sum = 0; (s.points || []).forEach(function (p) { var x = utc(p); if (x > now - min * 60000) sum += p[1]; }); return sum;
+}
+function creek() { return C ? (C.creeks || []).concat(C.creeks_preview || []).filter(function (c) { return c.id === CID; })[0] : null; }
+function get(u) { return fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 6e4), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+function noaa(q) { return fetch("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?units=english&time_zone=gmt&format=json&application=OneShorelineFEWS&" + q, { cache: "no-store" }).then(function (r) { return r.json(); }); }
+function npt(s) { return Date.parse(s.replace(" ", "T") + ":00Z"); }
+function pts(a) { return (a || []).map(function (p) { return { t: npt(p.t), v: +p.v, type: p.type }; }).filter(function (p) { return isFinite(p.v); }); }
+function pill(cls, txt) { return '<span class="pill p-' + cls + '">' + esc(txt) + "</span>"; }
+function dayKeyOf(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+var H = 36e5;
+function midnight(t) { var k = dayKeyOf(t); return Date.parse(k + "T00:00:00" + (new Date(k + "T12:00:00Z").toLocaleString("en-US", { timeZone: "America/Los_Angeles", timeZoneName: "short" }).indexOf("PDT") > 0 ? "-07:00" : "-08:00")); }
+
+/* ---------- the tide: three gauges blended, Oyster Point's table, the recent offset ---------- */
+function colMHHW() { var L = window.LOOKUPS, m = TIDE_IDS.map(function (id) { return L && L.mhhw ? L.mhhw(id) : null; });
+  return m.some(function (x) { return x == null; }) ? 6.37 : m.reduce(function (a, x, k) { return a + TIDE_W[k] * x; }, 0); }
+function at(arr, t, tol) {   // the point nearest t (sorted arrays), within tol ms
+  if (!arr || !arr.length) return null; var lo = 0, hi = arr.length - 1;
+  while (lo < hi) { var m = (lo + hi) >> 1; if (arr[m].t < t) lo = m + 1; else hi = m; }
+  var q = [arr[lo], arr[lo - 1]].filter(Boolean).sort(function (a, b) { return Math.abs(a.t - t) - Math.abs(b.t - t); })[0];
+  return q && Math.abs(q.t - t) <= (tol || 4e5) ? q : null;
+}
+function cosFill(hl) {   // a curve through highs and lows, every 6 minutes
+  var out = []; for (var i = 0; i + 1 < hl.length; i++) { var a = hl[i], b = hl[i + 1];
+    for (var t = a.t; t < b.t; t += 36e4) { var f = (t - a.t) / (b.t - a.t); out.push({ t: t, v: a.v + (b.v - a.v) * (1 - Math.cos(Math.PI * f)) / 2 }); } }
+  if (hl.length) out.push({ t: hl[hl.length - 1].t, v: hl[hl.length - 1].v }); return out;
+}
+function compose() {
+  var L = window.LOOKUPS; if (!L || !L.blend) return;
+  var S = TIDE_IDS.map(function (id) { return TD.s[id] || {}; }), col = function (k) { return S.map(function (s) { return s[k]; }); };
+  var B = { pred: L.blend(col("pred"), TIDE_W), obs: L.blend(col("obs"), TIDE_W), highs: L.blendHighs(col("highs"), TIDE_W) };
+  B.ofs = S.every(function (s) { return s.ofs && s.ofs.length; }) ? L.blend(col("ofs"), TIDE_W) : [];
+  B.missObs = TIDE_IDS.filter(function (id) { var o = (TD.s[id] || {}).obs; return !o || !o.length || Date.now() - o[o.length - 1].t > 2 * H; });
+  // the recent offset: measured minus the tide table at each of the last few high tides (the Tides page's method)
+  var res = [];
+  B.highs.forEach(function (h) { if (h.t > Date.now() - 1.5 * H || h.t < Date.now() - 8 * 864e5) return; var best = null, n = 0;
+    B.obs.forEach(function (o) { if (Math.abs(o.t - h.t) <= 1.5 * H) { n++; if (!best || o.v > best.v) best = o; } });
+    if (best && n >= 10) res.push({ t: h.t, pred: h.v, meas: best.v, mt: best.t, d: best.v - h.v }); });
+  B.res = res;
+  var k = (window.LOOKUPS && LOOKUPS.num("OFFSET_RECENT_HIGHS")) || 4, last = res.slice(-k);
+  TD.off = last.length >= 2 ? { ft: last.reduce(function (a, r) { return a + r.d; }, 0) / last.length, n: last.length } : null;
+  B.fcEnd = B.ofs.length ? B.ofs[B.ofs.length - 1].t : Date.now();
+  TD.B = B;
+}
+// the tide at Colma for a time: measured, then NOAA's projection, then the table (+ the recent offset: an estimate)
+function bestAt(t) { var B = TD.B; if (!B) return null;
+  if (t <= Date.now()) { var o = at(B.obs, t); if (o) return { v: o.v, src: "measured" }; }
+  var f = at(B.ofs, t); if (f) return { v: f.v, src: "projection" };
+  var p = at(B.pred, t); if (!p) return null;
+  return TD.off && t > B.fcEnd ? { v: p.v + TD.off.ft, src: "estimate", table: p.v } : { v: p.v, src: "tide table" }; }
+function peakNear(arr, t, win) { var b = null; (arr || []).forEach(function (p) { if (Math.abs(p.t - t) <= win && (!b || p.v > b.v)) b = p; }); return b; }
+function opHigh(t) { return TD.op ? peakNear(TD.op.filter(function (p) { return p.type === "H"; }), t, 2.5 * H) : null; }
+
+/* ---------- top strip ---------- */
+function renderStat() {
+  var c = creek(); if (!c) return;
+  var s = c.status || {}, k = s.key, b = k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
+  var why = (s.reasons || []).map(function (r) { return "<li>" + esc(typeof r === "string" ? T(r, r) : r.text || r.key || "") + "</li>"; }).join("");
+  var notes = (s.staff_notes || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+  $("stat").innerHTML = "<p class='ln' style='margin:0 0 4px'>" + b + (s.since ? " <span class='sm'>since " + esc(dclk(pd(s.since.replace(" ", "T") + ":00-08:00"))) + "</span>" : "") + "</p>" +
+    (why ? "<ul class='l'>" + why + "</ul>" : "") + (notes ? "<p class='sm' style='margin:4px 0 0'>Staff notes:</p><ul class='l'>" + notes + "</ul>" : "");
+}
+function renderRules() {
+  var c = creek(), g = c && (c.stages || []).filter(function (x) { return x.key === "col_stage"; })[0], s = sens("col_stage"), p = s && s.latest, v = p ? p[1] : null, rows = [];
+  var ids = { "Flood Monitoring": 15, "Flood Watch": 14, "Flood Warning": 13 }, th = (g && g.thresholds || []).filter(function (t) { return ids[t.name]; });
+  if (th.length) { var met = th.filter(function (t) { return v != null && v > t.value; }).pop();
+    rows.push("<tr><td>#13–15 Creek level<div class='sm'>" + th.map(function (t) { return t.name.replace("Flood ", "") + " " + t.value; }).join(" · ") + " ft</div></td><td class='v'>" + (v != null ? v.toFixed(2) + " ft" : "–") +
+      "</td><td>" + pill("off", "off in OneRain") + (met ? " " + pill("near", "would be " + met.name) : "") + "</td></tr>"); }
+  [{ id: 22, name: "Orange Memorial Park", key: "col_rain" }, { id: 23, name: "San Bruno Mountain", key: "col_rain_41200" }].forEach(function (r) {
+    var x = total(r.key, 360), m = x != null && x > 2.0;
+    rows.push("<tr><td>#" + r.id + " Rain, " + esc(r.name) + "<div class='sm'>more than 2.00 in in 6 hr</div></td><td class='v'>" + inch(x) + " in</td><td>" + (m ? pill("met", "met") : x != null && x >= 1.5 ? pill("near", "near") : pill("ok", "not met")) + "</td></tr>"); });
+  $("rules").innerHTML = '<table class="r">' + rows.join("") + "</table><p class='sm' style='margin:6px 0 0'>Run here on the same readings, not read from OneRain. Colma's level rules are off in OneRain; the creek status above still uses the thresholds.</p>";
+}
+function renderOut() {
+  var L = [];
+  ["col_stage", "col_rain", "col_rain_41200"].forEach(function (k) { var s = sens(k); if (!s) return; var sg = s.signals || {};
+    if (s.error) L.push(esc(s.name) + " <span class='sm'>(" + esc(String(s.error).slice(0, 60)) + ")</span>");
+    else if (sg.fresh === false || (s.latest && Date.now() - utc(s.latest) > 3 * H)) L.push(esc(s.name) + " <span class='sm'>last " + (s.latest ? ago(utc(s.latest)) : "none") + "</span>"); });
+  var c = creek(); (c && c.status && c.status.out_of_service || []).forEach(function (x) { L.push(esc(x.label || x.key || x) + " out of service"); });
+  if (TD.B) TD.B.missObs.forEach(function (id) { var o = (TD.s[id] || {}).obs; L.push("NOAA " + TIDE_NAME[id] + " tide gauge <span class='sm'>" + (o && o.length ? "last " + ago(o[o.length - 1].t) : "no readings") + "</span>"); });
+  $("out").innerHTML = L.length ? '<ul class="l">' + L.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : '<p class="sm" style="margin:0">The Colma gauges and the three NOAA tide gauges are reporting.</p>';
+}
+function renderTideNow() {
+  var B = TD.B; if (!B) { $("tnow").innerHTML = '<p class="sm">' + (TD.failed ? "NOAA didn't answer; retrying in 2 minutes." : "Loading NOAA…") + "</p>"; return; }
+  var now = Date.now(), m = colMHHW(), h = [], last = B.obs.length ? B.obs[B.obs.length - 1] : null;
+  if (last && now - last.t < 2 * H) { var p1 = at(B.pred, last.t + 36e5 / 2), p0 = at(B.pred, last.t);
+    h.push("<div class='ln'>Now <b>" + ft(last.v, 2) + " ft</b> " + (p1 && p0 ? (p1.v > p0.v ? "rising" : "falling") : "") + " <span class='sm'>measured, blended, " + ago(last.t) + "</span></div>");
+    var tp = at(B.pred, last.t); if (tp) h.push("<div class='ln sm'>" + sgn(last.v - tp.v) + " ft against the tide table right now</div>"); }
+  else h.push("<div class='ln sm'>No blended reading in the last 2 hours" + (B.missObs.length ? " (" + B.missObs.map(function (id) { return TIDE_NAME[id]; }).join(", ") + " not reporting)" : "") + ".</div>");
+  var nx = B.highs.filter(function (q) { return q.t > now; }).slice(0, 2);
+  nx.forEach(function (q, i) { var b = bestAt(q.t), pk = b && b.src === "projection" ? peakNear(B.ofs, q.t, H) : null, o = opHigh(q.t);
+    h.push("<div class='ln'>" + (i ? "Then" : "Next high") + " <b>" + ft(pk ? pk.v : b ? b.v : q.v) + " ft</b> at " + dclk(pk ? pk.t : q.t) +
+      " <span class='sm'>(" + (pk ? "NOAA projection; table " + ft(q.v) : b && b.src === "estimate" ? "estimate; table " + ft(q.v) : "tide table") + ")</span>" +
+      (o ? "<div class='sm'>Oyster Point table: " + ft(o.v + OP.mllw2navd) + " ft at " + clk(o.t) + "</div>" : "") + "</div>"); });
+  if (TD.off) h.push("<div class='ln sm'>The last " + TD.off.n + " high tides ran " + sgn(TD.off.ft) + " ft against the table.</div>");
+  h.push("<p class='sm' style='margin:4px 0 0'>ft NAVD88. Colma's average high tide (MHHW) on this blend: " + m.toFixed(2) + " ft. No flood-risk tide is set for Colma yet.</p>");
+  $("tnow").innerHTML = h.join("");
+}
+
+/* ---------- the creek: now, next, the graph and 11 days (as on the storm desk) ---------- */
+function stageLine(g) {
+  var s = sens(g.key), p = s && s.latest, sg = (s && s.signals) || {};
+  if (!p) return "<div class='ln'>" + esc(g.label) + ": <span class='warn'>no data</span></div>";
+  var v = p[1], th = g.thresholds || [], nxt = th.filter(function (t) { return v < t.value; })[0], above = th.filter(function (t) { return v >= t.value; }).pop();
+  var tr = sg.rising_fast ? "<span class='fast'>rising fast" + (sg.rising_fast.rise_ft ? " (up " + sg.rising_fast.rise_ft.toFixed(1) + " ft in " + (sg.rising_fast.minutes || 60) + " min)" : "") + "</span>" :
+    sg.trend ? esc(sg.trend) + (sg.ft_per_hr ? " " + (sg.ft_per_hr > 0 ? "+" : "") + sg.ft_per_hr.toFixed(2) + " ft/hr" : "") : "";
+  return "<div class='ln'>" + esc(g.label) + " creek level: <b>" + v.toFixed(2) + " ft</b> " + tr + " <span class='sm'>" + ago(utc(p)) + "</span>" +
+    (above ? " · <span class='hot'>above " + esc(above.name) + " " + above.value + "</span>" : "") + (nxt ? " <span class='sm'>· " + (nxt.value - v).toFixed(2) + " ft below " + esc(nxt.name) + "</span>" : "") + "</div>";
+}
+function rainLines(c) {
+  return (c.rain || []).concat(c.rain_support || []).map(function (g) {
+    var a = total(g.key, 60); if (a == null) return "";
+    return "<div class='ln'>Rain, " + esc(g.label) + ": <b>" + inch(a) + "</b> in last hr · " + inch(total(g.key, 180)) + " in 3 hr · " + inch(total(g.key, 360)) + " in 6 hr · " + inch(total(g.key, 1440)) + " in 24 hr</div>"; }).join("");
+}
+function yr(y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
+function aep(y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
+function stormLines(c) {
+  var o = ST && (ST.open || []).filter(function (x) { return x.creek === c.id; })[0]; if (!o) return "";
+  var win = function (m) { m = +m; return m < 60 ? m + " min" : m / 60 + " hr"; };
+  var rows = (o.rain || []).filter(function (r) { return !r.out_of_service && r.total > 0; }).map(function (r) {
+    var ws = Object.keys(r.peaks || {}).filter(function (k) { var q = r.peaks[k]; return q && q.rate && q.rate.years; }).sort(function (a, b) { return r.peaks[b].rate.years - r.peaks[a].rate.years || a - b; });
+    var top = ws.slice(0, 4).map(function (k) { var q = r.peaks[k]; return win(k) + " " + inch(q.in) + " in: <b>" + yr(q.rate.years) + "</b>, " + aep(q.rate.years) + " AEP"; });
+    return "<div class='ln'>" + esc(r.label) + ": " + inch(r.total) + " in so far" + (top.length ? " · " + top.join(" · ") : " <span class='sm'>· every window below the 1-year storm (AEP over 63%)</span>") + "</div>"; });
+  if (!rows.length) return "";
+  return "<h3 style='margin-top:6px'>This storm <span style='text-transform:none;letter-spacing:0;font-weight:400'>since " + esc(dclk(pd(o.start.replace(" ", "T") + ":00-08:00"))) + ' · <a href="StormTracker.html">record ›</a></span></h3>' + rows.join("");
+}
+function nextLines(c) {
+  var e = R && R.creeks && R.creeks[c.id], h = [];
+  if (!e) h.push("<div class='ln sm'>No AQPI forecast for Colma right now.</div>");
+  else { var t = e.totals || {};
+    h.push("<div class='ln'>AQPI rain: <b>" + inch(t["6"]) + "</b> in next 6 hr · " + inch(t["24"]) + " in 24 hr · " + inch(t["72"]) + " in 3 days</div>");
+    (e.heavy || []).forEach(function (b) { var a = Date.parse(b.start), z = Date.parse(b.end); if (z < Date.now()) return;
+      h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
+        (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + yr(b.years) + " storm)</span>" : "") + "</div>"); });
+    if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast. Heavy here: " + (e.freq60 ? inch(e.freq60["1"]) + " in in an hour or " : "") + (e.freq360 ? inch(e.freq360["1"]) + " in in 6 hr" : "") + " (the 1-year storm).</div>"); }
+  var f = c.forecast;
+  if (f && !f.error && f.next72 != null) h.push("<div class='ln'>NWS rain: " + inch(f.next24) + " in 24 hr · " + inch(f.next72) + " in 3 days" + (f.peak_in ? " <span class='sm'>(wettest 6 hr " + inch(f.peak_in) + " in from " + dclk(Date.parse(f.peak_start)) + ")</span>" : "") + "</div>");
+  // the tide when the rain comes: the highest Colma tide while AQPI has rain of 0.1 in an hour or more
+  var st = R && R.products && R.products["60"] && R.products["60"].steps;
+  if (e && e.p60 && st && TD.B) { var wet = []; e.p60.avg.forEach(function (v, i) { var z = Date.parse(st[i]); if (z > Date.now() && v >= 0.1) wet.push(z); });
+    if (wet.length) { var top = null; wet.forEach(function (z) { for (var t = z - H; t <= z; t += 36e4) { var b = bestAt(t); if (b && (!top || b.v > top.v)) top = { v: b.v, t: t, src: b.src }; } });
+      if (top) h.push("<div class='ln'>Highest Colma tide during forecast rain: <b>" + ft(top.v) + " ft</b> at " + dclk(top.t) + " <span class='sm'>(" + top.src + "; MHHW " + colMHHW().toFixed(2) + ")</span></div>"); } }
+  return h.join("");
+}
+var BACK = 24, AHEAD = 72;
+function graph(c) {
+  var now = Date.now(), t0 = now - BACK * H, t1 = now + AHEAD * H, W = Math.round(Math.min(1100, Math.max(330, (document.documentElement.clientWidth || 640) - 70))), L = 40, Rp = 8, x = function (t) { return L + (t - t0) / (t1 - t0) * (W - L - Rp); };
+  var g = [], y = 4;
+  var st = (c.stages || [])[0], sp = st && sens(st.key) ? (sens(st.key).points || []).map(function (p) { return { t: utc(p), v: p[1] }; }).filter(function (p) { return p.t >= t0 - H && p.t <= now; }) : [];
+  if (sp.length) {
+    g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">' + esc(st.label) + " · creek level, ft</text>"); y += 14;
+    var h = 70, vs = sp.map(function (p) { return p.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    var nx = (st.thresholds || []).filter(function (q) { return q.value > hi; })[0];
+    if (nx && nx.value - hi < Math.max(1.5, (hi - lo) * 1.5)) hi = nx.value;
+    hi += (hi - lo) * 0.06; lo = Math.min(lo, Math.max(0, lo - 0.2)); if (hi - lo < 0.5) hi = lo + 0.5;
+    var ths = (st.thresholds || []).filter(function (q) { return q.value >= lo && q.value <= hi; }), Y = function (v) { return y + h - (v - lo) / (hi - lo) * h; };
+    var P = sp.map(function (p) { return x(Math.max(p.t, t0)).toFixed(1) + "," + Y(p.v).toFixed(1); }); P.push(x(now).toFixed(1) + "," + Y(sp[sp.length - 1].v).toFixed(1));
+    g.push('<polygon class="lvlf" points="' + x(Math.max(sp[0].t, t0)).toFixed(1) + "," + (y + h) + " " + P.join(" ") + " " + x(now).toFixed(1) + "," + (y + h) + '"/><polyline class="lvl" points="' + P.join(" ") + '"/>');
+    var ly = -99; ths.slice().reverse().forEach(function (th) { var yy = Y(th.value);
+      g.push('<line class="thr" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + esc(th.color || "#c62828") + '"/>');
+      var ty = yy < y + 12 ? yy + 11 : yy - 3; if (Math.abs(ty - ly) < 11) return; ly = ty;
+      g.push('<text x="' + (W - Rp - 2) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + esc(th.name) + " " + th.value + " ft</text>"); });
+    g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + +hi.toFixed(1) + '</text><text x="' + (L - 4) + '" y="' + (y + h) + '" text-anchor="end">' + +lo.toFixed(1) + "</text>");
+    y += h + 10;
+  }
+  // Colma's tide: measured (blue), NOAA projection (orange dots), the tide table (gray dashes), Oyster Point's table (green)
+  var B = TD.B;
+  if (B && B.pred.length) {
+    g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Bay tide at Colma (blended) · ft NAVD88</text>'); y += 28;
+    var h2 = 56, cut = function (a) { return a.filter(function (p) { return p.t >= t0 && p.t <= t1; }); };
+    var tp = cut(B.pred), to = cut(B.obs), tf = cut(B.ofs).filter(function (p) { return p.t >= now - 18e5; }), op = TD.op ? cut(cosFill(TD.op)).map(function (p) { return { t: p.t, v: p.v + OP.mllw2navd }; }) : [];
+    var all = tp.concat(to, tf, op).map(function (p) { return p.v; }).concat([colMHHW()]), a = Math.min.apply(null, all), b = Math.max.apply(null, all);
+    var Y2 = function (v) { return y + h2 - (v - a) / ((b - a) || 1) * h2; }, line = function (arr, cls) { return arr.length ? '<polyline class="' + cls + '" points="' + arr.map(function (p) { return x(p.t).toFixed(1) + "," + Y2(p.v).toFixed(1); }).join(" ") + '"/>' : ""; };
+    var ym = Y2(colMHHW()); g.push('<line class="mh" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + ym.toFixed(1) + '" y2="' + ym.toFixed(1) + '"/>');
+    g.push(line(op, "op") + line(tp, "tide") + line(to, "tm") + line(tf, "tf"));
+    var lastX = -99;
+    B.highs.filter(function (q) { return q.t >= t0 && q.t <= t1; }).forEach(function (q) { var bb = q.t > now ? bestAt(q.t) : null, pk = bb && bb.src === "projection" ? peakNear(B.ofs, q.t, H) : null, v = pk ? pk.v : q.v, xx = x(pk ? pk.t : q.t);
+      if (xx - lastX < 34) return; lastX = xx;
+      g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + Y2(v).toFixed(1) + '" r="2.5" fill="' + (pk ? "#e07b00" : "var(--tide)") + '"/><text x="' + xx.toFixed(1) + '" y="' + (Y2(v) - 4).toFixed(1) + '" text-anchor="middle"' + (v >= b - 0.6 ? ' class="pl"' : "") + ">" + v.toFixed(1) + "</text>"); });
+    g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + b.toFixed(1) + '</text><text x="' + (L - 4) + '" y="' + (y + h2) + '" text-anchor="end">' + a.toFixed(1) + "</text>");
+    y += h2 + 10;
+  }
+  // rain per hour: measured at the wetter gauge, then AQPI
+  var gs = (c.rain || []).concat(c.rain_support || []), best = null;
+  gs.forEach(function (q) { var d = total(q.key, 1440); if (d != null && (!best || d > best.d)) best = { k: q.key, d: d, label: q.label }; });
+  var meas = [];
+  if (best) { var ps = sens(best.k).points || [];
+    for (var e = now; e > t0; e -= H) { var sum = 0; ps.forEach(function (p) { var tt = utc(p); if (tt > e - H && tt <= e) sum += p[1]; }); meas.push({ a: e - H, b: e, v: sum }); } }
+  var fc = [], E = R && R.creeks && R.creeks[c.id], stp = R && R.products && R.products["60"] && R.products["60"].steps;
+  if (E && E.p60 && stp) E.p60.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
+    lv: (E.heavy || []).reduce(function (m, q) { return Date.parse(q.start) < b2 && Date.parse(q.end) > a2 ? Math.max(m, q.level) : m; }, 0) }); });
+  g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Rain per hour · in' + (best ? " (measured: " + esc(best.label) + ")" : " (forecast only)") + "</text>"); y += 14;
+  var h3 = 60, rmax = Math.max.apply(null, [0.2].concat(meas.map(function (q) { return q.v; }), fc.map(function (q) { return q.v; })));
+  rmax = [0.2, 0.3, 0.5, 0.75, 1, 1.5, 2].filter(function (q) { return q >= rmax; })[0] || rmax;
+  var Y3 = function (v) { return y + h3 - v / rmax * h3; }, bar = function (q, cls) { return '<rect class="' + cls + '" x="' + (x(q.a) + 0.5).toFixed(1) + '" y="' + Y3(q.v).toFixed(1) + '" width="' + Math.max(1, x(q.b) - x(q.a) - 1).toFixed(1) + '" height="' + (y + h3 - Y3(q.v)).toFixed(1) + '"/>'; };
+  meas.forEach(function (q) { if (q.v > 0) g.push(bar(q, "rm")); });
+  fc.forEach(function (q) { if (q.v > 0.004) g.push(bar(q, q.lv >= 3 ? "ri" : q.lv ? "rh" : "rf")); });
+  g.push('<line class="grid" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + (y + h3) + '" y2="' + (y + h3) + '"/><text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + rmax + '</text><text x="' + (L - 4) + '" y="' + (y + h3) + '" text-anchor="end">0</text>');
+  y += h3;
+  for (var dd = midnight(t0), n = 0; dd < t1; dd += 864e5, n++) { var a1 = Math.max(dd, t0), b1 = Math.min(dd + 864e5, t1);
+    if (n % 2 === 0) g.unshift('<rect class="dayband" x="' + x(a1).toFixed(1) + '" y="2" width="' + (x(b1) - x(a1)).toFixed(1) + '" height="' + y + '"/>');
+    if (x(b1) - x(a1) > 40) g.push('<text class="pl" x="' + ((x(a1) + x(b1)) / 2).toFixed(1) + '" y="' + (y + 26) + '" text-anchor="middle">' + wd(dd + 432e5) + " " + (W < 520 ? new Date(dd + 432e5).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", day: "numeric" }) : dnum(dd + 432e5)) + "</text>"); }
+  var ax = [], hr = function (t) { return +new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }) % 24; };
+  for (var tt = Math.ceil(t0 / H) * H; tt <= t1; tt += H) { var hh = hr(tt); if (hh % (W < 520 ? 24 : 12)) continue;
+    ax.push('<line class="grid" x1="' + x(tt).toFixed(1) + '" x2="' + x(tt).toFixed(1) + '" y1="2" y2="' + (y + 2) + '"/><text x="' + x(tt).toFixed(1) + '" y="' + (y + 14) + '" text-anchor="middle">' + (hh === 0 ? "" : hh === 12 ? "noon" : (hh % 12) + (hh < 12 ? " AM" : " PM")) + "</text>"); }
+  var nowL = '<line class="now" x1="' + x(now).toFixed(1) + '" x2="' + x(now).toFixed(1) + '" y1="2" y2="' + (y + 2) + '"/><text x="' + (x(now) + 3).toFixed(1) + '" y="' + (y + 40) + '">now · forecast →</text><text x="' + (x(now) - 3).toFixed(1) + '" y="' + (y + 40) + '" text-anchor="end">← measured</text>';
+  return '<svg viewBox="0 0 ' + W + " " + (y + 44) + '" role="img" aria-label="Colma Creek: creek level, Bay tide and rain, the last day and the next three">' + ax.join("") + g.join("") + nowL + "</svg>" +
+    '<div class="key"><span><i style="border-color:#1e88e5"></i>tide measured</span><span><i style="border-color:#e07b00;border-top-style:dotted"></i>NOAA projection</span><span><i style="border-color:var(--tide);border-top-style:dashed"></i>tide table</span><span><i style="border-color:#00897b;border-top-width:1.5px"></i>Oyster Point table</span><span><i style="border-color:var(--muted);border-top-width:1px;border-top-style:dotted"></i>MHHW ' + colMHHW().toFixed(2) + ' ft</span></div>';
+}
+function days(c) {
+  var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, st = R && R.products && R.products["60"] && R.products["60"].steps;
+  var D = {}, order = [], now = Date.now(), mk = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, tide: null, op: null, flag: "" }; order.push(k); } return D[k]; };
+  for (var i = 0; i < 11; i++) mk(dayKeyOf(now + i * 864e5));
+  var rrEnd = 0;
+  if (E && E.p60 && st) E.p60.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
+  if (E && E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, d = D[dayKeyOf(e - 3 * H)]; if (!d || e <= now) return;
+    if (a >= rrEnd - 60000) d.mid += E.e6.p50[i] || 0; var h = E.e6.p90[i] || 0; if (h > d.hi) d.hi = h; });
+  if (TD.B) TD.B.highs.forEach(function (q) { if (q.t < now) return; var d = D[dayKeyOf(q.t)]; if (!d) return; var b = bestAt(q.t), pk = b && b.src === "projection" ? peakNear(TD.B.ofs, q.t, H) : null,
+    v = pk ? pk.v : b ? b.v : q.v; if (!d.tide || v > d.tide.v) d.tide = { v: v, est: b && b.src === "estimate" }; });
+  (TD.op || []).forEach(function (q) { if (q.type !== "H" || q.t < now) return; var d = D[dayKeyOf(q.t)], v = q.v + OP.mllw2navd; if (d && (d.op == null || v > d.op)) d.op = v; });
+  var F6 = E && E.freq360 && E.freq360["1"], m = colMHHW();
+  order.forEach(function (k) { var d = D[k]; if (F6 && d.hi >= F6) d.flag = "Heavy possible"; });
+  var cell = function (d) { var dt = new Date(d.k + "T12:00:00"), lab = d.k === dayKeyOf(now) ? "Rest of today" : dt.toLocaleDateString("en-US", { weekday: "short" }) + " " + dt.getDate();
+    return '<td class="' + (d.flag ? "fl" : "") + '"><b>' + lab + "</b><span class='dr'>" + inch(d.mid) + "</span><span class='sm'>up to " + inch(d.hi) + "</span>" +
+      (d.tide ? "<span class='sm'" + (d.tide.v > m + 0.5 ? " style='font-weight:700;color:var(--ink)'" : "") + ">tide " + (d.tide.est ? "≈" : "") + d.tide.v.toFixed(1) + "</span>" : "") +
+      (d.op != null ? "<span class='sm'>Oyster Pt " + d.op.toFixed(1) + "</span>" : "") + (d.flag ? "<span class='warn'>" + d.flag + "</span>" : "") + "</td>"; };
+  return '<p class="dh">Next 11 days, one card per calendar day</p><div class="days"><table><tr>' + order.map(function (k) { return cell(D[k]); }).join("") + "</tr></table></div>" +
+    "<p class='sm' style='margin:2px 0 0'>Each day: expected rain (in), the high end in any 6 hours (1 in 10 chance of more), Colma's highest tide (blended; ≈ = tide table plus the recent offset) and Oyster Point's tide-table high, ft NAVD88. Bold tide: more than 0.5 ft above MHHW (" + m.toFixed(1) + " ft).</p>";
+}
+function renderCreek() {
+  var c = creek(); if (!c) return;
+  $("crk").innerHTML = '<div class="nm"><b>Colma Creek</b><span class="sm">South San Francisco</span><div><a href="Creeks.html?preview=1#colma">Creek ›</a><a href="RainForecast.html#m_colma">AQPI ›</a></div></div>' +
+    "<div><h3>Now</h3>" + (c.stages || []).map(stageLine).join("") + rainLines(c) + stormLines(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div>" +
+    '<div class="gr">' + graph(c) + days(c) + "</div>";
+}
+
+/* ---------- tide viewer (like the Tides page: measured, NOAA projection, tide table, estimate; MHHW) ---------- */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#888"; }
+var nowLine = { id: "nowLine", afterDatasetsDraw: function (ch, a, o) { if (o.x == null) return; var xs = ch.scales.x, ys = ch.scales.y, xx = xs.getPixelForValue(o.x); if (xx < xs.left || xx > xs.right) return;
+  var c = ch.ctx; c.save(); c.strokeStyle = css("--ink"); c.setLineDash([3, 3]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(xx, ys.top); c.lineTo(xx, ys.bottom); c.stroke();
+  c.setLineDash([]); c.fillStyle = css("--ink"); c.font = "600 12px system-ui, sans-serif"; c.fillText("Now", xx + 4, ys.top + 12); c.restore(); } };
+function drawTides() {
+  var B = TD.B; if (typeof Chart === "undefined" || !B || !B.pred.length) return;
+  var now = Date.now(), x0 = now - (RANGE === 3 ? 1 : 2) * 864e5, x1 = now + (RANGE === 3 ? 2 : 7) * 864e5, Hr = function (t) { return (t - x0) / H; }, span = Hr(x1);
+  var cut = function (a) { return (a || []).filter(function (p) { return p.t >= x0 && p.t <= x1; }).map(function (p) { return { x: Hr(p.t), y: +p.v.toFixed(3) }; }); };
+  var m = colMHHW(), tp = cut(B.pred), to = cut(B.obs), tf = cut(B.ofs.filter(function (p) { return p.t >= now - 18e5; }));
+  var te = TD.off ? cut(B.pred.filter(function (p) { return p.t > B.fcEnd; }).map(function (p) { return { t: p.t, v: p.v + TD.off.ft }; })) : [];
+  var op = TD.op ? cut(cosFill(TD.op).map(function (p) { return { t: p.t, v: p.v + OP.mllw2navd }; })) : [];
+  var ds = [
+    { label: "MHHW", data: [{ x: 0, y: m }, { x: span, y: m }], borderColor: css("--muted"), borderWidth: 1.2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0 },
+    { label: "Tide table, Colma (blended)", data: tp, borderColor: css("--tide"), borderWidth: 1.5, pointRadius: 0, tension: 0.3 },
+    { label: "Oyster Point tide table", data: op, borderColor: "#00897b", borderWidth: 1.5, borderDash: [6, 3], pointRadius: 0, tension: 0.3 },
+    { label: "Measured, Colma (blended)", data: to, borderColor: "#1e88e5", borderWidth: 3, pointRadius: 0, tension: 0.2 },
+    { label: "NOAA projection, Colma (blended)", data: tf, borderColor: "#e07b00", borderDash: [0.1, 5], borderCapStyle: "round", borderWidth: 3, pointRadius: 0, tension: 0.2 },
+    { label: "Estimate (table " + (TD.off ? sgn(TD.off.ft) : "") + " ft)", data: te, borderColor: css("--muted"), borderDash: [0.1, 3.5], borderCapStyle: "round", borderWidth: 1.75, pointRadius: 0, tension: 0.3 }
+  ];
+  if (SHOW3) [["9414290", "#8e24aa"], ["9414750", "#43a047"], ["9414523", "#6d4c41"]].forEach(function (z) { var s = TD.s[z[0]] || {};
+    ds.push({ label: TIDE_NAME[z[0]] + " measured", data: cut(s.obs), borderColor: z[1], borderWidth: 1.2, pointRadius: 0, tension: 0.2 });
+    ds.push({ label: TIDE_NAME[z[0]] + " table", data: cut((s.pred || []).filter(function (p) { return p.t > now; })), borderColor: z[1], borderWidth: 1, borderDash: [2, 3], pointRadius: 0, tension: 0.3 }); });
+  var ys = []; ds.forEach(function (d) { d.data.forEach(function (p) { ys.push(p.y); }); });
+  var lo = Math.floor(Math.min.apply(null, ys) - 0.3), hi = Math.ceil(Math.max.apply(null, ys) + 0.6);
+  var dayT = []; for (var d = midnight(x0) + 864e5; d < x1; d += 864e5) dayT.push(Hr(d));
+  var opts = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "nearest", axis: "x", intersect: false },
+    plugins: { legend: { display: false }, nowLine: { x: Hr(now) },
+      tooltip: { filter: function (it) { return it.dataset.label !== "MHHW"; }, callbacks: { title: function (it) { var t = x0 + it[0].parsed.x * H; return wd(t) + " " + dnum(t) + " " + clk(t); },
+        label: function (it) { return it.dataset.label + ": " + it.parsed.y.toFixed(2) + " ft"; } } } },
+    scales: { x: { type: "linear", min: 0, max: span, afterBuildTicks: function (ax) { var o = []; dayT.forEach(function (v) { o.push({ value: v }); if (v + 12 < span) o.push({ value: v + 12 }); }); if (dayT[0] > 12) o.unshift({ value: dayT[0] - 12 }); ax.ticks = o; },
+        ticks: { autoSkip: false, maxRotation: 0, color: css("--muted"), font: { size: 12 }, callback: function (v) { var t = x0 + v * H, hh = +new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }) % 24;
+          return hh === 12 ? (RANGE === 3 ? "noon " + wd(t) : wd(t)) : RANGE === 3 ? "" : ""; } },
+        grid: { drawTicks: false, color: function (c) { return c.tick && dayT.indexOf(c.tick.value) >= 0 ? css("--line") : "rgba(0,0,0,0)"; } } },
+      y: { min: lo, max: hi, afterFit: function (ax) { ax.width = 40; }, ticks: { stepSize: 1, color: css("--muted"), callback: function (v) { return v % 2 === 0 ? v + " ft" : ""; } }, grid: { color: css("--line") } } } };
+  if (CH) { CH.data.datasets = ds; CH.options = opts; CH.update("none"); }
+  else CH = new Chart($("tch"), { type: "line", data: { datasets: ds }, options: opts, plugins: [nowLine] });
+  var k = function (col, dash, w, txt) { return "<span><i style='border-color:" + col + ";border-top-width:" + w + "px;border-top-style:" + dash + "'></i>" + txt + "</span>"; };
+  $("tkey").innerHTML = k("#1e88e5", "solid", 3, "measured (blended)") + k("#e07b00", "dotted", 3, "NOAA projection" + (B.ofs.length ? " to " + dclk(B.fcEnd) : ": not available")) + k(css("--tide"), "solid", 1.5, "tide table (blended)") +
+    (te.length ? k(css("--muted"), "dotted", 2, "estimate after the projection") : "") + k("#00897b", "dashed", 1.5, "Oyster Point tide table") + k(css("--muted"), "dashed", 1.2, "MHHW " + m.toFixed(2) + " ft") +
+    (SHOW3 ? k("#8e24aa", "solid", 1.2, "San Francisco") + k("#43a047", "solid", 1.2, "Alameda") + k("#6d4c41", "solid", 1.2, "Redwood City") : "");
+  Array.prototype.forEach.call(document.querySelectorAll(".rng button"), function (b) { b.setAttribute("aria-pressed", String(+b.dataset.r === RANGE)); });
+}
+function renderTideTables() {
+  var B = TD.B; if (!B) return;
+  var now = Date.now(), m = colMHHW(), rows = [];
+  B.highs.filter(function (q) { return q.t > now && q.t < now + 7 * 864e5; }).forEach(function (q) {
+    var b = bestAt(q.t), pk = b && b.src === "projection" ? peakNear(B.ofs, q.t, H) : null, o = opHigh(q.t);
+    var each = TIDE_IDS.map(function (id) { var h = peakNear(((TD.s[id] || {}).highs || []), q.t, 2.5 * H); return "<td class='v'>" + (h ? ft(h.v) : "–") + "</td>"; }).join("");
+    var v = pk ? pk.v : b && b.src === "estimate" ? b.v : null;
+    rows.push("<tr><td style='white-space:nowrap'>" + wd(q.t) + " " + new Date(q.t).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", day: "numeric" }) + " " + clk(q.t) + "</td><td class='v'><b>" + ft(q.v) + "</b></td><td class='v'>" + (v != null ? (pk ? "" : "≈") + ft(v) + (v > m + 0.5 ? " ▲" : "") : "–") +
+      "</td><td class='v'>" + (o ? ft(o.v + OP.mllw2navd) + " <span class='sm'>" + clk(o.t) + "</span>" : "–") + "</td>" + each + "</tr>"); });
+  $("tnext").innerHTML = rows.length ? '<table class="r"><tr><th>High tide</th><th class="v">Table</th><th class="v">Projection / ≈ estimate</th><th class="v">Oyster Point table</th><th class="v">SF</th><th class="v">Alameda</th><th class="v">Redwood City</th></tr>' + rows.join("") + "</table>" +
+    "<p class='sm' style='margin:4px 0 0'>ft NAVD88. Projection: NOAA's SFBOFS model, blended, corrected by its recent record. ≈: the tide table plus the recent offset. ▲: more than 0.5 ft above MHHW.</p>" : "<p class='sm'>Loading…</p>";
+  var res = B.res.slice(-8).reverse();
+  $("tpast").innerHTML = res.length ? '<table class="r"><tr><th>High tide</th><th class="v">Table</th><th class="v">Measured</th><th class="v">Difference</th><th class="v">Oyster Point table</th></tr>' +
+    res.map(function (r) { var o = opHigh(r.t); return "<tr><td>" + wd(r.t) + " " + dnum(r.t) + " " + clk(r.mt) + "</td><td class='v'>" + ft(r.pred, 2) + "</td><td class='v'><b>" + ft(r.meas, 2) + "</b></td><td class='v'>" + sgn(r.d) + "</td><td class='v'>" + (o ? ft(o.v + OP.mllw2navd, 2) : "–") + "</td></tr>"; }).join("") +
+    "</table>" + (TD.off ? "<p class='sm' style='margin:4px 0 0'>Average of the last " + TD.off.n + ": " + sgn(TD.off.ft) + " ft. That is the offset the estimate adds after the NOAA projection ends.</p>" : "") : "<p class='sm'>No measured high tides yet (the blend needs all three gauges reporting).</p>";
+  $("tmeth").innerHTML = "How Colma's tide is worked out: the three nearest NOAA gauges weighted by distance from the Orange Memorial Park gauge (1 / distance): San Francisco 37%, Alameda 37%, Redwood City 26%, the same method as San Bruno's tide. " +
+    "Oyster Point Marina (9414392) sits at the creek mouth but has had no live gauge since 1983. NOAA still gives its tide-table highs and lows, worked out from San Francisco's; they are in MLLW, converted here to NAVD88 by −0.56 ft (estimated from mean sea level, which is 3.2 ft NAVD88 at the three gauges). " +
+    "This week its highs run " + (function () { var d = [], hs = B.highs.filter(function (q) { return q.t > now; }).slice(0, 14); hs.forEach(function (q) { var o = opHigh(q.t); if (o) d.push(o.v + OP.mllw2navd - q.v); });
+      if (!d.length) return "close to the blend."; var a = d.reduce(function (u, x) { return u + x; }, 0) / d.length;
+      return Math.abs(a) < 0.05 ? "about the same as the blend." : "about " + Math.abs(a).toFixed(1) + " ft " + (a > 0 ? "higher" : "lower") + " than the blend (the Bay's tide range grows going south, and the blend leans on San Francisco and Alameda)."; })();
+}
+
+/* ---------- load ---------- */
+function render() {
+  if (C) { renderStat(); renderRules(); renderCreek(); }
+  renderOut(); renderTideNow(); renderTideTables(); drawTides();
+  $("upd").textContent = (C ? "Creek data " + (C.generated_utc ? ago(pd(C.generated_utc)) : "") : "Loading creek data") + (R ? " · AQPI run " + dclk(Date.parse(R.products["60"].run)) : "") + (TD.B ? " · NOAA tides loaded" : "") + " · page checked " + clk(Date.now());
+}
+function loadTides() {
+  var ymd = function (t) { return new Date(t).toISOString().slice(0, 10).replace(/-/g, ""); }, now = Date.now();
+  var rng = "&begin_date=" + ymd(now - 8 * 864e5) + "&end_date=" + ymd(now + 11 * 864e5);
+  var jobs = TIDE_IDS.map(function (id) { var s = TD.s[id] = TD.s[id] || {};
+    return Promise.all([
+      noaa("product=predictions&datum=NAVD&station=" + id + rng).then(function (j) { s.pred = pts(j.predictions); }),
+      noaa("product=predictions&interval=hilo&datum=NAVD&station=" + id + rng).then(function (j) { s.highs = pts(j.predictions).filter(function (p) { return p.type === "H"; }); }),
+      noaa("product=water_level&datum=NAVD&station=" + id + "&begin_date=" + ymd(now - 8 * 864e5) + "&end_date=" + ymd(now + 864e5)).then(function (j) { s.obs = pts(j.data); }).catch(function () { s.obs = []; }),
+      noaa("product=ofs_water_level&datum=NAVD&station=" + id + "&begin_date=" + ymd(now - 864e5) + "&end_date=" + ymd(now + 3 * 864e5))
+        .then(function (j) { var p = pts(j.data || j.predictions); return window.LOOKUPS && LOOKUPS.fixModel ? LOOKUPS.fixModel(p, id) : p; }).then(function (p) { s.ofs = p; }).catch(function () { s.ofs = []; })
+    ]); });
+  jobs.push(noaa("product=predictions&interval=hilo&datum=MLLW&station=" + OP.id + rng).then(function (j) { TD.op = pts(j.predictions); }).catch(function () {}));
+  Promise.all(jobs).then(function () { TD.failed = false; compose(); render(); }).catch(function () { TD.failed = true; render(); });
+}
+function load() {
+  Promise.all([
+    get(RAW + "creeks.json").then(function (j) { C = j; }),
+    get(RAW + "rrfs.json").then(function (j) { R = j; }).catch(function () {}),
+    get(RAW + "storm_tracker.json").then(function (j) { ST = j; }).catch(function () {})
+  ]).then(render).catch(function () { $("upd").textContent = "Couldn't load the creek data; retrying in 2 minutes."; });
+  if (Date.now() - (TD.loaded || 0) > 6 * 60000) { TD.loaded = Date.now(); (window.LOOKUPS && LOOKUPS.ready || Promise.resolve()).then(loadTides); }   // NOAA: every 6 minutes (its readings are 6-minute)
+}
+function drawCards() { if (window.HERO) HERO.nwsCards($("ncards"), { nws: NWS.list, nwsFailed: NWS.failed, current: null, inland: true }); }
+Array.prototype.forEach.call(document.querySelectorAll(".rng button"), function (b) { b.addEventListener("click", function () { RANGE = +b.dataset.r; drawTides(); }); });
+$("show3").addEventListener("change", function () { SHOW3 = this.checked; drawTides(); });
+var rsz = null; window.addEventListener("resize", function () { clearTimeout(rsz); rsz = setTimeout(render, 250); });
+if (window.HERO) HERO.loadNWS(function (list, failed) { if (list) { NWS.list = list; NWS.failed = false; } else if (!NWS.list) NWS.failed = true; drawCards(); });
+load();
+setInterval(load, 2 * 60000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

@@ -436,6 +436,7 @@ function renderCreeks() {
     var k = c.status && c.status.key, raw = PUBLIC4.indexOf(c.id) < 0;
     var badge = raw ? pill("raw", "raw data") : k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
     var links = c.id === "sanfrancisquito" ? '<a href="SanFrancisquito.html">Page ›</a>' : '<a href="Creeks.html?preview=1#' + esc(c.id) + '">Creek ›</a>';
+    if (c.id === "colma") links += '<a href="ColmaCreek.html">Colma desk ›</a>';
     return '<div class="card crk"><div class="nm"><b>' + esc(c.name) + "</b>" + badge + "<div>" + links + '<a href="RainForecast.html#m_' + esc(c.id) + '">AQPI ›</a></div></div>' +
       "<div><h3>Now</h3>" + (c.stages || []).map(function (g) { return stageLine(c, g); }).join("") + rainLine(c) + stormLines(c) + "</div><div><h3>Next</h3>" + nextLines(c) + "</div>" +
       '<div class="gr">' + graph(c) + days(c) + "</div></div>";
