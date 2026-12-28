@@ -119,6 +119,12 @@
      the situation now, the next 3 days on the Bayside and the Coast, and one row per creek that jumps to its card */
   .sum h2 { margin-bottom: 6px; }
   .sum .now { font-size: 15px; margin: 0 0 8px; }
+  details.nx3 { margin: 0 0 4px; }
+  details.nx3 > summary { cursor: pointer; list-style: none; padding: 6px 8px; border-radius: 8px; background: var(--soft); font-size: 14.5px; line-height: 1.45; }
+  details.nx3 > summary::-webkit-details-marker { display: none; }
+  details.nx3 > summary::before { content: "▸ "; color: var(--muted); } details.nx3[open] > summary::before { content: "▾ "; }
+  details.nx3 > summary .nx { display: inline-block; margin-left: 10px; }
+  details.nx3[open] > .areas { margin-top: 8px; }
   .sum .areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
   @media (max-width: 760px) { .sum .areas { grid-template-columns: 1fr; } }
   .sum .area { border-left: 4px solid var(--bay); padding: 2px 0 2px 10px; }
@@ -797,9 +803,9 @@ function sev(c) { return PUBLIC4.indexOf(c.id) < 0 ? 0 : { likely: 4, ready: 3, 
 function heavySpans(c) { var e = R && R.creeks && R.creeks[c.id];
   return ((e && e.heavy) || []).filter(function (b) { return Date.parse(b.end) >= Date.now(); }).map(function (b) { return { a: Date.parse(b.start), z: Date.parse(b.end), lv: b.level || 1 }; }); }
 function hourlyEnd() { var st = R && R.products && R.products["60"] && R.products["60"].steps; return st && st.length ? Date.parse(st[st.length - 1]) : 0; }
-function outlookDays(c, flag) {   // day-card flags after the hourly forecast ends ("6h" Heavy possible, "rt" Belmont #34 possible)
-  var dd = dayData(c), he = hourlyEnd(); if (!dd) return [];
-  return dd.order.map(function (k) { return dd.D[k]; }).filter(function (d) { return d.flag === flag && (flag === "rt" || d.hiT >= he - 60000); }); }
+function outlookDays(c, flag) {   // day-card flags in the next 3 days ("6h" Heavy possible after the hourly forecast ends, "rt" Belmont #34 possible)
+  var dd = dayData(c), he = hourlyEnd(), lim = Date.now() + 3 * 864e5; if (!dd) return [];   // 2026-12-28: was every day of the 11
+  return dd.order.map(function (k) { return dd.D[k]; }).filter(function (d) { return d.flag === flag && d.hiT != null && d.hiT < lim && (flag === "rt" || d.hiT >= he - 60000); }); }
 function tideMax(c, a, z) {   // highest hourly prediction between a and z on the creek's tide (San Bruno: its blend), or null
   var tf = tideFor(c), P = tf && tf.P, m = null;
   (P || []).forEach(function (p) { if (p.t >= a - 18e5 && p.t <= z + 18e5 && (m == null || p.v > m)) m = p.v; }); return m; }
@@ -807,15 +813,21 @@ function wettestNow(c) { var m = null; (c.rain || []).concat(c.rain_support || [
 function rng(a) { a = a.filter(function (x) { return x != null; }); if (!a.length) return "–"; var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a);
   return inch(lo) === inch(hi) ? inch(lo) : inch(lo) + "–" + inch(hi); }
 function shortName(c) { return c.name.replace(/ (Creek|Channel)$/, ""); }
-function dayName(t) { return t >= Date.now() && dayKeyOf(t) === dayKeyOf(Date.now()) ? "today" : new Date(t).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }); }
+function dayName(t) { return dayKeyOf(t) === dayKeyOf(Date.now()) || t < Date.now() ? "today" : new Date(t).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }); }
+var DIG = {};   // one-line digest per area, for the folded "Next 3 days" summary (2026-12-28)
 function areaBlock(side, list) {
   if (!list.length) return "";
+  var dg = []; DIG[side] = dg;
   var h = [], E = function (c) { return (R && R.creeks && R.creeks[c.id] && R.creeks[c.id].totals) || {}; };
   h.push("<div class='ln'>Rain: <b>" + rng(list.map(function (c) { return E(c)["24"]; })) + " in</b> next 24 hr · " + rng(list.map(function (c) { return E(c)["72"]; })) + " in 3 days <span class='sm'>(AQPI, range across " + list.length + " creeks)</span></div>");
   // hourly forecast's heavy spans, creeks that share a span together
   var G = {}, order = [];
   list.forEach(function (c) { heavySpans(c).forEach(function (s2) { var k = s2.a + "|" + s2.z; if (!G[k]) { G[k] = { a: s2.a, z: s2.z, lv: 0, cs: [] }; order.push(k); } G[k].lv = Math.max(G[k].lv, s2.lv); if (G[k].cs.indexOf(c) < 0) G[k].cs.push(c); }); });
-  order.sort(function (x, y) { return G[x].a - G[y].a; }).forEach(function (k) { var g = G[k];
+  order.sort(function (x, y) { return G[x].a - G[y].a; });
+  if (order.length) { var g0 = G[order[0]], more = order.slice(1).reduce(function (n, k) { return n.concat(G[k].cs.filter(function (c) { return g0.cs.indexOf(c) < 0 && n.indexOf(c) < 0; })); }, []);
+    dg.push("<span class='" + (order.some(function (k) { return G[k].lv >= 3; }) ? "hot" : "warn") + "'>" + (LV[Math.max.apply(null, order.map(function (k) { return G[k].lv; }))] || "Heavy") + "</span> " + dclk(g0.a) +
+      " (" + g0.cs.concat(more).map(function (c) { return esc(shortName(c)); }).join(", ") + ")"); }
+  order.forEach(function (k) { var g = G[k];
     var td = side === "bay" ? g.cs.map(function (c) { return tideMax(c, g.a, g.z); }).filter(function (v) { return v != null; }) : [];
     h.push("<div class='ln'><span class='" + (g.lv >= 3 ? "hot" : "warn") + "'>" + (LV[g.lv] || "Heavy") + "</span> " + dclk(g.a) + "–" + clk(g.z) + ": " + g.cs.map(function (c) { return esc(shortName(c)); }).join(", ") +
       (td.length ? " <span class='sm'>· tide then up to " + Math.max.apply(null, td).toFixed(1) + " ft</span>" : "") + "</div>"); });
@@ -823,15 +835,17 @@ function areaBlock(side, list) {
   // the 6-hour outlook, after the hourly forecast
   var O = {}; list.forEach(function (c) { outlookDays(c, "6h").forEach(function (d) { var k = d.hiT; (O[k] = O[k] || []).push(c); }); });
   var ok = Object.keys(O).map(Number).sort(function (a, b) { return a - b; });
+  if (ok.length && !order.length) dg.push("<span class='warn'>Heavy possible</span> " + dayName(ok[0]));
   if (ok.length) h.push("<div class='ln'><span class='warn'>Heavy possible</span> <span class='sm'>(6-hour outlook)</span> " + ok.slice(0, 3).map(function (k) { return dayName(k) + " " + span6(k, k + 216e5) + ": " + O[k].map(function (c) { return esc(shortName(c)); }).join(", "); }).join("; ") + "</div>");
   // Belmont #34 on the forecast (the day cards' flag)
-  list.forEach(function (c) { var r34 = outlookDays(c, "rt"); if (r34.length) h.push("<div class='ln'><span class='hot'>#34 possible</span> " + esc(shortName(c)) + ": " + r34.map(function (d) { return dayName(d.hiT) + " " + span6(d.hiT, d.hiT + 216e5); }).join(", ") + " <span class='sm'>(rain + Redwood City tide alarm)</span></div>"); });
+  list.forEach(function (c) { var r34 = outlookDays(c, "rt"); if (r34.length) dg.push("<span class='hot'>#34 possible</span> " + dayName(r34[0].hiT)); if (r34.length) h.push("<div class='ln'><span class='hot'>#34 possible</span> " + esc(shortName(c)) + ": " + r34.map(function (d) { return dayName(d.hiT) + " " + span6(d.hiT, d.hiT + 216e5); }).join(", ") + " <span class='sm'>(rain + Redwood City tide alarm)</span></div>"); });
   // Bayside: the highest tide in 3 days at the area's stations
   if (side === "bay") { var t3 = Date.now() + 3 * 864e5, best = [];
     var sbc = creek("sanbruno"), sbt = sbc && tideFor(sbc);
     [["Alameda", TIDE.ala], ["Redwood City", TIDE.rwc]].concat(sbt && sbt.flood != null ? [["San Bruno blend", sbt.hl]] : []).forEach(function (x) { var q = (x[1] || []).filter(function (p) { return p.type === "H" && p.t > Date.now() && p.t <= t3; }).sort(function (p, q2) { return q2.v - p.v; })[0];
       if (q) best.push(q.v.toFixed(1) + " ft " + dclk(q.t) + " (" + x[0] + ")"); });
     if (best.length) h.push("<div class='ln'>Highest tide in 3 days: " + best.join(" · ") + " <span class='sm'>ft NAVD88, NOAA predictions</span></div>"); }
+  if (!dg.length) dg.push("no heavy rain");
   return "<div class='area" + (side === "coast" ? " coast" : "") + "'><h3>" + (side === "bay" ? "Bayside" : "Coast") + " <span class='sm'>(" + list.map(function (c) { return esc(shortName(c)); }).join(", ") + ")</span></h3>" + h.join("") + "</div>";
 }
 function glanceRow(c) {
@@ -865,11 +879,14 @@ function renderGlance() {
     return sev(b) - sev(a) || (ha ? ha.a : 9e15) - (hb ? hb.a : 9e15) || tb - ta; }); };
   var bay = by("bay"), coast = by("coast");
   $("sumBody").innerHTML = "<p class='now'><b>Now</b> · " + now.join(" · ") + "</p>" +
-    (R ? "<div class='sm' style='margin:0 0 4px;font-weight:700;color:var(--ink)'>Next 3 days</div><div class='areas'>" + areaBlock("bay", bay) + areaBlock("coast", coast) + "</div>" : "<p class='sm'>No AQPI forecast right now.</p>") +
+    (R ? (function () { var ab = areaBlock("bay", bay) + areaBlock("coast", coast), op = false; try { op = localStorage.getItem("stormdesk_next3") === "1"; } catch (e2) {}
+      var d = function (k, n) { return DIG[k] ? "<span class='nx'><b>" + n + ":</b> " + DIG[k].join(" · ") + "</span>" : ""; };
+      return "<details class='nx3' id='nx3'" + (op ? " open" : "") + "><summary><b>Next 3 days</b> " + d("bay", "Bayside") + d("coast", "Coast") + "</summary><div class='areas'>" + ab + "</div></details>"; })() : "<p class='sm'>No AQPI forecast right now.</p>") +
     "<div class='glw'><table class='gl'><thead><tr><th>Creek</th><th>Status</th><th>Level now</th><th>Rain last hr</th><th>Forecast 24 hr · 3 days</th><th>Next heavy rain</th></tr></thead><tbody>" +
     (bay.length ? "<tr class='grp'><td colspan='6'>Bayside</td></tr>" + bay.map(glanceRow).join("") : "") + (coast.length ? "<tr class='grp'><td colspan='6'>Coast</td></tr>" + coast.map(glanceRow).join("") : "") +
     "</tbody></table></div><p class='sm' style='margin:6px 0 0'>Tap a creek for its card below. \"Heavy\" with times: AQPI's hourly forecast. \"Heavy possible\": the 6-hour outlook's high end, after the hourly forecast ends. Rain in inches.</p>";
 }
+$("sum").addEventListener("toggle", function (e) { if (e.target && e.target.id === "nx3") { try { localStorage.setItem("stormdesk_next3", e.target.open ? "1" : "0"); } catch (e2) {} } }, true);
 $("sum").addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[data-jump]"); if (!a) return; e.preventDefault(); rJump(a.getAttribute("data-jump")); });
 function render() {
   if (!C) return;
