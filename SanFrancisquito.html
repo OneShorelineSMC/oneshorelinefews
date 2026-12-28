@@ -149,6 +149,8 @@
 <script>
 var DATA_URL = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/sfcjpa.json";
 var QUIET_MIN = 45, FAST_FT = 1.0, HOURS = 48;
+// the graphs' window, as the Creeks page's default: 36 hours back, 12 ahead, with a line at now (staff 2026-12-28)
+var BACK = 36, AHEAD = 12;
 var LOWER = ["waverley", "pope_chaucer", "west_bayshore"];
 var RANKS = { normal: 1, alert: 2, ready: 3, likely: 4 };
 var D = null, NWS = { list: null, failed: false };
@@ -309,6 +311,16 @@ var refMarks = {
     ctx.restore();
   }
 };
+// the gray line at now (the Creeks page's nowLine)
+var nowLine = {
+  id: "nowLine",
+  afterDatasetsDraw: function (ch) {
+    var xs = ch.scales.x, ys = ch.scales.y, px = xs.getPixelForValue(0), ctx = ch.ctx;
+    if (px < xs.left - 1 || px > xs.right + 1) return;
+    ctx.save(); ctx.strokeStyle = "#8a96a6"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px, ys.top); ctx.lineTo(px, ys.bottom); ctx.stroke(); ctx.restore();
+  }
+};
 // Pacific clock time as if it were UTC, so hour ticks and midnights fall on Pacific hours
 function pacOff(t) { return Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "America/Los_Angeles" }).replace(" ", "T") + "Z") - t; }
 function fmtL(lt, o) { return new Date(lt).toLocaleString("en-US", Object.assign({ timeZone: "UTC" }, o)); }
@@ -317,7 +329,7 @@ function niceStep(x) { var s = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 25, 
 // A graph's box in the page; the chart itself is drawn once the page is in place (drawGraphs)
 function graph(key, title, hgt, make) {
   QUEUE.push({ id: "ch-" + key, make: make });
-  return '<div class="gtitle"><span>' + title + '</span></div><div class="gbox" style="height:' + hgt + 'px"><canvas id="ch-' + key + '" role="img" aria-label="' + esc(title.replace(/<[^>]+>/g, "")) + ', last ' + HOURS + ' hours"></canvas></div>';
+  return '<div class="gtitle"><span>' + title + '</span></div><div class="gbox" style="height:' + hgt + 'px"><canvas id="ch-' + key + '" role="img" aria-label="' + esc(title.replace(/<[^>]+>/g, "")) + ', last ' + BACK + ' hours"></canvas></div>';
 }
 function drawGraphs() {
   var q = QUEUE; QUEUE = [];
@@ -328,12 +340,12 @@ function drawGraphs() {
   var ctx = {
     now: now,
     x: function (show) {
-      return { type: "linear", min: -HOURS, max: 0, offset: false,
+      return { type: "linear", min: -BACK, max: AHEAD, offset: false,
         ticks: { display: show !== false, autoSkip: false, maxRotation: 0, color: muted, font: { size: 13 },
           callback: function (v) { var lt = Math.round((lnow + v * 3600000) / 3600000) * 3600000;
             return new Date(lt).getUTCHours() === 0 ? fmtL(lt, { weekday: "short" }) : fmtL(lt, { hour: "numeric" }); } },
-        afterBuildTicks: function (ax) { var o = [], f = Math.ceil((lnow - HOURS * 3600000) / step) * step;
-          for (var t = f; t <= lnow; t += step) o.push({ value: (t - lnow) / 3600000 }); ax.ticks = o; },
+        afterBuildTicks: function (ax) { var o = [], f = Math.ceil((lnow - BACK * 3600000) / step) * step;
+          for (var t = f; t <= lnow + AHEAD * 3600000; t += step) o.push({ value: (t - lnow) / 3600000 }); ax.ticks = o; },
         grid: { offset: false, drawTicks: false, color: function (cx) { return cx.tick && new Date(lnow + cx.tick.value * 3600000).getUTCHours() === 0 ? "#b9c4d0" : line; } } };
     },
     y: function (min, max, stp, unit) {
@@ -351,15 +363,15 @@ function drawGraphs() {
   };
   q.forEach(function (it) {
     var el = $(it.id); if (!el) return;
-    try { var cfg = it.make(ctx); cfg.options.scales.x = ctx.x(); CHARTS[it.id] = new Chart(el, { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks] }); }
+    try { var cfg = it.make(ctx); cfg.options.scales.x = ctx.x(); CHARTS[it.id] = new Chart(el, { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLine] }); }
     catch (e) { el.parentNode.innerHTML = '<p class="empty">Graph not drawn.</p>'; }
   });
 }
-// readings in the last HOURS as {x: hours before now, y}; a gap of over 3 hours breaks the line
+// readings in the graphs' window (the last BACK hours) as {x: hours before now, y}; a gap of over 3 hours breaks the line
 function linePts(key, now) {
   var x = g(key), out = [], prev = null;
   (x && x.points || []).forEach(function (p) {
-    var t = ms(p); if (t < now - (HOURS + 1) * 3600000) return;
+    var t = ms(p); if (t < now - (BACK + 1) * 3600000) return;
     if (prev && t - prev > 3 * 3600000) out.push({ x: (prev - now) / 3600000 + 0.01, y: null });
     out.push({ x: (t - now) / 3600000, y: p[1] }); prev = t;
   });
@@ -374,7 +386,7 @@ function stageGraph(key, title, levels) {
     var smax = Math.max(levels.length ? levels[levels.length - 1].value + 0.4 : 1, vmax + 0.3), stp = smax <= 6 ? 1 : smax <= 14 ? 2 : 5;
     var o = c.base("ft"); o.scales.y = c.y(0, Math.ceil(smax / stp) * stp, stp, "ft");
     var sets = levels.map(function (t) {
-      return { label: t.name, refLabel: t.name + " " + t.value.toFixed(2), refIcon: LV_ICON[t.level], data: [{ x: -HOURS, y: t.value }, { x: 0, y: t.value }],
+      return { label: t.name, refLabel: t.name + " " + t.value.toFixed(2), refIcon: LV_ICON[t.level], data: [{ x: -BACK, y: t.value }, { x: AHEAD, y: t.value }],
         borderColor: lvColor(t.level), borderWidth: t.level >= 3 ? 3 : 2, borderDash: LV_DASH[t.level], pointRadius: 0, pointHoverRadius: 0 };
     });
     sets.push({ label: "Water level", data: sp, borderColor: css("--ink"), backgroundColor: "rgba(26,58,92,0.12)", borderWidth: 2, pointRadius: 0, fill: "origin", spanGaps: false });
@@ -397,9 +409,9 @@ function lineGraph(key, title, unit, hgt) {
 function rainGraph(rain) {
   return graph("rain", "Rain per hour, average of the three hill gauges", 90, function (c) {
     var data = rain.map(function (v, i) { return { x: -(rain.length - i) + 0.5, y: v }; }).filter(function (p) { return p.y > 0; });
-    var top = Math.max(0.1, Math.ceil(Math.max.apply(null, rain.concat([0])) * 10) / 10);
+    var top = Math.max(0.1, Math.ceil(Math.max.apply(null, rain.slice(-BACK).concat([0])) * 10) / 10);
     var o = c.base("in"); o.scales.y = c.y(0, top, top / 2, "in");
-    var box = $("ch-rain").parentNode, px = Math.max(1, (box.clientWidth - 74) / HOURS);
+    var box = $("ch-rain").parentNode, px = Math.max(1, (box.clientWidth - 74) / (BACK + AHEAD));
     return { type: "bar", data: { datasets: [{ label: "Rain", data: data, backgroundColor: "#1e88e5", barThickness: Math.max(2, Math.floor(px * 0.8)) }] }, options: o };
   });
 }
@@ -465,7 +477,7 @@ function renderFlow() {
   $("flow").innerHTML = h;
   drawGraphs();
   var probs = (D.problems || []).length;
-  $("meta").textContent = "Updated " + ago(Date.parse(D.generated_utc.replace("Z", ":00Z"))) + " from SFCJPA's Contrail site. Graphs: the last " + HOURS + " hours." + (probs ? " " + probs + " gauge" + (probs === 1 ? "" : "s") + " couldn't be read on the last try." : "");
+  $("meta").textContent = "Updated " + ago(Date.parse(D.generated_utc.replace("Z", ":00Z"))) + " from SFCJPA's Contrail site. Graphs: the last " + BACK + " hours and the next " + AHEAD + "; the gray line is now." + (probs ? " " + probs + " gauge" + (probs === 1 ? "" : "s") + " couldn't be read on the last try." : "");
 }
 function render() { if (!D) return; renderStatus(); renderFlow(); drawCards(); }
 function drawCards() {
