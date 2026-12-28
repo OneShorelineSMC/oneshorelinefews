@@ -78,7 +78,7 @@
     // a rain + tide trigger with the creek gauge below Flood Warning (staff 2026-12-26, Belmont: "Flooding likely" over a
     // "Normal, falling" creek level read as a contradiction; 2026-12-28: the same over "Flood Monitoring", so any level
     // below Warning): say why the two can differ
-    if (rs.some(function (r) { return r.code === "why_trigger_tide"; }) && (st.level || 0) < 3 && key === "likely") reasons.push(T("why_trigger_tide_level"));
+    // (2026-12-28, later: the bar no longer names a level, so there's no second status to explain; the line is gone)
     if (oos && key === "offline") { var sw = stillWatching(data, c); if (sw) reasons.push(sw); }
     if (late && st.key && st.key !== "none") reasons.unshift(T("verdict_" + st.key) + " at " + clock(data.generated) + ", the last update.");
     // "Since 1:40 PM · before that: Stay alert" (the data job keeps when each status started)
@@ -162,13 +162,16 @@
       acc += s[2];
     });
     pos = pos / tot * 100;
-    var lt = act ? th[act - 1] : null, name = lt ? lt.name : T("status_normal"), lic = lt ? icon(LV_IC[lt.level]) : "";   // levels share the status icons
-    return '<div class="cs-band"><div class="cs-bt"><span class="cs-lbl">' + esc(levelLabel(g)) + '</span><span class="cs-now">' + (lic ? '<span class="cs-lvi">' + lic + "</span>" : "") + esc(name) + " · " + trendText(sig, true) + "</span></div>" +
-      '<div class="cs-track" role="img" aria-label="' + esc(g.label + ": " + name) + '">' + seg.map(function (s, i) {
-        return '<span class="cs-s" style="flex:' + s[2] + (i === act ? ";background:" + LEVEL_COL[Math.min(3, s[4])] : "") + '"></span>'; }).join("") +
+    // One status per creek (staff 2026-12-28: "very confusing for people to have two statuses"): the card's status is
+    // the only status; the bar is a reading in feet against the flood levels, with no level named or highlighted
+    var nxt = th.filter(function (t) { return v < t.value; })[0], rd = v.toFixed(2) + " ft";
+    var extra = nxt ? T("lv_below_next", { ft: (nxt.value - v).toFixed(2) }) : T("lv_above_top");
+    return '<div class="cs-band"><div class="cs-bt"><span class="cs-lbl">' + esc(levelLabel(g)) + '</span><span class="cs-now"><b>' + rd + "</b> · " + trendText(sig, true) + ' <span class="cs-dim">· ' + esc(extra) + "</span></span></div>" +
+      '<div class="cs-track" role="img" aria-label="' + esc(g.label + ": " + rd + "; flood levels at " + th.map(function (t) { return t.value.toFixed(2) + " ft"; }).join(", ")) + '">' + seg.map(function (s) {
+        return '<span class="cs-s" style="flex:' + s[2] + '"></span>'; }).join("") +
       '<span class="cs-mark" style="left:' + pos.toFixed(1) + '%"></span></div>' +
       '<div class="cs-ticks" aria-hidden="true">' + seg.map(function (s, i) {
-        return '<span style="flex:' + s[2] + '"' + (i === act ? ' class="on"' : "") + ">" + esc(s[3]) + "</span>"; }).join("") + "</div></div>";
+        return '<span style="flex:' + s[2] + ';text-align:left">' + (i ? s[0].toFixed(2) + " ft" : "") + "</span>"; }).join("") + "</div></div>";
   }
 
   /* NWS rain forecast (data job: scripts/nws_forecast.py). Shown on creek cards when FORECAST_PUBLIC = 1 (staff view
@@ -209,7 +212,8 @@
     if (!p || !sig.trend) return esc(T("verdict_offline"));
     var th = lvls(g), at = null;
     th.forEach(function (t) { if (p[1] >= t.value) at = t; });
-    var name = !th.length ? T("no_flood_level_title") : at ? at.name : T("status_normal");
+    // the reading in feet, not a level name: the creek's status is said once, above (staff 2026-12-28)
+    var name = p[1].toFixed(2) + " ft" + (th.length ? "" : " (" + T("no_flood_level_title").toLowerCase() + ")");
     return '<span class="nw">' + esc(name) + '</span> · <span class="nw">' + trendText(sig, true) + "</span>";
   }
   /* A creek with no alert (or a gauge out of service), as one row (staff, 2026-11-02: a simpler Creeks page): its name,
@@ -288,9 +292,7 @@
       "<h4>" + esc(T("howto_alerts_h")) + "</h4><ul>" +
       ["likely", "ready", "alert", "none"].map(function (k) {
         return "<li>" + icon(k) + esc(T("howto_" + k)) + "</li>"; }).join("") + "</ul>" +
-      "<h4>" + esc(T("howto_levels_h")) + "</h4><p>" + esc(T("howto_levels")) + "</p><ul class=\"cs-howlv\">" +
-      [["status_normal", "howto_lv_normal"], ["lv_monitoring", "home_reason_monitoring"], ["lv_watch", "home_reason_watch"], ["lv_warning", "home_reason_warning"]].map(function (x) {
-        return "<li><b>" + esc(T(x[0])) + ":</b> " + esc(T(x[1])) + "</li>"; }).join("") + "</ul>" +
+      "<h4>" + esc(T("howto_levels_h")) + "</h4><p>" + esc(T("howto_levels")) + "</p>" +   // no list of level names (one status per creek, 2026-12-28)
       "<p>" + esc(T("howto_band")) + "</p>" +
       "<h4>" + esc(T("howto_trend_h")) + "</h4><p>" + esc(T("howto_trend")) + "</p>" +
       "<h4>" + esc(T("howto_rain_h")) + "</h4><p>" + esc(T("howto_rain")) + "</p>" +
