@@ -75,9 +75,10 @@
     rs = rs.filter(function (r) { return !(oos && r.code === "why_gauge_offline"); });
     rs.sort(function (a, b) { return (/^why_trigger/.test(b.code) ? 1 : 0) - (/^why_trigger/.test(a.code) ? 1 : 0); });
     var reasons = rs.map(reason).filter(Boolean);
-    // a rain + tide trigger with the creek gauge below its levels (staff 2026-12-26, Belmont: "Flooding likely" over a
-    // "Normal, falling" creek level read as a contradiction): say why the two can differ
-    if (rs.some(function (r) { return r.code === "why_trigger_tide"; }) && !st.level && key === "likely") reasons.push(T("why_trigger_tide_level"));
+    // a rain + tide trigger with the creek gauge below Flood Warning (staff 2026-12-26, Belmont: "Flooding likely" over a
+    // "Normal, falling" creek level read as a contradiction; 2026-12-28: the same over "Flood Monitoring", so any level
+    // below Warning): say why the two can differ
+    if (rs.some(function (r) { return r.code === "why_trigger_tide"; }) && (st.level || 0) < 3 && key === "likely") reasons.push(T("why_trigger_tide_level"));
     if (oos && key === "offline") { var sw = stillWatching(data, c); if (sw) reasons.push(sw); }
     if (late && st.key && st.key !== "none") reasons.unshift(T("verdict_" + st.key) + " at " + clock(data.generated) + ", the last update.");
     // "Since 1:40 PM · before that: Stay alert" (the data job keeps when each status started)
