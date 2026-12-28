@@ -394,10 +394,10 @@
 </main>
 
 
-<script src="lookups.js?v=20261228b"></script>
-<script src="severity.js?v=20261228b"></script>
-<script src="creek_status.js?v=20261228b"></script>
-<script src="hero.js?v=20261228b"></script>
+<script src="lookups.js?v=20261228c"></script>
+<script src="severity.js?v=20261228c"></script>
+<script src="creek_status.js?v=20261228c"></script>
+<script src="hero.js?v=20261228c"></script>
 <script>
 /* ===================== CONFIG ===================== */
 // Creeks, gauges and flood thresholds come from the data file (lookups/creeks.csv, creek_gauges.csv, thresholds.csv).
@@ -1078,6 +1078,8 @@ function staffReadings(c, st, now) {
       return;
     }
     var lv = !th.length ? '<span class="sm" style="display:inline">levels not set</span>'
+      : (window.CREEK_STATUS && CREEK_STATUS.tideTrig && CREEK_STATUS.tideTrig(c)) ? esc(s.next ? LK.text("lv_below_next", { ft: (s.next.value - s.last.v).toFixed(2) }) : LK.text("lv_above_top")) +   // Belmont: one status per creek (2026-12-28)
+        '<span class="sm blk">' + esc(LK.text("key_flood_levels")) + ": " + th.map(function (t) { return t.value.toFixed(2); }).join(" · ") + " ft</span>"
       : '<span class="lvw l' + (s.lvl ? s.lvl.level : 0) + '">' + (s.lvl ? lvIcon(s.lvl.level) : "") + esc(s.lvl ? s.lvl.name.replace(/^Flood | Flood Stage$/g, "") : LK.text("status_normal")) + "</span>" +
         (s.next ? " · " + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) : "") +
         '<span class="sm blk">' + th.map(function (t) { return esc(t.name.replace(/^Flood | Flood Stage$/g, "")) + " " + t.value.toFixed(2); }).join(" · ") + " ft</span>";
@@ -1321,6 +1323,25 @@ if (D.sel !== "all" && !(history.state && history.state.v)) {   // opened straig
 }
 
 /* ---------- graphs: rain, each gauge's stage, and the tide on one time axis ---------- */
+/* A creek's rain + tide (or rain) trigger on its creek-level graph (staff 2026-12-28: "some simple call out regarding the
+   combined trigger"): while the trigger sets "Flooding likely", the time since it was met is shaded, with one label
+   ("4-hour rain + high tide met since 1:12 PM: Flooding likely"), so a level below its flood lines doesn't read as safe.
+   options.plugins.trigSpan = { from, to (hours from now), label }. */
+var trigSpan = {
+  id: "trigSpan",
+  beforeDatasetsDraw: function (c) {
+    var o = c.options.plugins.trigSpan; if (!o) return;
+    var xs = c.scales.x, ys = c.scales.y, ctx = c.ctx, a = Math.max(xs.left, xs.getPixelForValue(o.from)), b = Math.min(xs.right, xs.getPixelForValue(o.to));
+    if (!(b > a)) return;
+    ctx.save(); ctx.fillStyle = "rgba(198,40,40,0.12)"; ctx.fillRect(a, ys.top, b - a, ys.bottom - ys.top);
+    ctx.strokeStyle = "rgba(198,40,40,0.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a, ys.top); ctx.lineTo(a, ys.bottom); ctx.stroke();
+    ctx.font = "bold 12px Arial, sans-serif"; ctx.textBaseline = "top";
+    var w = ctx.measureText(o.label).width + 8, x = b - w;   // ends at the span's right edge where it fits
+    if (x < xs.left + 2) x = xs.left + 2; if (x + w > xs.right) x = xs.right - w;
+    ctx.globalAlpha = 0.95; ctx.fillStyle = refCss("--card") || "#fff"; ctx.fillRect(x, ys.top + 2, w, 16); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#b71c1c"; ctx.fillText(o.label, x + 4, ys.top + 4); ctx.restore();
+  }
+};
 var nowLine = {
   id: "nowLine",
   afterDatasetsDraw: function (ch) {
@@ -1492,7 +1513,7 @@ function drawCharts(st, now) {
   }
   function put(id, cfg) {
     if (D.charts[id]) { D.charts[id].data = cfg.data; D.charts[id].options = cfg.options; D.charts[id].update("none"); }
-    else D.charts[id] = new Chart($(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [refMarks, nowLine, fcBands] });
+    else D.charts[id] = new Chart($(id), { type: cfg.type || "line", data: cfg.data, options: cfg.options, plugins: [trigSpan, refMarks, nowLine, fcBands] });
   }
   // rain: hourly totals, one graph per gauge on the same scale
   // every bin (an hour, or 15 min on the short ranges), dry ones as 0, so a bar is one bin wide at any zoom. The bins
@@ -1542,11 +1563,16 @@ function drawCharts(st, now) {
     var so = base(!c.tide && i === st.stages.length - 1); so.scales.y = yScale(0, Math.ceil(smax / stp) * stp, stp);
     so.scales.y.ticks.callback = function (v) { return +v.toFixed(2) + " ft"; };
     var PVg = window.CREEK_STATUS && window.CREEK_STATUS.preview;   // staff preview: each level's name on its line, so the key can leave them out
+    // a creek with a rain + high tide trigger (Belmont): one status per creek, so its lines are flood levels in feet, no
+    // level name or icon (staff 2026-12-28); every other creek keeps the named lines
+    var rdg = (window.CREEK_STATUS && CREEK_STATUS.tideTrig && CREEK_STATUS.tideTrig(c));
     var sets = shown.map(function (t) { var lv = PVg && t.level <= 4;
-      return { label: t.name, refLabel: PVg ? t.name.replace(/^Flood | Flood Stage$/g, "") + " " + t.value.toFixed(2) : undefined, refIcon: lv ? LV_ICON[t.level] : undefined,
+      return { label: rdg ? "Flood level" : t.name, refLabel: PVg ? (rdg ? t.value.toFixed(2) + " ft" : t.name.replace(/^Flood | Flood Stage$/g, "") + " " + t.value.toFixed(2)) : undefined, refIcon: lv && !rdg ? LV_ICON[t.level] : undefined,
         data: [{ x: H(x0), y: t.value }, { x: H(x1), y: t.value }], borderColor: lv ? lvColor(t.level) : t.color, borderWidth: lv ? (t.level >= 3 ? 3 : 2) : 1.5,
         borderDash: lv ? LV_DASH[t.level] : [5, 3], pointRadius: 0, pointHoverRadius: 0 }; });
     sets.push({ label: "Stage (ft)", data: sp, borderColor: ink, backgroundColor: "rgba(26,58,92,0.12)", borderWidth: 2, pointRadius: 0, fill: "origin" });
+    var cst = c.status || {}, trg = cst.key === "likely" && cst.trigger && (cst.reasons || []).some(function (r) { return /^why_trigger/.test(r.code); });
+    if (PVg && trg && cst.since) so.plugins.trigSpan = { from: H(parseLocal(cst.since)), to: 0, label: LK.text("trig_span", { trigger: cst.trigger.label || "Trigger", time: fTime(parseLocal(cst.since)) }) };
     put("chStage" + i, { data: { datasets: sets }, options: so });
   });
   // tide: measured + predicted
@@ -1572,6 +1598,8 @@ function drawCharts(st, now) {
   }
   rangeBar();
   var seen = {}, key = "", PVk = window.CREEK_STATUS && window.CREEK_STATUS.preview;
+  var rdk = (window.CREEK_STATUS && CREEK_STATUS.tideTrig && CREEK_STATUS.tideTrig(c));
+  if (PVk && rdk && c.stages.some(function (g) { return (g.thresholds || []).length; })) key += "<span><i style='border-top:2px dashed var(--muted)'></i>" + esc(LK.text("key_flood_levels")) + "</span>";
   if (!PVk) c.stages.forEach(function (g) { (g.thresholds || []).forEach(function (t) { if (!seen[t.name]) { seen[t.name] = 1;
     key += "<span><i style='border-top:2px dashed " + t.color + "'></i>" + esc(t.name.replace(/^Flood | Flood Stage$/g, "")) + "</span>"; } }); });
   $("key").innerHTML = !c.tide ? key : key + "<span><i style='border-top:3px solid #1e88e5'></i>Measured tide</span>" +
@@ -1625,11 +1653,13 @@ function fillTiles(st, now) {
     if (!s.last || s.quiet) { set("tlStage" + i, "off", '<span class="tv">' + (s.last ? s.last.v.toFixed(2) : "–") + '<small> ft</small></span><span class="tw">Not reporting</span>' +
       (s.last ? '<span class="tx">since ' + esc(whenT(s.last.t)) + "</span>" : "")); return; }
     var lv = s.lvl ? Math.min(4, s.lvl.level) : 0, arrow = { fast: "↑↑", rising: "↑", steady: "→", falling: "↓" }[sig.trend] || "";
-    var word = !th.length ? "" : s.lvl ? s.lvl.name.replace(/^Flood | Flood Stage$/g, "") : LK.text("status_normal");
-    set("tlStage" + i, !th.length ? "" : "l" + lv, '<span class="tv">' + s.last.v.toFixed(2) + "<small> ft " + arrow + "</small></span>" +
-      (word ? '<span class="tw">' + (s.lvl ? lvIcon(s.lvl.level) : "") + esc(word) + "</span>" : '<span class="tx">' + esc(LK.text(D.creek.creeks_readings && readingsOnly(st.c) ? "more_creeks_badge" : "no_flood_level_title")) + "</span>") +
+    var rdt = (window.CREEK_STATUS && CREEK_STATUS.tideTrig && CREEK_STATUS.tideTrig(c));   // Belmont: the reading only, no level word or color (one status per creek, 2026-12-28)
+    var word = !th.length || rdt ? "" : s.lvl ? s.lvl.name.replace(/^Flood | Flood Stage$/g, "") : LK.text("status_normal");
+    set("tlStage" + i, !th.length || rdt ? "" : "l" + lv, '<span class="tv">' + s.last.v.toFixed(2) + "<small> ft " + arrow + "</small></span>" +
+      (word ? '<span class="tw">' + (s.lvl ? lvIcon(s.lvl.level) : "") + esc(word) + "</span>" : rdt && th.length ? "" : '<span class="tx">' + esc(LK.text(D.creek.creeks_readings && readingsOnly(st.c) ? "more_creeks_badge" : "no_flood_level_title")) + "</span>") +
       (sig.trend === "fast" || sig.rising_fast ? '<span class="tt"><b>' + esc(LK.text("trend_fast")) + "</b>" + ((window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null) ? " · " + (window.CREEK_STATUS && CREEK_STATUS.riseText ? CREEK_STATUS.riseText(sig) : null) : sig.ft_per_hr > 0 ? " · +" + sig.ft_per_hr.toFixed(1) + " ft/hr" : "") + "</span>" : "") +   // same words as the kiosk tile
-      (s.next && th.length ? '<span class="tt">' + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) + "</span>" : "") +
+      (rdt && th.length ? '<span class="tt">' + esc(s.next ? LK.text("lv_below_next", { ft: (s.next.value - s.last.v).toFixed(2) }) : LK.text("lv_above_top")) + "</span>" :
+        s.next && th.length ? '<span class="tt">' + (s.next.value - s.last.v).toFixed(2) + " ft below " + esc(s.next.name.replace(/^Flood | Flood Stage$/g, "")) + "</span>" : "") +
       '<span class="tt">' + healthLine(c, s) + "</span>");
   });
   st.rains.forEach(function (r, i) {
