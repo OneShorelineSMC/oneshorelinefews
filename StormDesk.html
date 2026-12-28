@@ -108,6 +108,34 @@
   .days td b, .days td span { display: block; white-space: nowrap; }
   .days td .dr { font-size: 15px; font-weight: 700; color: var(--ink); }
   .days td.fl { border-color: var(--l2s, #d9661f); background: var(--l2bg); }
+  /* at a glance (staff 2026-12-28: "do we have the right summary content at top? summarize bayside vs coast early"):
+     the situation now, the next 3 days on the Bayside and the Coast, and one row per creek that jumps to its card */
+  .sum h2 { margin-bottom: 6px; }
+  .sum .now { font-size: 15px; margin: 0 0 8px; }
+  .sum .areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  @media (max-width: 760px) { .sum .areas { grid-template-columns: 1fr; } }
+  .sum .area { border-left: 4px solid var(--bay); padding: 2px 0 2px 10px; }
+  .sum .area.coast { border-left-color: #6d8f3a; }
+  .sum .area h3 { margin: 0 0 2px; font-size: 14px; color: var(--ink); }
+  .sum .area .ln { margin: 2px 0; }
+  .glw { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+  table.gl { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+  table.gl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.gl td { padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.gl tr.grp td { background: var(--soft); font-weight: 700; color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  table.gl td:first-child { position: sticky; left: 0; background: var(--card); white-space: nowrap; }
+  table.gl tr.grp td:first-child { background: var(--soft); }
+  table.gl a { color: var(--link); font-weight: 600; }
+  /* phones: each creek as a short stacked block (name and status, level, rain, forecast, next heavy rain) */
+  @media (max-width: 640px) {
+    table.gl { min-width: 0; } table.gl thead { display: none; }
+    table.gl tr { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; padding: 7px 2px; border-top: 1px solid var(--line); }
+    table.gl tr.grp { display: block; padding: 0; } table.gl tr.grp td { display: block; }
+    table.gl td { border: 0; padding: 1px 0; position: static; background: none; }
+    table.gl td:nth-child(3), table.gl td:nth-child(6) { grid-column: 1 / -1; }
+    table.gl td:nth-child(2) { justify-self: end; } table.gl td:nth-child(5) { text-align: right; white-space: nowrap; }
+    table.gl td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-size: 12.5px; }
+  }
   /* radar card (staff 2026-12-27): NEXRAD loop with our gauges on top; folds, and loads nothing until opened */
   details.radar > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   details.radar > summary::-webkit-details-marker { display: none; }
@@ -164,6 +192,7 @@
 </nav>
 <main>
   <p class="sm" id="upd" style="margin:0">Loading…</p>
+  <section class="card sum" id="sum" aria-labelledby="sumH"><h2 id="sumH">At a glance</h2><div id="sumBody">Loading…</div></section>
   <div id="ncards"></div>
   <div class="strip">
     <div class="card"><h2>OneRain alarm rules <a href="https://oneshorelineearlywarning.onerain.com/administration/alarm/" target="_blank" rel="noopener">OneRain alarms ↗</a></h2>
@@ -171,7 +200,7 @@
       <div id="rules">Loading…</div></div>
     <div class="card"><h2>Not reporting</h2><div id="out">Loading…</div>
       <h2 style="margin-top:12px">Tide now and next high</h2><div id="tide">Loading…</div></div>
-    <div class="card"><h2>Road closures <a href="StormTracker.html">Storm tracker ›</a></h2><div id="roads">Loading…</div>
+    <div class="card" id="roadsCard"><h2>Road closures <a href="StormTracker.html">Storm tracker ›</a></h2><div id="roads">Loading…</div>
       <h2 style="margin-top:12px">Other screens</h2>
       <div class="btns"><a class="btn" id="sensa" href="#" target="_blank" rel="noopener" hidden>Sensaphone ↗</a>
         <a class="btn" href="StormTracker.html">This storm so far</a><a class="btn" href="TideTracker.html">Tide season</a><a class="btn" href="RainForecast.html">AQPI forecast</a><a class="btn" href="Creeks.html?preview=1">Creeks (staff)</a><a class="btn" href="ShorelineKiosk.html?preview=1">EOC kiosk</a></div>
@@ -305,6 +334,7 @@ function renderOut() {
       return !p || Date.now() - pd(p[2]) > 45 * 60000; });
     if (q.length) L.push("SFCJPA Palo Alto: " + q.map(function (k) { return { waverley: "Waverley", pope_chaucer: "Pope-Chaucer", west_bayshore: "West Bayshore", mayfield_tide: "Mayfield tide" }[k]; }).join(", "));
   }
+  OUTN = L.length;
   $("out").innerHTML = L.length ? '<ul class="l">' + L.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : '<p class="sm" style="margin:0">Every gauge on the dashboard is reporting.</p>';
 }
 function renderTide() {
@@ -343,6 +373,10 @@ function rainLine(c) {
   w.sort(function (x, y) { return y.b - x.b; }); var x = w[0];
   return "<div class='ln'>Rain" + (w.length > 1 ? " (wettest, " + esc(x.g.label) + ")" : "") + ": <b>" + inch(x.a) + "</b> in last hr · " + inch(x.b) + " in 3 hr · " + inch(x.d) + " in 24 hr</div>";
 }
+// The day cards' "Heavy possible" days, named in the headline so the two agree (staff 2026-12-28)
+function outlookHeavy(c) { var dd = dayData(c); if (!dd) return "";
+  var hot = dd.order.filter(function (k) { return dd.D[k].flag === "6h"; }).map(function (k) { var d = dd.D[k]; return (k === dayKeyOf(dd.now) ? "later today" : new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })) + " " + span6(d.hiT, d.hiT + 216e5); });
+  return hot.length ? " The 6-hour outlook's high end reaches Heavy: " + hot.join(", ") + " (day cards below)." : ""; }
 function nextLines(c) {
   var e = R && R.creeks && R.creeks[c.id]; if (!e) return "<div class='ln sm'>No AQPI forecast for this creek.</div>";
   var h = [], t = e.totals || {};
@@ -352,7 +386,7 @@ function nextLines(c) {
     h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
       (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + (b.years < 10 ? b.years.toFixed(1) : Math.round(b.years)) + "-year storm)</span>" : "") + "</div>");
   });
-  if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast.</div>");
+  if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast." + outlookHeavy(c) + "</div>");
   var tr = (c.rain_triggers || []).filter(function (x) { return x.high_tide && x.tide_min != null; })[0];
   if (tr) h.push(ruleForecast(e, tr));
   return h.join("");
@@ -405,12 +439,15 @@ function graph(c) {
   var ts = c.tide === "9414750" || c.tide === 9414750 ? TIDE.alaP : c.tide === "9414523" || c.tide === 9414523 ? TIDE.rwcP : null;
   if (ts && ts.length) {
     g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Bay tide, predicted · ft NAVD88 (' + (ts === TIDE.alaP ? "Alameda" : "Redwood City") + ")</text>"); y += 14;
-    y += 6; var h2 = 40, tp = ts.filter(function (p) { return p.t >= t0 - H && p.t <= t1 + H; }), tv = tp.map(function (p) { return p.v; }), a = Math.min.apply(null, tv), b = Math.max.apply(null, tv);
+    y += 14; var h2 = 40, tp = ts.filter(function (p) { return p.t >= t0 - H && p.t <= t1 + H; }), tv = tp.map(function (p) { return p.v; }), a = Math.min.apply(null, tv), b = Math.max.apply(null, tv);
     var Y2 = function (v) { return y + h2 - (v - a) / ((b - a) || 1) * h2; };
     g.push('<polyline class="tide" points="' + tp.map(function (p) { return x(Math.min(Math.max(p.t, t0), t1)).toFixed(1) + "," + Y2(p.v).toFixed(1); }).join(" ") + '"/>');
     // each high tide's height (the higher high of the day bold), from NOAA's high/low list
-    var hl = (ts === TIDE.alaP ? TIDE.ala : TIDE.rwc) || [], lastX = -99;
-    hl.filter(function (q) { return q.type === "H" && q.t >= t0 && q.t <= t1; }).forEach(function (q) { var xx = x(q.t); if (xx - lastX < 34) return; lastX = xx;
+    // labels too close to fit (two highs about 11 hours apart, on a phone): the higher one wins, so the label matches the
+    // "next high" on the day card (staff 2026-12-28; was: the earlier one)
+    var hl = (ts === TIDE.alaP ? TIDE.ala : TIDE.rwc) || [], kept = [];
+    hl.filter(function (q) { return q.type === "H" && q.t >= t0 && q.t <= t1; }).sort(function (p, q) { return q.v - p.v; }).forEach(function (q) { var xx = x(q.t);
+      if (kept.some(function (k) { return Math.abs(k - xx) < 26; })) return; kept.push(xx);
       g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + Y2(q.v).toFixed(1) + '" r="2.5" fill="var(--tide)"/><text x="' + xx.toFixed(1) + '" y="' + (Y2(q.v) - 4).toFixed(1) + '" text-anchor="middle"' + (q.v >= b - 0.6 ? ' class="pl"' : "") + ">" + q.v.toFixed(1) + "</text>"); });
     g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + b.toFixed(1) + '</text><text x="' + (L - 4) + '" y="' + (y + h2) + '" text-anchor="end">' + a.toFixed(1) + "</text>");
     y += h2 + 10;
@@ -451,28 +488,40 @@ function graph(c) {
    while it lasts, then the 6-hour outlook's middle), the high end (the outlook's 1 in 10 chance of more, the wettest 6
    hours), the day's highest tide, and a flag: Belmont where the forecast could meet alarm #34 (0.42 in in 4 hours with
    the tide at 6.32 ft), others where the high end is Heavy over 6 hours. San Bruno's tide flags: its outlook page. */
+/* The day cards' 6-hour high end (staff 2026-12-28: "the results are incongruous"): each 6-hour block of the outlook
+   goes on the day it starts (a block running past midnight stays on its first day), and the card names its hours, so
+   "up to" reads as what it is, the wettest 6 hours, not the day's total. */
+function span6(a, b) { var f = function (t) { var d = new Date(t), h = +d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }) % 24;
+    return { n: h % 12 || 12, ap: h < 12 ? "AM" : "PM" }; }, x = f(a), y = f(b);
+  return x.ap === y.ap ? x.n + "–" + y.n + " " + y.ap : x.n + " " + x.ap + "–" + y.n + " " + y.ap; }
+function hiCell(d) { return d.hi > 0.004 && d.hiT != null ? "<span class='sm'>wettest 6 hr: up to " + inch(d.hi) + "</span><span class='sm'>" + span6(d.hiT, d.hiT + 216e5) + "</span>" : "<span class='sm'>wettest 6 hr: 0</span>"; }
 function dayKeyOf(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
-function days(c) {
+function dayData(c) {
   var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, st = R && R.products && R.products["60"] && R.products["60"].steps;
-  if (!E) return "";
+  if (!E) return null;
   var D = {}, order = [], now = Date.now(), H = 36e5, get = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, hiT: null, tide: null, flag: "" }; order.push(k); } return D[k]; };
   for (var i = 0; i < 11; i++) get(dayKeyOf(now + i * 864e5));
   var rrEnd = 0;
   if (E.p60 && st) E.p60.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
-  if (E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, d = D[dayKeyOf(e - 3 * H)]; if (!d || e <= now) return;
-    if (a >= rrEnd - 60000) d.mid += E.e6.p50[i] || 0;
-    var h = E.e6.p90[i] || 0; if (h > d.hi) { d.hi = h; d.hiT = a; } });
+  if (E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
+    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
+    var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts
   var hl = c.tide == 9414750 ? TIDE.ala : c.tide == 9414523 ? TIDE.rwc : null;
-  (hl || []).forEach(function (q) { if (q.type !== "H") return; var d = D[dayKeyOf(q.t)]; if (d && (!d.tide || q.v > d.tide.v)) d.tide = q; });
+  (hl || []).forEach(function (q) { if (q.type !== "H" || q.t < now) return; var d = D[dayKeyOf(q.t)]; if (d && (!d.tide || q.v > d.tide.v)) d.tide = q; });   // highs still to come (2026-12-28)
   var tr = (c.rain_triggers || []).filter(function (x) { return x.high_tide && x.tide_min != null; })[0], F6 = E.freq360 && E.freq360["1"];
   order.forEach(function (k) { var d = D[k];
     if (tr && d.hi >= tr.value - 0.005 && TIDE.rwcH) { for (var t = d.hiT; t <= d.hiT + 6 * H; t += H) { var td = TIDE.rwcH(t); if (td != null && td >= tr.tide_min - 0.005) { d.flag = "rt"; break; } } }
     if (!d.flag && F6 && d.hi >= F6) d.flag = "6h"; });
+  return { D: D, order: order, now: now };
+}
+function days(c) {
+  var dd = dayData(c); if (!dd) return "";
+  var D = dd.D, order = dd.order, now = dd.now;
   var cell = function (d) { var dt = new Date(d.k + "T12:00:00"), lab = d.k === dayKeyOf(now) ? "Rest of today" : dt.toLocaleDateString("en-US", { weekday: "short" }) + " " + dt.getDate();
-    return '<td class="' + (d.flag ? "fl" : "") + '"><b>' + lab + "</b><span class='dr'>" + inch(d.mid) + "</span><span class='sm'>up to " + inch(d.hi) + "</span>" +
-      (d.tide ? "<span class='sm'>tide " + d.tide.v.toFixed(1) + "</span>" : "") + (d.flag ? "<span class='" + (d.flag === "rt" ? "hot" : "warn") + "'>" + (d.flag === "rt" ? "#34 possible" : "Heavy possible") + "</span>" : "") + "</td>"; };
+    return '<td class="' + (d.flag ? "fl" : "") + '"><b>' + lab + "</b><span class='dr'>" + inch(d.mid) + "</span>" + hiCell(d) +
+      (d.tide ? "<span class='sm'>" + (d.k === dayKeyOf(now) ? "next high " : "tide ") + d.tide.v.toFixed(1) + "</span>" : "") + (d.flag ? "<span class='" + (d.flag === "rt" ? "hot" : "warn") + "'>" + (d.flag === "rt" ? "#34 possible" : "Heavy possible") + "</span>" : "") + "</td>"; };
   return '<p class="dh">Next 11 days, one card per calendar day</p><div class="days"><table><tr>' + order.map(function (k) { return cell(D[k]); }).join("") + "</tr></table></div>" +
-    "<p class='sm' style='margin:2px 0 0'>Each day: expected rain (in), the high end in any 6 hours (1 in 10 chance of more), the highest tide (ft NAVD88)." +
+    "<p class='sm' style='margin:2px 0 0'>Each day: expected rain (in; the hourly forecast while it lasts, then the 6-hour outlook's middle); the wettest 6-hour block that starts that day, at the high end (1 in 10 chance of more), with its hours; the highest tide still to come (ft NAVD88)." +
     (c.id === "sanbruno" ? ' Tide flags for San Bruno: <a href="SanBrunoOutlook.html">San Bruno outlook ›</a>' : "") + "</p>";
 }
 /* The active storm at this creek (staff 2026-12-26: "add the AEPs"): from the Storm Tracker's open storm. For each rain
@@ -675,9 +724,96 @@ Array.prototype.forEach.call(document.querySelectorAll(".rctl button[data-v]"), 
 document.addEventListener("visibilitychange", function () { if (document.hidden) { clearInterval(RD.timer); RD.timer = null; } else if (RD.map && $("radar").open) { rRefresh(); if (RD.playing) rPlay(true); } });
 setInterval(rRefresh, 60000);
 
+/* At a glance (staff 2026-12-28). Built only from what the rest of the page already shows, with the same rules:
+   - Now: creek statuses (the four creeks with established thresholds), rising fast, rain in the last hour, gauges out, closures.
+   - Next 3 days, Bayside and Coast (a creek with a Bay tide station is Bayside; the four coast creeks have none):
+     AQPI's 24-hour and 3-day totals (the range across the area's creeks), the hourly forecast's heavy spans (creeks that
+     share a span on one line), the 6-hour outlook's "Heavy possible" days after the hourly forecast ends (the day cards'
+     rule), Belmont's #34 where the day cards flag it, and on the Bayside the highest predicted tide in 3 days and the
+     tide during each heavy span (rain near a high tide is what flooded Shoreway and South San Francisco on Dec 26).
+   - One row per creek, Bayside then Coast, the most concerning first; the name jumps to the creek's card. */
+var OUTN = 0;
+function sideOf(c) { return c.tide ? "bay" : "coast"; }
+function sev(c) { return PUBLIC4.indexOf(c.id) < 0 ? 0 : { likely: 4, ready: 3, alert: 2, offline: 1 }[c.status && c.status.key] || 0; }
+function heavySpans(c) { var e = R && R.creeks && R.creeks[c.id];
+  return ((e && e.heavy) || []).filter(function (b) { return Date.parse(b.end) >= Date.now(); }).map(function (b) { return { a: Date.parse(b.start), z: Date.parse(b.end), lv: b.level || 1 }; }); }
+function hourlyEnd() { var st = R && R.products && R.products["60"] && R.products["60"].steps; return st && st.length ? Date.parse(st[st.length - 1]) : 0; }
+function outlookDays(c, flag) {   // day-card flags after the hourly forecast ends ("6h" Heavy possible, "rt" Belmont #34 possible)
+  var dd = dayData(c), he = hourlyEnd(); if (!dd) return [];
+  return dd.order.map(function (k) { return dd.D[k]; }).filter(function (d) { return d.flag === flag && (flag === "rt" || d.hiT >= he - 60000); }); }
+function tideMax(st, a, z) {   // highest hourly prediction between a and z at a station (TIDE.alaP / rwcP), or null
+  var P = st == 9414750 ? TIDE.alaP : st == 9414523 ? TIDE.rwcP : null, m = null;
+  (P || []).forEach(function (p) { if (p.t >= a - 18e5 && p.t <= z + 18e5 && (m == null || p.v > m)) m = p.v; }); return m; }
+function wettestNow(c) { var m = null; (c.rain || []).concat(c.rain_support || []).forEach(function (g) { var v = total(g.key, 60); if (v != null && (m == null || v > m)) m = v; }); return m; }
+function rng(a) { a = a.filter(function (x) { return x != null; }); if (!a.length) return "–"; var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a);
+  return inch(lo) === inch(hi) ? inch(lo) : inch(lo) + "–" + inch(hi); }
+function shortName(c) { return c.name.replace(/ (Creek|Channel)$/, ""); }
+function dayName(t) { return t >= Date.now() && dayKeyOf(t) === dayKeyOf(Date.now()) ? "today" : new Date(t).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }); }
+function areaBlock(side, list) {
+  if (!list.length) return "";
+  var h = [], E = function (c) { return (R && R.creeks && R.creeks[c.id] && R.creeks[c.id].totals) || {}; };
+  h.push("<div class='ln'>Rain: <b>" + rng(list.map(function (c) { return E(c)["24"]; })) + " in</b> next 24 hr · " + rng(list.map(function (c) { return E(c)["72"]; })) + " in 3 days <span class='sm'>(AQPI, range across " + list.length + " creeks)</span></div>");
+  // hourly forecast's heavy spans, creeks that share a span together
+  var G = {}, order = [];
+  list.forEach(function (c) { heavySpans(c).forEach(function (s2) { var k = s2.a + "|" + s2.z; if (!G[k]) { G[k] = { a: s2.a, z: s2.z, lv: 0, cs: [] }; order.push(k); } G[k].lv = Math.max(G[k].lv, s2.lv); if (G[k].cs.indexOf(c) < 0) G[k].cs.push(c); }); });
+  order.sort(function (x, y) { return G[x].a - G[y].a; }).forEach(function (k) { var g = G[k];
+    var td = side === "bay" ? g.cs.map(function (c) { return tideMax(c.tide, g.a, g.z); }).filter(function (v) { return v != null; }) : [];
+    h.push("<div class='ln'><span class='" + (g.lv >= 3 ? "hot" : "warn") + "'>" + (LV[g.lv] || "Heavy") + "</span> " + dclk(g.a) + "–" + clk(g.z) + ": " + g.cs.map(function (c) { return esc(shortName(c)); }).join(", ") +
+      (td.length ? " <span class='sm'>· tide then up to " + Math.max.apply(null, td).toFixed(1) + " ft</span>" : "") + "</div>"); });
+  if (!order.length) h.push("<div class='ln sm'>No heavy rain in the hourly forecast" + (hourlyEnd() ? " (to " + dclk(hourlyEnd()) + ")" : "") + ".</div>");
+  // the 6-hour outlook, after the hourly forecast
+  var O = {}; list.forEach(function (c) { outlookDays(c, "6h").forEach(function (d) { var k = d.hiT; (O[k] = O[k] || []).push(c); }); });
+  var ok = Object.keys(O).map(Number).sort(function (a, b) { return a - b; });
+  if (ok.length) h.push("<div class='ln'><span class='warn'>Heavy possible</span> <span class='sm'>(6-hour outlook)</span> " + ok.slice(0, 3).map(function (k) { return dayName(k) + " " + span6(k, k + 216e5) + ": " + O[k].map(function (c) { return esc(shortName(c)); }).join(", "); }).join("; ") + "</div>");
+  // Belmont #34 on the forecast (the day cards' flag)
+  list.forEach(function (c) { var r34 = outlookDays(c, "rt"); if (r34.length) h.push("<div class='ln'><span class='hot'>#34 possible</span> " + esc(shortName(c)) + ": " + r34.map(function (d) { return dayName(d.hiT) + " " + span6(d.hiT, d.hiT + 216e5); }).join(", ") + " <span class='sm'>(rain + Redwood City tide alarm)</span></div>"); });
+  // Bayside: the highest tide in 3 days at the area's stations
+  if (side === "bay") { var t3 = Date.now() + 3 * 864e5, best = [];
+    [["Alameda", TIDE.ala], ["Redwood City", TIDE.rwc]].forEach(function (x) { var q = (x[1] || []).filter(function (p) { return p.type === "H" && p.t > Date.now() && p.t <= t3; }).sort(function (p, q2) { return q2.v - p.v; })[0];
+      if (q) best.push(q.v.toFixed(1) + " ft " + dclk(q.t) + " (" + x[0] + ")"); });
+    if (best.length) h.push("<div class='ln'>Highest tide in 3 days: " + best.join(" · ") + " <span class='sm'>ft NAVD88, NOAA predictions</span></div>"); }
+  return "<div class='area" + (side === "coast" ? " coast" : "") + "'><h3>" + (side === "bay" ? "Bayside" : "Coast") + " <span class='sm'>(" + list.map(function (c) { return esc(shortName(c)); }).join(", ") + ")</span></h3>" + h.join("") + "</div>";
+}
+function glanceRow(c) {
+  var k = c.status && c.status.key, raw = PUBLIC4.indexOf(c.id) < 0;
+  var badge = raw ? pill("raw", "raw data") : k === "offline" ? pill("off", "Not reporting") : !k || k === "none" ? pill("ok", T("verdict_none", "No alerts")) : pill(k, T("verdict_" + k, k));
+  var g = (c.stages || [])[0], s = g && sens(g.key), p = s && s.latest, lvl = "–";
+  if (p) { var v = p[1], th = g.thresholds || [], nx = th.filter(function (t) { return v < t.value; })[0], ab = th.filter(function (t) { return v >= t.value; }).pop(), sg = s.signals || {};
+    lvl = "<b>" + v.toFixed(2) + " ft</b>" + (sg.rising_fast ? " <span class='fast'>rising fast</span>" : "") + (ab ? " <span class='hot'>above " + esc(ab.name) + "</span>" : nx ? " <span class='sm'>" + (nx.value - v).toFixed(1) + " below " + esc(nx.name) + "</span>" : "") +
+      (Date.now() - utc(p) > 3 * 36e5 ? " <span class='sm'>(" + ago(utc(p)) + ")</span>" : ""); }
+  var e = R && R.creeks && R.creeks[c.id], t = (e && e.totals) || {}, hs = heavySpans(c)[0], o6 = outlookDays(c, "6h")[0], r34 = outlookDays(c, "rt")[0];
+  var nxt = hs ? "<span class='" + (hs.lv >= 3 ? "hot" : "warn") + "'>" + (LV[hs.lv] || "Heavy") + "</span> " + dclk(hs.a) + "–" + clk(hs.z) :
+    o6 ? "<span class='warn'>Heavy possible</span> " + dayName(o6.hiT) + " " + span6(o6.hiT, o6.hiT + 216e5) : "<span class='sm'>no heavy rain forecast</span>";
+  if (r34) nxt += "<div><span class='hot'>#34 possible</span> " + dayName(r34.hiT) + "</div>";
+  return "<tr><td><a href='#crk_" + esc(c.id) + "' data-jump='" + esc(c.id) + "'>" + esc(shortName(c)) + "</a></td><td>" + badge + "</td><td>" + lvl + "</td><td data-l='Rain last hr'>" + inch(wettestNow(c)) + "</td><td data-l='Forecast 24 hr · 3 d'>" + inch(t["24"]) + " · " + inch(t["72"]) + "</td><td>" + nxt + "</td></tr>";
+}
+function renderGlance() {
+  if (!C) return;
+  var all = allCreeks(), now = [];
+  // now
+  var al = all.filter(function (c) { return sev(c) >= 2; }).sort(function (a, b) { return sev(b) - sev(a); });
+  now.push(al.length ? al.map(function (c) { return pill(c.status.key, T("verdict_" + c.status.key, c.status.key)) + " " + esc(shortName(c)); }).join(" ") : pill("ok", "No creek alerts"));
+  var rf = all.filter(function (c) { return (c.stages || []).some(function (g) { var x = sens(g.key); return x && x.signals && x.signals.rising_fast; }); });
+  if (rf.length) now.push("<span class='fast'>Rising fast:</span> " + rf.map(function (c) { return esc(shortName(c)); }).join(", "));
+  var wet = all.filter(function (c) { var v = wettestNow(c); return v != null && v >= 0.01; });
+  now.push(wet.length ? "Rain in the last hour: " + wet.map(function (c) { return esc(shortName(c)) + " " + inch(wettestNow(c)); }).join(", ") : "No rain at our gauges in the last hour");
+  if (OUTN) now.push(OUTN + " gauge" + (OUTN > 1 ? "s" : "") + " not reporting");
+  var nRoads = ROADS ? (ROADS.active || []).length : 0; if (ROADS) now.push(nRoads ? "<a href='#roadsCard'>" + nRoads + " road closure" + (nRoads > 1 ? "s" : "") + "</a>" : "no road closures");
+  // next 3 days by area, and the table
+  var by = function (side) { return all.filter(function (c) { return sideOf(c) === side; }).sort(function (a, b) {
+    var ha = heavySpans(a)[0], hb = heavySpans(b)[0], ta = (R && R.creeks && R.creeks[a.id] && R.creeks[a.id].totals || {})["72"] || 0, tb = (R && R.creeks && R.creeks[b.id] && R.creeks[b.id].totals || {})["72"] || 0;
+    return sev(b) - sev(a) || (ha ? ha.a : 9e15) - (hb ? hb.a : 9e15) || tb - ta; }); };
+  var bay = by("bay"), coast = by("coast");
+  $("sumBody").innerHTML = "<p class='now'><b>Now</b> · " + now.join(" · ") + "</p>" +
+    (R ? "<div class='sm' style='margin:0 0 4px;font-weight:700;color:var(--ink)'>Next 3 days</div><div class='areas'>" + areaBlock("bay", bay) + areaBlock("coast", coast) + "</div>" : "<p class='sm'>No AQPI forecast right now.</p>") +
+    "<div class='glw'><table class='gl'><thead><tr><th>Creek</th><th>Status</th><th>Level now</th><th>Rain last hr</th><th>Forecast 24 hr · 3 days</th><th>Next heavy rain</th></tr></thead><tbody>" +
+    (bay.length ? "<tr class='grp'><td colspan='6'>Bayside</td></tr>" + bay.map(glanceRow).join("") : "") + (coast.length ? "<tr class='grp'><td colspan='6'>Coast</td></tr>" + coast.map(glanceRow).join("") : "") +
+    "</tbody></table></div><p class='sm' style='margin:6px 0 0'>Tap a creek for its card below. \"Heavy\" with times: AQPI's hourly forecast. \"Heavy possible\": the 6-hour outlook's high end, after the hourly forecast ends. Rain in inches.</p>";
+}
+$("sum").addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[data-jump]"); if (!a) return; e.preventDefault(); rJump(a.getAttribute("data-jump")); });
 function render() {
   if (!C) return;
-  renderRules(); renderOut(); renderTide(); renderRoads(); renderCreeks(); rSummary(); rGauges();
+  renderRules(); renderOut(); renderTide(); renderRoads(); renderCreeks(); renderGlance(); rSummary(); rGauges();
   $("upd").textContent = "Creek data " + (C.generated_utc ? ago(pd(C.generated_utc)) : C.generated) + (R ? " · AQPI run " + dclk(Date.parse(R.products["60"].run)) : "") + " · page checked " + clk(Date.now());
 }
 function loadTides() {

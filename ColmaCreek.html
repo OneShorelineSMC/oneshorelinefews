@@ -422,6 +422,13 @@ function stormLines(c) {
   if (!rows.length) return "";
   return "<h3 style='margin-top:6px'>This storm <span style='text-transform:none;letter-spacing:0;font-weight:400'>since " + esc(dclk(pd(o.start.replace(" ", "T") + ":00-08:00"))) + ' · <a href="StormTracker.html">record ›</a></span></h3>' + rows.join("");
 }
+// The day cards' "Heavy possible" days, named in the headline so the two agree (staff 2026-12-28); same rule as days()
+function outlookHeavy(c) { var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, F6 = E && E.freq360 && E.freq360["1"], now = Date.now();
+  if (!E || !E.e6 || !EN || !EN.steps || !F6) return "";
+  var best = {}; EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, k = dayKeyOf(Math.max(a, now)), h = E.e6.p90[i] || 0;
+    if (e <= now || e > now + 11 * 864e5) return; if (!best[k] || h > best[k].h) best[k] = { h: h, a: a }; });
+  var hot = Object.keys(best).sort().filter(function (k) { return best[k].h >= F6; }).map(function (k) { return (k === dayKeyOf(now) ? "later today" : new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })) + " " + span6(best[k].a, best[k].a + 216e5); });
+  return hot.length ? " The 6-hour outlook's high end reaches Heavy: " + hot.join(", ") + " (day cards below)." : ""; }
 function nextLines(c) {
   var e = R && R.creeks && R.creeks[c.id], h = [];
   if (!e) h.push("<div class='ln sm'>No AQPI forecast for Colma right now.</div>");
@@ -430,7 +437,7 @@ function nextLines(c) {
     (e.heavy || []).forEach(function (b) { var a = Date.parse(b.start), z = Date.parse(b.end); if (z < Date.now()) return;
       h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
         (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + yr(b.years) + " storm)</span>" : "") + "</div>"); });
-    if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast. Heavy here: " + (e.freq60 ? inch(e.freq60["1"]) + " in in an hour or " : "") + (e.freq360 ? inch(e.freq360["1"]) + " in in 6 hr" : "") + " (the 1-year storm).</div>"); }
+    if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast." + outlookHeavy(c) + " Heavy here: " + (e.freq60 ? inch(e.freq60["1"]) + " in in an hour or " : "") + (e.freq360 ? inch(e.freq360["1"]) + " in in 6 hr" : "") + " (the 1-year storm).</div>"); }
   var f = c.forecast;
   if (f && !f.error && f.next72 != null) h.push("<div class='ln'>NWS rain: " + inch(f.next24) + " in 24 hr · " + inch(f.next72) + " in 3 days" + (f.peak_in ? " <span class='sm'>(wettest 6 hr " + inch(f.peak_in) + " in from " + dclk(Date.parse(f.peak_start)) + ")</span>" : "") + "</div>");
   // the tide when the rain comes: the highest Colma tide while AQPI has rain of 0.1 in an hour or more
@@ -523,25 +530,33 @@ function graph(c) {
   return '<svg viewBox="0 0 ' + W + " " + (y + 44) + '" role="img" aria-label="Colma Creek: creek level, Bay tide and rain, the last day and the next three">' + ax.join("") + g.join("") + nowL + "</svg>" +
     '<div class="key"><span><i style="border-color:#1e88e5"></i>tide measured</span><span><i style="border-color:#e07b00;border-top-style:dotted"></i>NOAA projection</span><span><i style="border-color:var(--tide);border-top-style:dashed"></i>tide table</span><span><i style="border-color:#00897b;border-top-width:1.5px"></i>Oyster Point table</span><span><i style="border-color:var(--muted);border-top-width:1px;border-top-style:dotted"></i>MHHW ' + colMHHW().toFixed(2) + ' ft</span><span><i style="border-color:#d9661f;border-top-style:dashed"></i>1 hour of Heavy / Very heavy / Intense rain at this gauge (NOAA Atlas 14); bars colored when an hour reaches one</span></div>';
 }
+/* The day cards' 6-hour high end (staff 2026-12-28: "the results are incongruous"): each 6-hour block of the outlook
+   goes on the day it starts (a block running past midnight stays on its first day), and the card names its hours, so
+   "up to" reads as what it is, the wettest 6 hours, not the day's total. */
+function span6(a, b) { var f = function (t) { var d = new Date(t), h = +d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hour12: false }) % 24;
+    return { n: h % 12 || 12, ap: h < 12 ? "AM" : "PM" }; }, x = f(a), y = f(b);
+  return x.ap === y.ap ? x.n + "–" + y.n + " " + y.ap : x.n + " " + x.ap + "–" + y.n + " " + y.ap; }
+function hiCell(d) { return d.hi > 0.004 && d.hiT != null ? "<span class='sm'>wettest 6 hr: up to " + inch(d.hi) + "</span><span class='sm'>" + span6(d.hiT, d.hiT + 216e5) + "</span>" : "<span class='sm'>wettest 6 hr: 0</span>"; }
 function days(c) {
   var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, st = R && R.products && R.products["60"] && R.products["60"].steps;
-  var D = {}, order = [], now = Date.now(), mk = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, tide: null, op: null, flag: "" }; order.push(k); } return D[k]; };
+  var D = {}, order = [], now = Date.now(), mk = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, hiT: null, tide: null, op: null, flag: "" }; order.push(k); } return D[k]; };
   for (var i = 0; i < 11; i++) mk(dayKeyOf(now + i * 864e5));
   var rrEnd = 0;
   if (E && E.p60 && st) E.p60.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
-  if (E && E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, d = D[dayKeyOf(e - 3 * H)]; if (!d || e <= now) return;
-    if (a >= rrEnd - 60000) d.mid += E.e6.p50[i] || 0; var h = E.e6.p90[i] || 0; if (h > d.hi) d.hi = h; });
+  if (E && E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
+    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
+    var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts (2026-12-28)
   if (TD.B) TD.B.highs.forEach(function (q) { if (q.t < now) return; var d = D[dayKeyOf(q.t)]; if (!d) return; var b = bestAt(q.t), pk = b && b.src === "projection" ? peakNear(TD.B.ofs, q.t, H) : null,
     v = pk ? pk.v : b ? b.v : q.v; if (!d.tide || v > d.tide.v) d.tide = { v: v, est: b && b.src === "estimate" }; });
   (TD.op || []).forEach(function (q) { if (q.type !== "H" || q.t < now) return; var d = D[dayKeyOf(q.t)], v = q.v + OP.mllw2navd; if (d && (d.op == null || v > d.op)) d.op = v; });
   var F6 = E && E.freq360 && E.freq360["1"], m = colMHHW();
   order.forEach(function (k) { var d = D[k]; if (F6 && d.hi >= F6) d.flag = "Heavy possible"; });
   var cell = function (d) { var dt = new Date(d.k + "T12:00:00"), lab = d.k === dayKeyOf(now) ? "Rest of today" : dt.toLocaleDateString("en-US", { weekday: "short" }) + " " + dt.getDate();
-    return '<td class="' + (d.flag ? "fl" : "") + '"><b>' + lab + "</b><span class='dr'>" + inch(d.mid) + "</span><span class='sm'>up to " + inch(d.hi) + "</span>" +
+    return '<td class="' + (d.flag ? "fl" : "") + '"><b>' + lab + "</b><span class='dr'>" + inch(d.mid) + "</span>" + hiCell(d) +
       (d.tide ? "<span class='sm'" + (d.tide.v > m + 0.5 ? " style='font-weight:700;color:var(--ink)'" : "") + ">tide " + (d.tide.est ? "≈" : "") + d.tide.v.toFixed(1) + "</span>" : "") +
       (d.op != null ? "<span class='sm'>Oyster Pt " + d.op.toFixed(1) + "</span>" : "") + (d.flag ? "<span class='warn'>" + d.flag + "</span>" : "") + "</td>"; };
   return '<p class="dh">Next 11 days, one card per calendar day</p><div class="days"><table><tr>' + order.map(function (k) { return cell(D[k]); }).join("") + "</tr></table></div>" +
-    "<p class='sm' style='margin:2px 0 0'>Each day: expected rain (in), the high end in any 6 hours (1 in 10 chance of more), Colma's highest tide (blended; ≈ = tide table plus the recent offset) and Oyster Point's tide-table high, ft NAVD88. Bold tide: more than 0.5 ft above MHHW (" + m.toFixed(1) + " ft).</p>";
+    "<p class='sm' style='margin:2px 0 0'>Each day: expected rain (in; the hourly forecast while it lasts, then the 6-hour outlook's middle); the wettest 6-hour block that starts that day, at the high end (1 in 10 chance of more), with its hours; Colma's highest tide still to come (blended; ≈ = tide table plus the recent offset) and Oyster Point's tide-table high, ft NAVD88. Bold tide: more than 0.5 ft above MHHW (" + m.toFixed(1) + " ft).</p>";
 }
 function renderCreek() {
   var c = creek(); if (!c) return;
