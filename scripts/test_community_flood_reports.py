@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creek_signals import SETTINGS  # noqa: E402
-from fetch_community_flood_reports import PACIFIC, build, clean_summary, reencode  # noqa: E402
+from fetch_community_flood_reports import PACIFIC, build, clean_summary, photo_order, reencode  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 23, 9, 0, tzinfo=PACIFIC)
 S = {k: v[0] for k, v in SETTINGS.items()}
@@ -30,7 +30,7 @@ def ms(t):
 
 def feat(n, status="approved", editor="JDoe_OneShoreline", lat=37.5207, lon=-122.2758, hours_ago=3, **kw):
     a = {"objectid": n, "globalid": "{%08d-AAAA-BBBB-CCCC-DDDDDDDDDDDD}" % n, "review_status": status, "editor": editor,
-         "observed_at": ms(NOW - dt.timedelta(hours=hours_ago)), "report_type": "street", "depth": "ankle_knee",
+         "date_and_time_of_flood_observat": ms(NOW - dt.timedelta(hours=hours_ago)), "what_did_you_see": "street", "how_deep_was_the_flooding": "ankle_knee",
          "public_summary": "Water across Old County Rd near the Caltrain crossing.", "publish_photo": "no",
          "note": "my house at 123 Main St, call me 650-555-1212", "contact": "me@example.com", "creationdate": None}
     a.update(kw)
@@ -55,9 +55,9 @@ feats = [
     feat(7, lat=34.05, lon=-118.25),                        # Los Angeles: outside the county
     feat(8, hours_ago=24 * 400),                            # older than REPORTS_MAX_AGE_DAYS
     feat(9, hours_ago=-5),                                  # in the future
-    feat(10, report_type="<img src=x onerror=alert(1)>", depth="waist"),
+    feat(10, what_did_you_see="<img src=x onerror=alert(1)>", how_deep_was_the_flooding="waist"),
     feat(11, public_summary="See https://evil.example/x or www.evil.example, email a@b.co, call (650) 555-1212.<script>"),
-    feat(12, observed_at=None),
+    feat(12, date_and_time_of_flood_observat=None),
     {"attributes": {"objectid": 13, "review_status": "approved", "editor": "jdoe_oneshoreline"}, "geometry": None},
 ]
 reports, skipped = build(feats, EDIT, STAFF, S, NOW, photo=photo)
@@ -109,5 +109,22 @@ try:
         check(True, "")
 except ImportError:
     print("(Pillow not installed: photo checks skipped)")
+
+# ---- choices stored as labels or codes (the web designer picked them), published as the fixed codes
+lab = build([feat(21, what_did_you_see="Water_on_a_street_or_path", how_deep_was_the_flooding="Ankle- to knee-deep"),
+             feat(22, what_did_you_see="Something else", how_deep_was_the_flooding="not_sure"),
+             feat(23, what_did_you_see="other", how_deep_was_the_flooding="Above the knee")], EDIT, STAFF, S, NOW)[0]
+got = sorted((r["type"], r["depth"]) for r in lab)
+check(got == [("other", "above_knee"), ("other", "unknown"), ("street", "ankle_knee")], f"labels or codes accepted: {got}")
+
+# ---- three photo questions (staff 2026-12-27): photo_1 first whatever the upload order; non-images and huge files skipped
+img = lambda i, kw, ct="image/jpeg", size=1000: {"id": i, "keywords": kw, "contentType": ct, "size": size}
+order = [a["id"] for a in photo_order([img(1, "photo_3"), img(2, "photo_1"), img(3, "photo_2"), img(4, "photo_1", "application/pdf"),
+                                       img(5, "photo_1", size=50 * 1024 * 1024), img(6, None)])]
+check(order == [2, 3, 1, 6], f"photo order photo_1, photo_2, photo_3, then others: {order}")
+check(photo_order([img(7, "photo_2"), img(8, "photo_3")])[0]["id"] == 7, "no photo_1: photo_2 used")
+check([a["id"] for a in photo_order([img(1, "upload_photo_3"), img(2, "Upload_Photo_1"), img(3, "upload_photo_2")])] == [2, 3, 1],
+      "web designer names (upload_photo_1...) ordered too")
+check(photo_order(None) == [] and photo_order([img(9, "x", "text/html")]) == [], "nothing usable: no photo")
 
 print(f"fetch_community_flood_reports: {checks} checks passed")

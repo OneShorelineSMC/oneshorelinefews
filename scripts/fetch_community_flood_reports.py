@@ -44,8 +44,26 @@ AREA = {"lat": (37.05, 37.75), "lon": (-122.60, -122.05)}
 GRID = 0.0015                       # degrees: about 170 m north-south, 130 m east-west
 TYPES = {"street", "building", "road_closed", "creek", "shoreline", "other"}
 DEPTHS = {"shallow", "ankle_knee", "above_knee", "unknown"}
-FIELDS = {"observed": "observed_at", "type": "report_type", "depth": "depth", "status": "review_status",
-          "summary": "public_summary", "photo": "publish_photo"}
+# Field names as published (staff 2026-12-27): the Survey123 web designer named the survey's fields from their labels.
+# The staff fields were added by hand in ArcGIS Online. The reporter's own text fields (is_there_anything_else_you_thin,
+# your_phone_or_email_only_if_sta, what_did_you_see_other) are never requested.
+FIELDS = {"observed": "date_and_time_of_flood_observat", "type": "what_did_you_see", "depth": "how_deep_was_the_flooding",
+          "status": "review_status", "summary": "public_summary", "photo": "publish_photo"}
+
+
+def norm(v):
+    """A choice as stored, in a comparable form: 'Water on a street or path' -> 'water_on_a_street_or_path'."""
+    return re.sub(r"[^a-z0-9]+", "_", str(v or "").strip().lower()).strip("_")
+
+
+# A choice is matched by its code or by its label, so the map works whichever the web designer stored
+TYPE_OF = {norm(k): v for k, v in {
+    "street": "street", "Water on a street or path": "street", "building": "building", "Water in or against a building": "building",
+    "road_closed": "road_closed", "Road closed by water": "road_closed", "creek": "creek", "Creek over its banks": "creek",
+    "shoreline": "shoreline", "Bay or ocean over the shoreline": "shoreline", "other": "other", "Something else": "other"}.items()}
+DEPTH_OF = {norm(k): v for k, v in {
+    "shallow": "shallow", "Less than ankle-deep": "shallow", "ankle_knee": "ankle_knee", "Ankle- to knee-deep": "ankle_knee",
+    "above_knee": "above_knee", "Above the knee": "above_knee", "unknown": "unknown", "Not sure": "unknown"}.items()}
 MAX_SUMMARY = 280
 MAX_PHOTO_BYTES = 12 * 1024 * 1024
 PHOTO_PX = 1280
@@ -107,17 +125,33 @@ def reencode(body):
     return buf.getvalue()
 
 
+PHOTO_KEYWORDS = ("photo_1", "photo_2", "photo_3")   # the survey's three Image questions (staff 2026-12-27); photo 1 goes first
+
+
+def photo_rank(kw):
+    """0, 1, 2 for photo 1, 2, 3 ('photo_1', 'upload_photo_2', ...): Survey123 stores each Image question's field name as
+    its attachment's keywords. Anything else ranks after them."""
+    m = re.search(r"photo\D*([123])$", str(kw or "").lower())
+    return int(m.group(1)) - 1 if m else len(PHOTO_KEYWORDS)
+
+
+def photo_order(infos):
+    """Attachments in the order to try: photo_1, photo_2, photo_3 (Survey123 stores each Image question's field name as the
+    attachment's keywords), then any others, each group in upload order. Non-images and oversize files are dropped."""
+    ok = [a for a in infos or [] if str(a.get("contentType", "")).startswith("image/") and (a.get("size") or 0) <= MAX_PHOTO_BYTES]
+    return sorted(ok, key=lambda a: (photo_rank(a.get("keywords")), a.get("id") if isinstance(a.get("id"), int) else 0))
+
+
 def photo_file(layer, key, oid, gid, out_dir, have):
-    """First image attached to the report, re-encoded without metadata. Returns the file name or None."""
+    """The report's first photo (photo_1, else photo_2, else photo_3, else any image), re-encoded without metadata.
+    Returns the file name or None."""
     try:
         import PIL  # noqa: F401
     except ImportError:
         print("Pillow isn't installed; photos skipped.")
         return None
     info = request(f"{layer}/{oid}/attachments", key, {"f": "json"})
-    for a in info.get("attachmentInfos") or []:
-        if not str(a.get("contentType", "")).startswith("image/") or (a.get("size") or 0) > MAX_PHOTO_BYTES:
-            continue
+    for a in photo_order(info.get("attachmentInfos")):
         name = hashlib.sha256(f"{gid}/{a.get('id')}".encode()).hexdigest()[:24] + ".jpg"
         if name in have:   # published before: don't download again
             return name
@@ -170,8 +204,8 @@ def build(features, edit_fields, staff, settings, now, photo=None):
         if seen > now + dt.timedelta(hours=1) or now - seen > max_age:
             skip("too old or in the future")
             continue
-        typ = str(a.get(FIELDS["type"]) or "").strip().lower()
-        depth = str(a.get(FIELDS["depth"]) or "").strip().lower()
+        typ = TYPE_OF.get(norm(a.get(FIELDS["type"])), "other")
+        depth = DEPTH_OF.get(norm(a.get(FIELDS["depth"])), "unknown")
         gid, oid = str(a.get("globalid") or a.get("objectid")), a.get("objectid")
         r = {"id": hashlib.sha256(gid.encode()).hexdigest()[:12],
              "observed": seen.strftime("%Y-%m-%d %H:%M"),
