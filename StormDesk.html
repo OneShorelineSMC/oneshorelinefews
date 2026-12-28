@@ -220,7 +220,10 @@
       <p class="sm" id="sensaNote" style="margin:6px 0 0">Sensaphone: send its address to add the button.</p></div>
   </div>
   <details class="card radar" id="radar">
-    <summary><h2>Radar, the last 50 minutes</h2><span class="sm" id="rsum">Loading…</span></summary>
+    <summary><h2>Radar and model forecast</h2><span class="sm" id="rsum">Loading…</span></summary>
+    <div class="rctl" role="group" aria-label="What the map shows">
+      <button type="button" data-m="radar" aria-pressed="true">Radar, last 50 min</button><button type="button" data-m="model" aria-pressed="false">Model forecast, next 6 hr</button>
+    </div>
     <div class="rctl">
       <button type="button" id="rplay" aria-pressed="false">Play</button>
       <button type="button" id="rprev" aria-label="Earlier frame">‹</button>
@@ -241,6 +244,7 @@
       <span><i class="dot g0"></i>dry</span><span><i class="dot gw"></i>rain</span><span><i class="dot g1"></i>Heavy</span><span><i class="dot g2"></i>Very heavy</span><span><i class="dot g3"></i>Intense</span>
       <span><i class="dot goff"></i>not reporting</span><span><i class="dot s g0"></i>creek level (colored by threshold passed)</span></div>
     <p class="sm" style="margin:6px 0 0">Gauge colors use the desk's scale: Heavy, Very heavy and Intense are a 1-, 2- and 5-year storm at that gauge over 15, 30 or 60 minutes (NOAA Atlas 14). Numbers: inches in the last hour, or the creek level in feet. Tap a gauge for details; its link jumps to the creek below.</p>
+    <p class="sm" style="margin:4px 0 0">Model forecast: NOAA's HRRR model drawn as simulated radar, from the latest run Iowa State has processed, every 30 minutes for the next 6 hours. It's one model's guess at where rain will be and how strong, not observed radar, and it can differ from AQPI's forecast numbers on this page.</p>
     <p class="sm" style="margin:4px 0 0">Radar: NEXRAD base reflectivity, the national mosaic from the Iowa Environmental Mesonet (Iowa State University), in 5-minute frames a few minutes behind real time; legend colors are approximate. Radar shows where rain is and how strong, not how much fell; the gauges measure that. The Bay Area radar on Mount Umunhum looks over the hills, so it can miss low showers on the coast. AQPI's sharper radar mosaic and next-hour nowcast: <a href="https://cw3e.ucsd.edu/aqpi/" target="_blank" rel="noopener">CW3E's AQPI page ↗</a></p>
   </details>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -643,9 +647,11 @@ function renderCreeks() {
    if that's missing the label counts minutes back from the latest frame. Nothing loads until the card is opened. */
 var IEM_TILES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913";
 var IEM_VALID = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
+var HRRR_TILES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F";
+var HRRR_META = "https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json";   // model_init_utc = the newest run Iowa State has processed
 var RFRAMES = ["-m50m", "-m45m", "-m40m", "-m35m", "-m30m", "-m25m", "-m20m", "-m15m", "-m10m", "-m05m", ""];
 var RVIEW = { county: [[37.11, -122.53], [37.71, -122.10]], bay: [[37.43, -122.50], [37.71, -122.16]], coast: [[37.15, -122.53], [37.56, -122.27]] };
-var RD = { map: null, frames: [], i: 10, timer: null, hold: 0, playing: false, valid: null, stamp: 0, loads: 0, errs: 0, gl: null, ws: null, sites: null, decided: false, auto: false, op: 0.7, refreshed: 0 };
+var RD = { mode: "radar", mf: [], mt: [], minit: null, mchecked: 0, map: null, frames: [], i: 10, timer: null, hold: 0, playing: false, valid: null, stamp: 0, loads: 0, errs: 0, gl: null, ws: null, sites: null, decided: false, auto: false, op: 0.7, refreshed: 0 };
 function rStamp() { return Math.floor(Date.now() / 3e5); }
 function rUrl(i) { return IEM_TILES + RFRAMES[i] + "/{z}/{x}/{y}.png?_=" + RD.stamp; }
 function rSiteNo(name) { var m = /\(([^()]+)\)\s*–[^()]*$/.exec(name || ""); return m ? m[1].replace(/^USGS\s+/, "").trim() : null; }
@@ -701,19 +707,63 @@ function rGauges() {   // markers for every gauge with a position, rebuilt on ea
     m.bindPopup([o.r && o.r.tip, o.s && o.s.tip].filter(Boolean).join("<hr style='border:0;border-top:1px solid #ccc;margin:6px 0'>"), { maxWidth: 270 }); m.addTo(RD.gl);
   });
 }
+/* Model forecast mode (staff 2026-12-28: "for internal usage it would be nice to have the visual forecast, even if they
+   disagree for now"): HRRR simulated radar tiles from Iowa State, every 30 minutes for the next 6 hours. The run comes
+   from IEM's refd_1080.json (model_init_utc; parsed as data, checked, size-capped); each frame is that run's forecast
+   minute for its valid time (hrrr::REFD-Fmmmm-YYYYMMDDHHMI). If the file can't be read, the latest-run tiles
+   (hrrr::REFD-Fmmmm-0) are used and labeled by forecast hour. Images only; nothing from IEM is run. */
+function rIn(t) { var m = Math.max(0, Math.round((t - Date.now()) / 6e4)), h = Math.floor(m / 60); return "in " + (h ? h + " hr " : "") + (m % 60 || !h ? m % 60 + " min" : "").trim(); }
+function rLast() { return (RD.mode === "model" ? RD.mf.length : RD.frames.length) - 1; }
+function rModel(cb) {
+  if (Date.now() - RD.mchecked < 9e5 && RD.mf.length) { if (cb) cb(); return; }   // look for a new run every 15 minutes
+  RD.mchecked = Date.now();
+  fetch(HRRR_META + "?_=" + Math.floor(Date.now() / 9e5), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+    if (t.length > 20000) throw new Error("too big");
+    var j = JSON.parse(t), v = j && j.model_init_utc, ms = typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(v) ? Date.parse(v) : NaN;
+    return isFinite(ms) && Date.now() - ms < 6 * 36e5 && ms - Date.now() < 36e5 ? ms : null;
+  }).catch(function () { return null; }).then(function (init) {
+    if (RD.mf.length && init === RD.minit) { if (cb) cb(); return; }
+    RD.mf.forEach(function (l) { RD.map.removeLayer(l); }); RD.mf = []; RD.mt = []; RD.minit = init;
+    var tag = init ? new Date(init).toISOString().slice(0, 16).replace(/[-T:]/g, "") : "0", list = [];
+    if (init) { var v0 = Math.ceil(Date.now() / 18e5) * 18e5; for (var v = v0; v <= v0 + 6 * 36e5; v += 18e5) { var m = Math.round((v - init) / 9e5) * 15; if (m >= 0 && m <= 1080) list.push({ m: m, t: v }); } }
+    else for (var m2 = 60; m2 <= 360; m2 += 30) list.push({ m: m2, t: null });
+    list.forEach(function (q, k) {
+      var l = L.tileLayer(HRRR_TILES + ("000" + q.m).slice(-4) + "-" + tag + "/{z}/{x}/{y}.png", { pane: "radar", opacity: 0, maxZoom: 14, attribution: k === 0 ? 'Model: NOAA HRRR via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>' : "" });
+      l.on("tileload", function () { RD.mloads = (RD.mloads || 0) + 1; rMsg(""); }); l.on("tileerror", function () { RD.merrs = (RD.merrs || 0) + 1; });
+      l.addTo(RD.map); RD.mf.push(l); RD.mt.push(q);
+    });
+    RD.mloads = RD.merrs = 0;
+    setTimeout(function () { if (RD.mode === "model" && !RD.mloads && RD.merrs) rMsg("The model forecast isn't available right now (Iowa Environmental Mesonet)."); }, 20000);
+    if (cb) cb();
+  });
+}
+function rMode(m) {
+  if (!RD.map) return;
+  RD.mode = m === "model" ? "model" : "radar";
+  Array.prototype.forEach.call(document.querySelectorAll(".rctl button[data-m]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-m") === RD.mode)); });
+  rMsg("");
+  var go = function () { $("rslide").max = Math.max(0, rLast()); rShow(RD.mode === "model" ? 0 : 10); };
+  if (RD.mode === "model") rModel(go); else go();
+}
 function rShow(i) {
-  RD.i = Math.max(0, Math.min(10, i));
-  RD.frames.forEach(function (l, k) { l.setOpacity(k === RD.i ? RD.op : 0); });
+  var model = RD.mode === "model", last = Math.max(0, rLast());
+  RD.i = Math.max(0, Math.min(last, i));
+  RD.frames.forEach(function (l, k) { l.setOpacity(!model && k === RD.i ? RD.op : 0); });
+  RD.mf.forEach(function (l, k) { l.setOpacity(model && k === RD.i ? RD.op : 0); });
   $("rslide").value = RD.i;
-  var back = 10 - RD.i, t = RD.valid ? RD.valid - back * 3e5 : null;
-  var txt = t ? clk(t) + (back ? "" : " · latest") + " (" + ago(t) + ")" : back ? back * 5 + " min before the latest" : "Latest frame";
+  var txt;
+  if (model) { var q = RD.mt[RD.i];
+    txt = !q ? "Loading the model forecast…" : q.t ? clk(q.t) + " (" + rIn(q.t) + ") · HRRR run " + clk(RD.minit) + " · model, not observed" : "+" + q.m / 60 + " hr after the latest HRRR run · model, not observed"; }
+  else { var back = 10 - RD.i, t = RD.valid ? RD.valid - back * 3e5 : null;
+    txt = t ? clk(t) + (back ? "" : " · latest") + " (" + ago(t) + ")" : back ? back * 5 + " min before the latest" : "Latest frame"; }
   $("rtime").textContent = txt; $("rslide").setAttribute("aria-valuetext", txt);
 }
 function rPlay(on) {
   RD.playing = on; $("rplay").setAttribute("aria-pressed", String(on)); $("rplay").textContent = on ? "Pause" : "Play";
   clearInterval(RD.timer); RD.timer = null;
   if (on && !document.hidden && $("radar").open) RD.timer = setInterval(function () {   // 0.6 s a frame, a 2-second pause on the latest
-    if (RD.i === 10 && RD.hold < 3) { RD.hold++; return; } RD.hold = 0; rShow(RD.i === 10 ? 0 : RD.i + 1); }, 600);
+    var last = rLast(), stop = RD.mode === "model" ? last : 10;   // the hold is on the latest radar frame, or the last forecast frame
+    if (RD.i === stop && RD.hold < 3) { RD.hold++; return; } RD.hold = 0; rShow(RD.i >= last ? 0 : RD.i + 1); }, 600);
 }
 function rValid() {
   fetch(IEM_VALID + "?_=" + RD.stamp, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
@@ -728,6 +778,7 @@ function rRefresh() {   // new tiles every 5 minutes, only while someone can see
   RD.stamp = rStamp(); RD.loads = RD.errs = 0; RD.refreshed = Date.now();
   RD.frames.forEach(function (l, i) { l.setUrl(rUrl(i)); });
   rValid(); rCheck();
+  if (RD.mode === "model") rModel(function () { $("rslide").max = Math.max(0, rLast()); rShow(RD.i); });
 }
 function rCheck() { setTimeout(function () { if (!RD.loads && RD.errs) rMsg("Radar isn't available right now (Iowa Environmental Mesonet). The gauges still update."); }, 20000); }
 function rWatersheds(on) {
@@ -780,6 +831,7 @@ $("radar").addEventListener("toggle", function () {
   rSummary();
 });
 $("rplay").addEventListener("click", function () { rPlay(!RD.playing); });
+Array.prototype.forEach.call(document.querySelectorAll(".rctl button[data-m]"), function (b) { b.addEventListener("click", function () { rMode(b.getAttribute("data-m")); }); });
 $("rprev").addEventListener("click", function () { rPlay(false); rShow(RD.i - 1); });
 $("rnext").addEventListener("click", function () { rPlay(false); rShow(RD.i + 1); });
 $("rslide").addEventListener("input", function () { rPlay(false); rShow(+this.value); });
