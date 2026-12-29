@@ -588,6 +588,31 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
     if (flagged(b)) { c.strokeStyle = "#d9661f"; c.lineWidth = 1.5; c.strokeRect(l + 0.75, ys.getPixelForValue(b.hi / 6) + 0.75, w - 1.5, y0 - ys.getPixelForValue(b.hi / 6) - 0.75); }
   });
   c.restore(); } };
+/* The newest forecast, hour by hour (staff 2026-12-29: San Bruno's table said 1.01 in in 1 hour, from the 10 AM 15-minute
+   run, under bars and a "Most intense" line from the 4 AM hourly run, which had 0.35). When the 15-minute run is newer
+   than the hourly one, its whole hours are used as far as it reaches, then the hourly run's: the same rule the data job
+   uses for the ratings and totals (rrfs.py hourly_best). Returns {steps (ms), avg, max, fine, q} or null (hourly as is):
+   fine = the same newest forecast at 15 minutes ([{x: step middle, y}], the hourly run's hours split in four), for the
+   1-hour window; q = {run, end} of the 15-minute run used. */
+function newestHourly(e) {
+  var P15 = D.products["15"], P60 = D.products["60"], q = e.p15, h = e.p60;
+  if (!P15 || !P60 || !q || !q.avg || !h || !h.avg || !(Date.parse(P15.run) > Date.parse(P60.run))) return null;
+  var qs = P15.steps.map(function (s) { return Date.parse(s); }), hs = P60.steps.map(function (s) { return Date.parse(s); });
+  var out = { steps: [], avg: [], max: [], fine: [], q: { run: Date.parse(P15.run), end: 0 } }, F = 9e5, Hr = 36e5;
+  for (var j = 3; j < qs.length; j++) {
+    if (qs[j] % Hr || qs[j] - qs[j - 3] !== 3 * F) continue;
+    var a = q.avg.slice(j - 3, j + 1), m = (q.max || q.avg).slice(j - 3, j + 1);
+    if (a.some(function (v) { return v == null; })) continue;
+    out.steps.push(qs[j]); out.avg.push(+a.reduce(function (x, y) { return x + y; }, 0).toFixed(3));
+    out.max.push(+m.reduce(function (x, y) { return x + (y || 0); }, 0).toFixed(3));
+    a.forEach(function (v, k) { out.fine.push({ x: qs[j - 3 + k] - F / 2, y: v }); });
+    out.q.end = qs[j];
+  }
+  if (!out.steps.length) return null;
+  hs.forEach(function (t, k) { if (t <= out.q.end) return; out.steps.push(t); out.avg.push(h.avg[k]); out.max.push(h.max ? h.max[k] : h.avg[k]);
+    if (h.avg[k] != null) for (var i = 0; i < 4; i++) out.fine.push({ x: t - Hr + F * i + F / 2, y: h.avg[k] / 4 }); });
+  return out;
+}
 function miniSet(boxId, C, P, top, E6) {
   var prod = D.products[P], ids = Object.keys(C), now = Date.now(), ws = boxId !== "minis";
   var steps = prod.steps.map(function (s) { return Date.parse(s); }), x0 = now, rrEnd = steps[steps.length - 1], sm = prod.step_min * 60000;
@@ -607,7 +632,9 @@ function miniSet(boxId, C, P, top, E6) {
   var grid = css("--line"), muted = css("--muted");
   ids.forEach(function (id) {
     var e = C[id], pe = e["p" + P] && e["p" + P].avg ? e["p" + P] : { avg: [], max: [] }, avg = [], mx = [], own = 0, wet = null;
-    steps.forEach(function (t, k) { if (t - sm < now) return; var a = pe.avg[k], m = pe.max[k];
+    var nh = P === "60" ? newestHourly(e) : null, stp = steps, fine = null;
+    if (nh) { pe = { avg: nh.avg, max: nh.max }; stp = nh.steps; fine = nh.fine.filter(function (p) { return p.x > now; }); }
+    stp.forEach(function (t, k) { if (t - sm < now) return; var a = pe.avg[k], m = pe.max[k];
       if (a != null) { avg.push({ x: t - sm / 2, y: a }); if (!wet || a > wet.v) wet = { t: t - sm, v: a }; } if (m != null) { mx.push({ x: t - sm, y: m }, { x: t, y: m }); own = Math.max(own, m); } });
     var eb = ENS ? ensBars(e, rrEnd, now).filter(function (b) { return b.a < x1; }) : [];
     eb.forEach(function (b) { own = Math.max(own, b.hi / 6); });
@@ -633,8 +660,8 @@ function miniSet(boxId, C, P, top, E6) {
     else if (T && T.red != null) heavy.forEach(function (h) { var n = nearTide(highs, h.a, h.b); if (n && h.level >= 3 && n.w.v >= T.red - 0.005) both.push({ a: h.a, b: h.b, h: h, w: n.w }); });
     var hot = both;
     if ($("k_" + id)) $("k_" + id).innerHTML = miniKey(hasT(id), TIDE_OF[id] === "sb", T);
-    $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
-    DT[id] = { e: e, pe: pe, steps: steps, sm: sm, now: now, rrEnd: rrEnd, eb: eb, heavy: heavy, T: T, P: P, E6: E6 };
+    $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm, fine, nh && nh.q) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
+    DT[id] = { e: e, pe: pe, steps: stp, sm: sm, now: now, rrEnd: rrEnd, eb: eb, heavy: heavy, T: T, P: P, E6: E6 };
     $("dts_" + id).textContent = E6 || eb.length ? "See the forecast as a table (hour by hour, then 6-hour blocks)" : "See the forecast as a table (" + (P === "15" ? "every 15 minutes" : "hour by hour") + ")";
     if ($("dt_" + id).open) detailFill(id);
     $("c_" + id).setAttribute("aria-label", (ws ? wsLabel(e) : e.name) + ": forecast " + inch(tot) + " in over the period shown" + (T && T.ok ? ", with the tide" : ""));
@@ -766,18 +793,21 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
 /* How much and for how long (staff, 2026-11-22): the most rain in 15 min (15-minute view), 1, 3 and 6 hours, each with
    its time, from the watershed average; the total and when the rain falls; the forecast storm size when it reaches a
    1-year storm. avg = [{x: step middle, y: in}], sm = step length (ms). */
-function rainLine(e, avg, sm, P) {
+function rainLine(e, avg, sm, P, fine, q) {
   if (!avg || !avg.length) return "";
-  var stepMin = sm / 60000, parts = [], tot = 0, wet = avg.filter(function (p) { return p.y >= 0.01; });
+  var parts = [], tot = 0, wet = avg.filter(function (p) { return p.y >= 0.01; });
   avg.forEach(function (p) { tot += p.y; });
   if (tot < 0.01) return "Little or no rain forecast.";
+  // with the newest forecast at 15 minutes (fine), the windows slide by 15 minutes, so the wettest hour matches the
+  // Heavy table's (which the data job finds the same way) rather than the wettest clock hour
+  var ser = fine && fine.length ? fine : avg, wsm = fine && fine.length ? 9e5 : sm, stepMin = wsm / 60000;
   (P === "15" ? [15, 60, 180, 360] : [60, 180, 360]).forEach(function (m) {
-    var n = Math.round(m / stepMin); if (n < 1 || n > avg.length) return;
+    var n = Math.round(m / stepMin); if (n < 1 || n > ser.length) return;
     var best = null;
-    for (var i = 0; i + n <= avg.length; i++) {
-      if (avg[i + n - 1].x - avg[i].x > (n - 0.5) * sm) continue;   // only unbroken runs of steps
-      var sum = 0; for (var k = i; k < i + n; k++) sum += avg[k].y;
-      if (!best || sum > best.v) best = { v: sum, a: avg[i].x - sm / 2, b: avg[i + n - 1].x + sm / 2 };
+    for (var i = 0; i + n <= ser.length; i++) {
+      if (ser[i + n - 1].x - ser[i].x > (n - 0.5) * wsm) continue;   // only unbroken runs of steps
+      var sum = 0; for (var k = i; k < i + n; k++) sum += ser[k].y;
+      if (!best || sum > best.v) best = { v: sum, a: ser[i].x - wsm / 2, b: ser[i + n - 1].x + wsm / 2 };
     }
     if (best && best.v >= 0.01 && (!parts.length || best.v > parts[parts.length - 1].v + 0.005))
       parts.push({ v: best.v, txt: inch(best.v) + " in in " + win(m) + " (" + esc(span(best.a, best.b)) + ")" });
@@ -785,6 +815,7 @@ function rainLine(e, avg, sm, P) {
   var out = "<b>Most intense:</b> " + parts.map(function (x) { return x.txt; }).join("; ") + ". ";
   out += "<b>Total</b> " + inch(tot) + " in" + (wet.length ? ", falling " + esc(span(wet[0].x - sm / 2, wet[wet.length - 1].x + sm / 2)) : "") + ".";
   if (e.size && e.size.years) out += " About a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + win(e.size.minutes) + ".";
+  if (q) out += ' <span class="m">From the ' + esc(clk(q.run)) + " 15-minute run to " + esc(dayClk(q.end)) + ", then the hourly run.</span>";
   return out;
 }
 // The 3½-day view's filled end: one line on the outlook part, with any stretch flagged by the 11-day view's rule
@@ -897,7 +928,7 @@ function tideTable(list, T, label) {
   return "<b>" + label + "</b><div class='htw'><table class='ht'><tr><th>When</th><th>Peak</th><th>Against the flood-risk tide (" + T.red.toFixed(Math.abs(T.red * 10 - Math.round(T.red * 10)) > 1e-6 ? 2 : 1) + " ft)</th></tr>" +
     list.map(function (w) { return "<tr><td>" + esc(span(w.a, w.b)) + "</td><td>" + tideFt(w.v, T) + " at " + esc(clk(w.peak)) + "</td><td>" + esc(vsRed(w.v, T)) + "</td></tr>"; }).join("") + "</table></div>";
 }
-function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
+function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm, fine, q) {
   var out = [], tied = T && T.ok && T.red != null;
   if (T && !T.ok) out.push('<span class="m">Tide loading…</span>');
   if (tied && T.rule && both.length) out.push('<b class="hit">Possible flood risk: the forecast meets the rain + tide alarm (' + T.rule.value.toFixed(2) + " in or more in " + minWord(T.rule.min) +
@@ -907,12 +938,18 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm) {
   else if (tied && both.length) out.push('<b class="hit">Possible flood risk: the forecast shows Intense rain within 6 hours of a flood-risk tide:</b> ' + both.map(function (x) {
     return "<b>" + esc(span(x.a, x.b)) + "</b> (" + (HW[Math.min(3, x.h.level)] || "Heavy") + " rain; high tide " + x.w.v.toFixed(1) + " ft at " + esc(clk(x.w.peak)) + ")"; }).join("; ") +
     '. <span class="m">Rain forecasts can shift in timing and amount; check again closer to the time.</span>');
-  if (heavy.length) out.push("<b>Heavy rain in the hourly forecast:</b>" + rainTable(heavy.map(function (h) {
+  // where each amount comes from: an hour or less from the 15-minute run while it lasts (the data job rates up to an hour
+  // there), else the hourly forecast (newest run)
+  var P15 = D.products["15"], P60 = D.products["60"], q15end = P15 ? Date.parse(P15.steps[P15.steps.length - 1]) : 0;
+  var srcOf = function (h) { return P15 && h.minutes <= 60 && h.a < q15end ? "15-minute forecast, " + clk(Date.parse(P15.run)) + " run"
+    : "hourly forecast, " + clk(Date.parse(q && h.a < q.end ? P15.run : P60 ? P60.run : P15.run)) + " run"; };
+  if (heavy.length) out.push("<b>Heavy rain in the forecast:</b>" + rainTable(heavy.map(function (h) {
     return { a: Math.max(h.a, now), b: h.b, level: h.level, rain: h.inch != null ? "<span class='nw'>" + h.inch.toFixed(2) + " in</span> in " + esc(minWord(h.minutes)) : "\u2013",
-      how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>about a " + (h.years >= 2 ? Math.round(h.years) : h.years) + "-year storm</span>" : "") };
+      how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>about a " + (h.years >= 2 ? Math.round(h.years) : h.years) + "-year storm</span>" : "") +
+        "<br><span class='m'>" + esc(srcOf(h)) + "</span>" };
   }), T));
   else out.push("No Heavy rain forecast" + (wet && wet.v >= 0.005 ? "; wettest " + (P === "15" ? "15 min" : "hour") + " " + inch(wet.v) + " in, " + esc(dayW(wet.t) + " " + clk(wet.t)) : "") + ".");
-  var rl = rainLine(e, avg, sm, P); if (rl) out.push(rl);
+  var rl = rainLine(e, avg, sm, P, fine, q); if (rl) out.push(rl);
   return out.map(function (x) { return "<div>" + x + "</div>"; }).join("");
 }
 
