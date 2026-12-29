@@ -408,7 +408,8 @@ function rainDays() {
   // Bursts the hourly forecast flags itself (rrfs.py heavy_spans): any window from 15 minutes to 6 hours that reaches a
   // 1-year storm or more at the creek's rain gauge (NOAA Atlas 14). Short cloudbursts show here even when no whole hour does.
   (c.heavy || []).forEach(function (h) {
-    var a = Date.parse(h.start), b = Date.parse(h.end); if (!(b > Date.now())) return;
+    // the rated window's own hours (win_start / win_end), so "1.01 in in 1 hr" carries the hour it falls in (2026-12-29); the stretch in older files
+    if (!(Date.parse(h.end) > Date.now())) return; var a = Date.parse(h.win_start || h.start), b = Date.parse(h.win_end || h.end);
     var d = get(dayKey(a + Math.min(b - a, 30 * 60000)));
     if (!d.burst || h.level > d.burst.level || (h.level === d.burst.level && (h.years || 0) > (d.burst.years || 0))) d.burst = { level: h.level, minutes: h.minutes, inch: h["in"], years: h.years, a: a, b: b };
   });

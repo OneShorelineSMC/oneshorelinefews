@@ -323,7 +323,7 @@ function render() {
   $("sum").innerHTML = "<tr><th>Creek</th><th>Grid points</th><th class='n'>6 hr</th><th class='n'>24 hr</th><th class='n'>3 days</th><th>Wettest hour</th><th>Wettest 15 min</th><th>Forecast Heavy or more</th></tr>" +
     ids.map(function (id) {
       var e = C[id], t = e.totals || {}, pe = e.p60 || e.p15 || {};
-      var hv = (e.heavy || []).map(function (h) { return '<span class="hl">' + esc(HW[Math.min(3, h.level)]) + "</span> " + esc(when(h.start)) + "–" + esc(when(h.end, { hour: "numeric", minute: "2-digit" })) +
+      var hv = (e.heavy || []).map(function (h) { return '<span class="hl">' + esc(HW[Math.min(3, h.level)]) + "</span> " + esc(when(h.win_start || h.start)) + "–" + esc(when(h.win_end || h.end, { hour: "numeric", minute: "2-digit" })) +
         " (" + inch(h.in) + " in in " + win(h.minutes) + ")"; }).join("<br>");
       return "<tr><td><b>" + esc(e.name) + "</b><span class='sm'>" + esc(title(e.watershed) || "nearest points") + "</span></td>" +
         "<td>" + pe.points + (pe.how === "inside" ? " inside" : pe.how === "nearest" ? " nearest" : " in and near") + "</td>" +
@@ -373,7 +373,7 @@ function renderWs() {
     return "<tr class='grp'><td colspan='8'>" + esc(g) + " <span class='sm' style='display:inline;font-weight:400'>· " + list.length + " watersheds</span></td></tr>" +
       vis.map(function (e) {
         var t = e.totals || {}, pe = e.p60 || e.p15 || {};
-        var hv = (e.heavy || []).map(function (h) { return '<span class="hl">' + esc(HW[Math.min(3, h.level)]) + "</span> " + esc(when(h.start)) + "–" + esc(when(h.end, { hour: "numeric", minute: "2-digit" })) +
+        var hv = (e.heavy || []).map(function (h) { return '<span class="hl">' + esc(HW[Math.min(3, h.level)]) + "</span> " + esc(when(h.win_start || h.start)) + "–" + esc(when(h.win_end || h.end, { hour: "numeric", minute: "2-digit" })) +
           " (" + inch(h.in) + " in in " + win(h.minutes) + ")"; }).join("<br>");
         return "<tr><td><b>" + esc(title(e.name)) + "</b>" + (e.place ? "<span class='sm'>" + esc(e.place) + "</span>" : "") + "</td>" +
           "<td class='n'>" + (e.area_sq_mi || 0).toFixed(1) + " sq mi</td>" +
@@ -461,10 +461,13 @@ function stripe(col) {   // a forecast bar's fill (staff 2026-12-20: striped = f
   x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke();
   return (STRIPE[col] = x.createPattern(cv, "repeat"));
 }
-function barCol(heavy, both, edge) {
+function barCol(heavy, both, edge, F, sm) {
   return function (ctx) {
-    var x = ctx.raw && ctx.raw.x, inW = function (b) { return x >= b.a && x < b.b; };
+    var x = ctx.raw && ctx.raw.x, y = ctx.raw && ctx.raw.y, hs = (sm || 0) / 2, inW = function (b) { return x + hs > b.a && x - hs < b.b; };
     var hit = both.some(inW), h = null; heavy.forEach(function (b) { if (inW(b) && (!h || b.level > h.level)) h = b; });
+    // an hour bar also takes its own hour's level (NOAA Atlas 14 one-hour depths, freq60)
+    var own = F && y != null ? (y >= F["5"] - 0.0005 ? 3 : y >= F["2"] - 0.0005 ? 2 : y >= F["1"] - 0.0005 ? 1 : 0) : 0;
+    if (own && (!h || own > h.level)) h = { level: own };
     if (hit) return edge ? "#7d1a10" : stripe("#b0281a");
     if (h) return edge ? "#a35a00" : stripe(h.level >= 2 ? "#d9661f" : "#e08a14");
     return edge ? css("--fcline") : stripe(css("--fcline"));
@@ -639,7 +642,9 @@ function miniSet(boxId, C, P, top, E6) {
     var eb = ENS ? ensBars(e, rrEnd, now).filter(function (b) { return b.a < x1; }) : [];
     eb.forEach(function (b) { own = Math.max(own, b.hi / 6); });
     var yTop = SAME ? top : Math.max(P === "15" ? 0.02 : 0.05, Math.ceil(own * 40) / 40);
-    var heavy = (e.heavy || []).map(function (h) { return { a: Date.parse(h.start), b: Date.parse(h.end), level: h.level, inch: h["in"], minutes: h.minutes, years: h.years }; }).filter(function (h) { return h.b > now && h.a < x1; });
+    // each stretch's rated window (win_start / win_end; staff 2026-12-29, AQPI audit): its hours go with its amount in the
+    // Heavy table, and only bars in it take its color; the stretch (sa..sb) in older files
+    var heavy = (e.heavy || []).map(function (h) { return { a: Date.parse(h.win_start || h.start), b: Date.parse(h.win_end || h.end), sa: Date.parse(h.start), sb: Date.parse(h.end), level: h.level, inch: h["in"], minutes: h.minutes, years: h.years }; }).filter(function (h) { return h.b > now && h.a < x1; });
     $("m_" + id).classList.toggle("hot", heavy.length > 0);
     var tot = 0; avg.forEach(function (p) { tot += p.y; });
     var hrs = Math.round((rrEnd - now) / 3600000);
@@ -689,7 +694,7 @@ function miniSet(boxId, C, P, top, E6) {
           afterBuildTicks: function (ax) { ax.ticks = [0, yTop / 2, yTop].map(function (v) { return { value: v }; }); },
           ticks: { color: css("--rainax"), font: { size: 12 }, callback: function (v) { return (v ? String(+v.toFixed(3)).replace(/^0\./, ".") : "0") + '"'; } } } } };
     var data = { datasets: [
-      { type: "bar", yAxisID: "y", data: avg, backgroundColor: barCol(heavy, hot, false), borderColor: barCol(heavy, hot, true), borderWidth: 1, barPercentage: 0.9, categoryPercentage: 1, grouped: false, order: 3 },
+      { type: "bar", yAxisID: "y", data: avg, backgroundColor: barCol(heavy, hot, false, P === "60" && e.freq60, sm), borderColor: barCol(heavy, hot, true, P === "60" && e.freq60, sm), borderWidth: 1, barPercentage: 0.9, categoryPercentage: 1, grouped: false, order: 3 },
       { type: "line", yAxisID: "y", data: mx, borderColor: css("--fcline"), borderWidth: 1.25, borderDash: [3, 3], pointRadius: 0, order: 2 }] };
     if (ENS) data.datasets.push({ type: "line", yAxisID: "y", data: eb.map(function (q) { return { x: (q.a + q.b) / 2, y: q.mid / 6 }; }), showLine: false, pointRadius: 0, pointHitRadius: 8, order: 4 });   // for the tooltip
     if (T && T.ok) {
@@ -970,6 +975,7 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm, fine, q) {
       how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>about a " + (h.years >= 2 ? Math.round(h.years) : h.years) + "-year storm</span>" : "") +
         "<br><span class='m'>" + esc(srcOf(h)) + "</span>" };
   }), T));
+  else if (!e.freq60) out.push("Heavy rain can't be flagged here: this creek's gauge has no NOAA Atlas 14 storm sizes.");   // Pilarcitos (2026-12-29)
   else out.push("No Heavy rain forecast" + (wet && wet.v >= 0.005 ? "; wettest " + (P === "15" ? "15 min" : "hour") + " " + inch(wet.v) + " in, " + esc(dayW(wet.t) + " " + clk(wet.t)) : "") + ".");
   var rl = rainLine(e, avg, sm, P, fine, q); if (rl) out.push(rl);
   return out.map(function (x) { return "<div>" + x + "</div>"; }).join("");

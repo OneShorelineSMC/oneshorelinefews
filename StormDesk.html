@@ -394,16 +394,26 @@ function rainLine(c) {
 function outlookHeavy(c) { var dd = dayData(c); if (!dd) return "";
   var hot = dd.order.filter(function (k) { return dd.D[k].flag === "6h"; }).map(function (k) { var d = dd.D[k]; return (k === dayKeyOf(dd.now) ? "later today" : new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })) + " " + span6(d.hiT, d.hiT + 216e5); });
   return hot.length ? " The 6-hour outlook's high end reaches Heavy: " + hot.join(", ") + " (day cards below)." : ""; }
+/* A Heavy span's strongest window (staff 2026-12-29, AQPI audit): rrfs.json's start / end are the whole stretch, merged over
+   windows from 15 minutes to 6 hours; win_start / win_end are the hours of the window its amount and rating belong to.
+   Printed with the amount: "Intense 7:45-8:45 PM: 1.01 in in 1 hr" (was the stretch, 3-11 PM). Older files: the stretch. */
+function winA(b) { return Date.parse(b.win_start || b.start); }
+function winZ(b) { return Date.parse(b.win_end || b.end); }
+// a forecast hour's own level by NOAA Atlas 14's one-hour depths (freq60), or the level of a rated window it's inside
+function hourLv(E, a, b, v) { var F = E && E.freq60, l = !F ? 0 : v >= F["5"] - 0.0005 ? 3 : v >= F["2"] - 0.0005 ? 2 : v >= F["1"] - 0.0005 ? 1 : 0;
+  ((E && E.heavy) || []).forEach(function (q) { if (winA(q) < b && winZ(q) > a) l = Math.max(l, q.level || 1); }); return l; }
 function nextLines(c) {
   var e = R && R.creeks && R.creeks[c.id]; if (!e) return "<div class='ln sm'>No AQPI forecast for this creek.</div>";
   var h = [], t = e.totals || {};
   h.push("<div class='ln'>Forecast rain: <b>" + inch(t["6"]) + "</b> in next 6 hr · " + inch(t["24"]) + " in 24 hr · " + inch(t["72"]) + " in 3 days</div>");
   (e.heavy || []).forEach(function (b) {
-    var a = Date.parse(b.start), z = Date.parse(b.end); if (z < Date.now()) return;
+    if (Date.parse(b.end) < Date.now()) return; var a = winA(b), z = winZ(b);
     h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
       (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + (b.years < 10 ? b.years.toFixed(1) : Math.round(b.years)) + "-year storm)</span>" : "") + "</div>");
   });
-  if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast." + outlookHeavy(c) + "</div>");
+  // a creek with no NOAA Atlas 14 depths can't be rated: say so, not "no heavy rain" (Pilarcitos; staff 2026-12-29, AQPI audit)
+  if (!e.freq60 && !(e.heavy || []).length) h.push("<div class='ln sm'>Heavy rain can't be flagged here: this creek's gauge has no NOAA Atlas 14 storm sizes.</div>");
+  else if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast." + outlookHeavy(c) + "</div>");
   var tr = (c.rain_triggers || []).filter(function (x) { return x.high_tide && x.tide_min != null; })[0];
   if (tr) h.push(ruleForecast(e, tr));
   return h.join("");
@@ -529,7 +539,7 @@ function graph(c) {
     for (var e = now; e > t0; e -= H) { var sum = 0; ps.forEach(function (p) { var tt = utc(p); if (tt > e - H && tt <= e) sum += p[1]; }); meas.push({ a: e - H, b: e, v: sum }); } }
   var fc = [], E = R && R.creeks && R.creeks[c.id], nh = newest(E), stp = nh && nh.steps;
   if (E && nh) nh.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
-    lv: (E.heavy || []).reduce(function (m, q) { return Date.parse(q.start) < b2 && Date.parse(q.end) > a2 ? Math.max(m, q.level) : m; }, 0) }); });
+    lv: hourLv(E, a2, b2, v || 0) }); });   // colored by its own hour, or a rated window it's in (was: every hour of the stretch)
   // Heavy / Very heavy / Intense for 1 hour (NOAA Atlas 14 at the measured gauge, else AQPI's for the watershed) as dashed
   // lines with their AEPs; measured hours colored when they reach one; brackets for the wettest measured hour in the last
   // day and for AQPI's heavy bursts, with storm size and AEP (staff 2026-12-28, as on the Colma desk)
@@ -538,7 +548,7 @@ function graph(c) {
   var pr = y; g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">Rain per hour · in' + (bl ? " (measured: " + esc(bl.label) + ")" : best ? "" : " (forecast only)") + "</text>"); y += 14;
   var ann = [], wm = meas.filter(function (q) { return q.v > 0; }).sort(function (p, q) { return q.v - p.v; })[0], wq = wm ? yearsFor(t60, wm.v) : null;
   if (wq && wq.y >= 1) ann.push({ a: wm.a, b: wm.b, t: (LV[lvOf(wq.y)] || "Heavy") + ": " + inch(wm.v) + " in in 1 hr · " + rateTxt(wq), ts: (LV[lvOf(wq.y)] || "Heavy") + " " + inch(wm.v) + " in/hr · " + (wq.over ? "<" : "") + aep(wq.y) + " AEP" });
-  if (E) (E.heavy || []).forEach(function (q) { var a3 = Math.max(Date.parse(q.start), now), b3 = Date.parse(q.end); if (b3 <= now || a3 >= t1) return;
+  if (E) (E.heavy || []).forEach(function (q) { var a3 = Math.max(winA(q), now), b3 = winZ(q); if (b3 <= now || a3 >= t1) return;
     var mins = q.minutes < 60 ? q.minutes + " min" : q.minutes / 60 + " hr";
     ann.push({ a: a3, b: Math.min(b3, t1), t: (LV[q.level] || "Heavy") + ": " + inch(q.in) + " in in " + mins + (q.years ? " · " + rateTxt({ y: q.years }) : "") + " (AQPI)", ts: (LV[q.level] || "Heavy") + " " + inch(q.in) + " in/" + mins + (q.years ? " · " + aep(q.years) + " AEP" : "") }); });
   if (ann.length) y += 14;
@@ -600,7 +610,7 @@ function dayData(c) {
     var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts
   // the hourly forecast's heavy spans, on the day each starts: the card names the hourly level ("Intense"), the same word
   // as the graph and At a glance, in place of the outlook's "Heavy possible" (staff 2026-12-28: "intense on the graph but heavy in the chiclet")
-  (E.heavy || []).forEach(function (b) { var a = Date.parse(b.start), z = Date.parse(b.end); if (!(z >= now)) return;
+  (E.heavy || []).forEach(function (b) { var a = winA(b), z = winZ(b); if (!(Date.parse(b.end) >= now)) return;
     var d = D[dayKeyOf(Math.max(a, now))]; if (d && (!d.hv || (b.level || 1) > d.hv.lv)) d.hv = { lv: b.level || 1, a: a, z: z }; });
   var tfd = tideFor(c), hl = tfd ? tfd.hl : null;
   (hl || []).forEach(function (q) { if (q.type !== "H" || q.t < now) return; var d = D[dayKeyOf(q.t)]; if (d && (!d.tide || q.v > d.tide.v)) d.tide = q; });   // highs still to come (2026-12-28)
@@ -881,7 +891,7 @@ var OUTN = 0;
 function sideOf(c) { return c.tide ? "bay" : "coast"; }
 function sev(c) { return PUBLIC4.indexOf(c.id) < 0 ? 0 : { likely: 4, ready: 3, alert: 2, offline: 1 }[c.status && c.status.key] || 0; }
 function heavySpans(c) { var e = R && R.creeks && R.creeks[c.id];
-  return ((e && e.heavy) || []).filter(function (b) { return Date.parse(b.end) >= Date.now(); }).map(function (b) { return { a: Date.parse(b.start), z: Date.parse(b.end), lv: b.level || 1 }; }); }
+  return ((e && e.heavy) || []).filter(function (b) { return Date.parse(b.end) >= Date.now(); }).map(function (b) { return { a: winA(b), z: winZ(b), lv: b.level || 1 }; }); }   // the rated window's hours
 function hourlyEnd() { var st = R && R.products && R.products["60"] && R.products["60"].steps; return st && st.length ? Date.parse(st[st.length - 1]) : 0; }
 function outlookDays(c, flag) {   // day-card flags in the next 3 days ("6h" Heavy possible after the hourly forecast ends, "rt" Belmont #34 possible)
   var dd = dayData(c), he = hourlyEnd(), lim = Date.now() + 3 * 864e5; if (!dd) return [];   // 2026-12-28: was every day of the 11

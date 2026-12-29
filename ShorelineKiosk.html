@@ -2061,14 +2061,16 @@ function rrfsHours(id, now, nh) {
   ensHours(d, e, Math.max(lh, q, now) - off, Infinity).forEach(function (h) { var b = out.filter(function (o) { return o.t === h.t + off; })[0]; if (b && !b.n) { b.v = h.v; b.n = 1; b.e = 1; } });   // then the 6-hour outlook
   var vis = out.filter(function (o) { return o.n; });
   if (!vis.length) return null;
-  return { hours: out, total: vis.reduce(function (a, o) { return a + o.v; }, 0), heavy: (e.heavy || []).map(function (h) { return { a: U(h.start), b: U(h.end), level: h.level }; }),
+  return { hours: out, total: vis.reduce(function (a, o) { return a + o.v; }, 0), heavy: (e.heavy || []).map(function (h) { return { a: U(h.win_start || h.start), b: U(h.win_end || h.end), level: h.level }; }), F: e.freq60,   // each stretch's rated window (2026-12-29)
            run: P[q ? "15" : "60"] ? U(P[q ? "15" : "60"].run) : 0 };
 }
 function rrfsStrip(id, now) {
   var r = rrfsHours(id, now); if (!r) return '<td class="m">–</td>';
   var W = 4, G = 1, H = 16, CAP = 0.5;   // full height = 0.5 in in an hour, the same scale for every creek
   var bars = r.hours.map(function (o, i) {
-    var lv = 0; r.heavy.forEach(function (h) { if (o.t - 18e5 >= h.a && o.t - 18e5 < h.b) lv = Math.max(lv, h.level); });
+    // its own hour by Atlas 14 (freq60), or a rated window it overlaps (was: every hour of the stretch; staff 2026-12-29)
+    var F = r.F, lv = !F ? 0 : o.v >= F["5"] - 0.0005 ? 3 : o.v >= F["2"] - 0.0005 ? 2 : o.v >= F["1"] - 0.0005 ? 1 : 0;
+    r.heavy.forEach(function (h) { if (o.t - 36e5 < h.b && o.t > h.a) lv = Math.max(lv, h.level); });
     var col = lv >= 2 ? "#d9661f" : lv ? "#efa23a" : "#7e57c2", h = o.v < 0.005 ? 0 : Math.max(1.5, Math.min(1, o.v / CAP) * H);
     return '<rect x="' + i * (W + G) + '" y="' + (H - h).toFixed(1) + '" width="' + W + '" height="' + h.toFixed(1) + '" fill="' + col + '"/>';
   }).join("");
@@ -2401,7 +2403,7 @@ function drawCreekCharts(st, now) {
      with the tide within half a foot of the flood-risk tide, red ("flood risk") when the rain is Intense and the tide
      reaches it. The others flood from upstream: no tide outline. */
   var hvE = RF.d && RF.d.creeks && RF.d.creeks[c.id], hOff = olOff(now), cRed = creekRed(c), hTs = tideFor(c);
-  var hv = ((hvE && hvE.heavy) || []).map(function (h) { return { a: Date.parse(h.start) + hOff, b: Date.parse(h.end) + hOff, lv: Math.min(3, h.level || 1) }; })
+  var hv = ((hvE && hvE.heavy) || []).map(function (h) { return { a: Date.parse(h.win_start || h.start) + hOff, b: Date.parse(h.win_end || h.end) + hOff, lv: Math.min(3, h.level || 1) }; })   // the rated window (2026-12-29)
     .filter(function (h) { return h.b > now && h.a < x1; });
   if (isFinite(cRed) && hTs) {
     var hs = (modelOK(hTs, now) ? hTs.ofs : []).concat(hTs.pred || []).filter(function (p) { return p.t > now - 6 * 3600000 && p.t < x1 + 6 * 3600000; }), pk = [];
@@ -2682,7 +2684,7 @@ function sbBlocks(c, now) {
     // its rating (1 Heavy, 2 Very heavy, 3 Intense): the wettest hour, the 6 hours (hourly forecast only), and any burst in
     // rrfs.json's heavy list (15 minutes to 6 hours, NOAA Atlas 14), as on the AQPI page and the San Bruno outlook (staff 2026-12-20)
     var lv = Math.max(lvOf(hmax, cr && cr.freq60), rough ? 0 : lvOf(x, cr && cr.freq360));
-    ((cr && cr.heavy) || []).forEach(function (h) { var a = Date.parse(h.start) + off2, z = Date.parse(h.end) + off2; if (z > now && a < tt + H6 && z > tt) lv = Math.max(lv, Math.min(3, h.level || 1)); });
+    ((cr && cr.heavy) || []).forEach(function (h) { var a = Date.parse(h.win_start || h.start) + off2, z = Date.parse(h.win_end || h.end) + off2; if (z > now && a < tt + H6 && z > tt) lv = Math.max(lv, Math.min(3, h.level || 1)); });
     out.push({ t0: t, t1: t + H6, in: x, hr: hmax, lv: lv, r: Math.max(rough ? 0 : x / R.one, f1 ? hmax / f1 : 0, lv ? 1 : 0), past: false });
   }
   R.blocks = out; R.src = "aqpi";
@@ -3068,7 +3070,7 @@ function fillSbAbout() {
 // page refreshes its own data every 15 minutes; the frame is reloaded every 2 hours in case the page itself changed.
 // Day by day tab (staff 2026-12-19): the same page's day-by-day table (&view=days), in its own frame.
 var aqpiAt = {};
-var OUTLOOK_V = "20261225b";   // bump when SanBrunoOutlook.html changes, so the kiosk's frames don't load a cached copy
+var OUTLOOK_V = "20261229a";   // bump when SanBrunoOutlook.html changes, so the kiosk's frames don't load a cached copy
 function showAqpi(id) {
   id = id || "aqpi";
   var box = document.getElementById(id);

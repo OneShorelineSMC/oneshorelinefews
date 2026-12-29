@@ -725,8 +725,9 @@ function rrfsRow(RF) {
   if (e.peak60 && e.peak60.in > 0) pk.push("wettest hour " + e.peak60.in.toFixed(2) + " in, ending " + fmt(utcToPage(e.peak60.end), { weekday: "short", hour: "numeric" }));
   if (e.peak15 && e.peak15.in > 0) pk.push("wettest 15 min " + e.peak15.in.toFixed(2) + " in, ending " + fmt(utcToPage(e.peak15.end), { hour: "numeric", minute: "2-digit" }));
   var HW = ["", "Heavy", "Very heavy", "Intense"];
-  (e.heavy || []).slice(0, 3).reverse().forEach(function (h) { pk.unshift("forecast " + HW[Math.min(3, h.level)] + " " + fmt(utcToPage(h.start), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
-    " to " + fmt(utcToPage(h.end), { hour: "numeric", minute: "2-digit" }) + " (" + h.in.toFixed(2) + " in in " + (h.minutes < 60 ? h.minutes + " min" : h.minutes / 60 + " hr") + ")"); });
+  // the strongest window's own hours with its amount (win_start / win_end; staff 2026-12-29, AQPI audit); the stretch in older files
+  (e.heavy || []).slice(0, 3).reverse().forEach(function (h) { pk.unshift("forecast " + HW[Math.min(3, h.level)] + " " + fmt(utcToPage(h.win_start || h.start), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
+    " to " + fmt(utcToPage(h.win_end || h.end), { hour: "numeric", minute: "2-digit" }) + " (" + h.in.toFixed(2) + " in in " + (h.minutes < 60 ? h.minutes + " min" : h.minutes / 60 + " hr") + ")"); });
   var sz = e.size && e.size.years ? "about a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + (e.size.minutes < 60 ? e.size.minutes + " min" : e.size.minutes / 60 + " hr") + " if it holds" : "";
   var pts = (e.p60 || e.p15 || {}).points;
   return '<div class="cs-row cs-fc"><span class="cs-lbl">RRFS model <span class="cs-dim">(staff, beta)</span></span><span class="cs-val">' + esc(bits.join("") || "no hourly forecast") +
@@ -1536,7 +1537,10 @@ function drawCharts(st, now) {
     if (rfs && i === rfi) {   // RRFS watershed average after now, and amber where it reaches Heavy or more (rrfs.json "heavy")
       sets.push({ label: "RRFS forecast, watershed average (in)", data: rfs.avg, grouped: false, backgroundColor: "rgba(126,87,194,0.45)", borderColor: "#7e57c2", borderWidth: 1,
         barPercentage: 0.85, categoryPercentage: 1, minBarLength: 0 });
-      o.plugins.fcBands = (RF.e.heavy || []).map(function (h) { return { a: H(utcToPage(h.start)), b: H(utcToPage(h.end)), level: h.level }; });
+      // the stretch in the light amber (Heavy or more somewhere in it), its strongest window darker when Very heavy or Intense (2026-12-29)
+      o.plugins.fcBands = [];
+      (RF.e.heavy || []).forEach(function (h) { o.plugins.fcBands.push({ a: H(utcToPage(h.start)), b: H(utcToPage(h.end)), level: 1 });
+        if (h.level >= 2 && h.win_start) o.plugins.fcBands.push({ a: H(utcToPage(h.win_start)), b: H(utcToPage(h.win_end)), level: h.level }); });
     }
     put("chRain" + i, { type: "bar", data: { datasets: sets }, options: o });
   });
