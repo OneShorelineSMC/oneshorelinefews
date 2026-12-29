@@ -188,11 +188,18 @@ try:
     log = open(os.path.join(tmp, "rrfs_log.csv")).read().splitlines()
     check("log: header and rows with rain only", log[0] == R.LOG_HEAD and all(float(l.split(",")[5]) > 0 for l in log[1:]))
     n = len(log)
+    e6log = open(os.path.join(tmp, "rrfs_e6_log.csv")).read().splitlines()
+    check("outlook log: header, and San Bruno's high case 0.4 in in step 5", e6log[0] == R.E6_LOG_HEAD
+          and any(l.split(",")[1] == "sanbruno" and l.split(",")[5] == "0.4" for l in e6log[1:]))
+    check("outlook log: graphed watersheds too, table-only ones not",
+          any(l.split(",")[1] == "ws:SAN PEDRO CREEK" for l in e6log) and not any(l.split(",")[1] == "ws:BOLSA POINT" for l in e6log))
+    n6 = len(e6log)
     seen = []
     R.main(["rrfs.py", out], fetch=lambda u: seen.append(u) or files[u], now=NOW + dt.timedelta(minutes=30))
     check("11-day outlook: not downloaded again until its run is 5 hours old (the saved copies are used)",
           not any("qpf06" in u for u in seen) and json.load(open(out))["creeks"]["sanbruno"]["e6"]["p90"][4] == 0.4)
     check("log: the same run isn't logged twice", len(open(os.path.join(tmp, "rrfs_log.csv")).read().splitlines()) == n)
+    check("outlook log: the same run isn't logged twice", len(open(os.path.join(tmp, "rrfs_e6_log.csv")).read().splitlines()) == n6)
     check("ungauged: the next run fetches 8 more Atlas 14 points", len(CALLS) == 16)
     R.main(["rrfs.py", out, "--min-age", "20"], fetch=lambda u: (_ for _ in ()).throw(AssertionError("fetched")), now=NOW + dt.timedelta(minutes=40))
     check("--min-age: a recent file is kept without fetching", json.load(open(out))["generated_utc"] == "2026-11-20T16:20Z")

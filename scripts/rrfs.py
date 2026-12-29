@@ -31,6 +31,7 @@ watershed (and each ungauged watershed with a graph) gets the watershed average 
 A percentile at each step is not a storm total: adding up the p90 steps overstates the high case. The files are fetched
 only when the saved run is ENSEMBLE_EVERY old (new runs come about every 6 hours) and saved as rrfs_raw_e6pNN.csv.
 
+Each new 11-day outlook run goes in rrfs_e6_log.csv (run, area, 6-hour step, p10/p50/p90), kept as long.
 Every new run is also added to rrfs_log.csv (run, product, creek, step, inches; steps with rain only), kept for
 LOG_DAYS, so the forecasts can be checked against the gauges after a storm.
 
@@ -613,6 +614,42 @@ def append_log(path, products, creeks, now, keep_days=LOG_DAYS):
     return added
 
 
+E6_LOG_HEAD = "run_utc,area,step_end_utc,p10,p50,p90"
+
+
+def append_e6_log(path, ens, areas, now, keep_days=LOG_DAYS):
+    """The 11-day outlook's runs, for checking after a storm what it showed days ahead (staff 2026-12-29): each new
+    ensemble run's watershed averages per 6-hour step (step_end_utc is the end of the 6 hours), for every creek and
+    graphed watershed, steps where the high case has rain only; runs older than keep_days dropped. Kept apart from
+    rrfs_log.csv (whose readers expect the hourly and 15-minute products) in rrfs_e6_log.csv."""
+    try:
+        with open(path) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = []
+    if not lines or lines[0] != E6_LOG_HEAD:
+        lines = [E6_LOG_HEAD]
+    run = iso(ens["p50"][0])
+    added = 0
+    if not any(l.startswith(run + ",") for l in lines[1:]):
+        steps = ens["p50"][1]
+        for area, e in areas.items():
+            e6 = e.get("e6") or {}
+            lo, mid, hi = e6.get("p10") or [], e6.get("p50") or [], e6.get("p90") or []
+            for i, t in enumerate(steps):
+                vals = [v[i] if i < len(v) and v[i] is not None else None for v in (lo, mid, hi)]
+                if any(vals):
+                    lines.append(f"{run},{area},{iso(t)}," + ",".join("" if v is None else f"{v:g}" for v in vals))
+                    added += 1
+        if not added:   # a dry run still leaves one row, so it counts as logged
+            lines.append(f"{run},,,0,0,0")
+    cut = iso(now - dt.timedelta(days=keep_days))
+    lines = [lines[0]] + [l for l in lines[1:] if l[:17] >= cut]
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return added
+
+
 # ---------------------------------------------------------------- main
 
 def main(argv, fetch=get, now=None, pfds_fetch=None):
@@ -737,6 +774,10 @@ def main(argv, fetch=get, now=None, pfds_fetch=None):
         print(f"{cid}: {e.get('p60', {}).get('points', e.get('p15', {}).get('points'))} pts ({e.get('p60', e.get('p15', {})).get('how')}) "
               f"6h {t.get('6')} 24h {t.get('24')} 72h {t.get('72')} in" + (f", size {e['size']}" if e.get("size") else ""))
     print(f"rrfs_log.csv: {n} rows added")
+    if ens:
+        n6 = append_e6_log(os.path.join(os.path.dirname(path) or ".", "rrfs_e6_log.csv"), ens,
+                           dict(creeks, **{"ws:" + k: v for k, v in watersheds.items() if v.get("e6")}), now)
+        print(f"rrfs_e6_log.csv: {n6} rows added")
     for p in problems:
         print("problem:", p)
     return 0
