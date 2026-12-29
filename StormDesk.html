@@ -452,12 +452,16 @@ function yearsFor(tab, v) { if (!tab || !tab.length || v == null || v < tab[0].v
   return { y: tab[tab.length - 1].y, over: true }; }
 function lvOf(y) { return y >= 5 ? 3 : y >= 2 ? 2 : y >= 1 ? 1 : 0; }
 function rateTxt(q) { return (q.over ? "over " : "") + yr(q.y) + ", " + (q.over ? "under " : "") + aep(q.y) + " AEP"; }
+// creeks whose graph shows more than one creek level panel (staff 2026-12-28: "pilarcitos quarry rd and hwy 1 both into the graphs")
+var GRAPH_STAGES = { pilarcitos: ["pil_stage_41301", "pil_stage_11162630"] };
 var BACK = 24, AHEAD = 72;   // a day measured, then the hourly forecast's three days (staff 2026-12-26: "recent + current PLUS the rain/tide forecasts")
 function graph(c) {
   var now = Date.now(), H = 36e5, t0 = now - BACK * H, t1 = now + AHEAD * H, W = Math.round(Math.min(900, Math.max(330, (document.documentElement.clientWidth || 640) - 70))), L = 50, Rp = 8, x = function (t) { return L + (t - t0) / (t1 - t0) * (W - L - Rp); };
   var g = [], y = 4, PAN = [], GAP = 26;   // PAN: each panel's top and bottom; GAP: blank space between panels (staff 2026-12-28: "a little more space between each")
-  // creek level: the main gauge (the first with thresholds)
-  var st = (c.stages || []).filter(function (q) { return (q.thresholds || []).length; })[0] || (c.stages || [])[0];
+  // creek level: the main gauge (the first with thresholds), or the gauges GRAPH_STAGES lists for the creek, one panel each, upstream first
+  var sts = (GRAPH_STAGES[c.id] || []).map(function (k) { return stageOf(c, k); }).filter(Boolean);
+  if (!sts.length) sts = [(c.stages || []).filter(function (q) { return (q.thresholds || []).length; })[0] || (c.stages || [])[0]].filter(Boolean);
+  sts.forEach(function (st) {
   var sp = st && sens(st.key) ? (sens(st.key).points || []).map(function (p) { return { t: utc(p), v: p[1] }; }).filter(function (p) { return p.t >= t0 - H && p.t <= now; }) : [];
   if (sp.length) {
     var pa = y; g.push('<text class="pl" x="' + L + '" y="' + (y + 9) + '">' + esc(st.label) + " · creek level, ft</text>"); y += 14;
@@ -479,6 +483,7 @@ function graph(c) {
     g.push('<text x="' + (L - 4) + '" y="' + (y + 10) + '" text-anchor="end">' + +hi.toFixed(1) + ' ft</text><text x="' + (L - 4) + '" y="' + (y + h) + '" text-anchor="end">' + +lo.toFixed(1) + " ft</text>");
     PAN.push([pa, y + h + 4]); y += h + 4 + GAP;
   }
+  });
   // tide
   var tf = tideFor(c), ts = tf && tf.P;
   if (ts && ts.length) {
