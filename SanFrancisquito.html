@@ -10,7 +10,7 @@
 <!-- PUBLIC since 2026-12-26 (staff): replaces the Creeks page's San Francisquito card (Creeks.html#sanfrancisquito comes
      here). Raw data only: no flood status, no Stay alert / Be ready levels, until SFCJPA confirms them (the preview's
      statuses and channel-capacity lines are off; see the FEWS project notes). Staff preview since 2026-11-16. San Francisquito Creek
-     from the hills to the Bay, live: rain in the hills, the upper creeks, Stanford (USGS), SFCJPA's three gauges in Palo
+     from the hills to the Bay, live: rain in the hills, the upper creeks, Stanford (USGS), the City of Palo Alto's three gauges (through SFCJPA) in Palo
      Alto and East Palo Alto with their channel-capacity levels, and the Mayfield Slough tide. Data: sfcjpa.json on the
      data branch (scripts/fetch_sfcjpa.py, from SFCJPA's Contrail site; gauges and levels in lookups/sfcjpa_gauges.csv).
      Assumed until confirmed: 50% of channel capacity = Stay alert, 70% = Be ready, road level = Flooding likely; one datum
@@ -140,7 +140,7 @@
     <p class="note" id="meta" style="margin-top:8px"></p>
   </div>
 
-  <p class="note foot">Readings from SFCJPA (its Contrail site) and USGS. For informational purposes only. <a href="Creeks.html#about">About this site</a></p>
+  <p class="note foot">Readings from SFCJPA (its Contrail site), which also carries the City of Palo Alto's creek gauges, and USGS. For informational purposes only. <a href="Creeks.html#about">About this site</a></p>
 </main>
 
 <script src="lookups.js?v=20261228c"></script>
@@ -199,10 +199,10 @@ function renderStatus() {
     head = "Data from Palo Alto gauges is not reporting";
     // say how long: the newest last report of the three (from the readings, or the reader's two-week look back)
     var lastAny = LOWER.map(function (k) { var x = g(k) || {}, p = last(k) || x.latest; return p ? ms(p) : 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0);
-    why = "SFCJPA's three gauges in Palo Alto and East Palo Alto " + (!lastAny ? "haven't reported in the last 2 weeks." :
+    why = "The City of Palo Alto's three creek gauges (shown here through SFCJPA's site) " + (!lastAny ? "haven't reported in the last 2 weeks." :
       Date.now() - lastAny < 6 * 3600000 ? "haven't reported since " + clock(lastAny) + "." :
       "haven't reported since " + new Date(lastAny).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ".") +
-      " This page can't show the creek in Palo Alto until they're back; check SFCJPA or the City of Palo Alto creek cameras." +
+      " This page can't show the creek in Palo Alto until they're back; check the City of Palo Alto creek cameras." +
       (q && !quiet("stanford_flow") ? " Upstream at Stanford: " + Math.round(q[1]).toLocaleString() + " cfs, " + ago(ms(q)) + "." : "");
     why += " In an emergency, call 911.";
   } else {
@@ -463,7 +463,7 @@ function renderFlow() {
     var x = g(k), p = last(k); if (!x) return;
     var lv = level(k), fast = lv !== "offline" && (rise1h(k) || 0) >= FAST_FT;
     var cam = /^https:\/\/[^\s"'<>]+$/.test(x.camera || "") ? '<span class="cam"><img src="' + esc(x.camera + (x.camera.indexOf("?") >= 0 ? "&" : "?") + "t=" + Math.floor(Date.now() / 6e4)) + '" alt="City of Palo Alto camera at ' + esc(x.label) + '" loading="lazy" referrerpolicy="no-referrer" onerror="var c=this.parentNode;c.classList.add(\'off\');this.remove();"><span>City of Palo Alto camera</span></span>' : "";
-    h += row(k, x.label, x.where + " (SFCJPA)", p ? "<b>" + p[1].toFixed(2) + "</b> <small>ft</small>" : '<b class="empty">–</b>',
+    h += row(k, x.label, x.where + " (City of Palo Alto gauge)", p ? "<b>" + p[1].toFixed(2) + "</b> <small>ft</small>" : '<b class="empty">–</b>',
       '<span class="trend">' + trendText(k, 0.15) + "</span>" + (fast ? '<span class="chip k-raw">rising fast</span>' : "") + (lv === "offline" ? '<span class="chip k-offline">Not reporting</span>' + stale(k) : ""),
       (p && lv === "offline" ? "Last reading " + dayClock(ms(p)) + "." : "") + (k === "west_bayshore" && last("mayfield_tide") && last("mayfield_tide")[1] >= 5 && !quiet("mayfield_tide") ? " High tide in the Bay is holding water up here." : "") + cam,
       stageGraph(k, esc(x.label) + " · water level (ft)", []));
