@@ -441,8 +441,8 @@ function nextLines(c) {
   var f = c.forecast;
   if (f && !f.error && f.next72 != null) h.push("<div class='ln'>NWS rain: " + inch(f.next24) + " in 24 hr · " + inch(f.next72) + " in 3 days" + (f.peak_in ? " <span class='sm'>(wettest 6 hr " + inch(f.peak_in) + " in from " + dclk(Date.parse(f.peak_start)) + ")</span>" : "") + "</div>");
   // the tide when the rain comes: the highest Colma tide while AQPI has rain of 0.1 in an hour or more
-  var st = R && R.products && R.products["60"] && R.products["60"].steps;
-  if (e && e.p60 && st && TD.B) { var wet = []; e.p60.avg.forEach(function (v, i) { var z = Date.parse(st[i]); if (z > Date.now() && v >= 0.1) wet.push(z); });
+  var nh = newest(e), st = nh && nh.steps;
+  if (e && nh && TD.B) { var wet = []; nh.avg.forEach(function (v, i) { var z = Date.parse(st[i]); if (z > Date.now() && v >= 0.1) wet.push(z); });
     if (wet.length) { var top = null; wet.forEach(function (z) { for (var t = z - H; t <= z; t += 36e4) { var b = bestAt(t); if (b && (!top || b.v > top.v)) top = { v: b.v, t: t, src: b.src }; } });
       if (top) h.push("<div class='ln'>Highest Colma tide during forecast rain: <b>" + ft(top.v) + " ft</b> at " + dclk(top.t) + " <span class='sm'>(" + top.src + "; MHHW " + colMHHW().toFixed(2) + ")</span></div>"); } }
   return h.join("");
@@ -491,8 +491,8 @@ function graph(c) {
   var meas = [];
   if (best) { var ps = sens(best.k).points || [];
     for (var e = now; e > t0; e -= H) { var sum = 0; ps.forEach(function (p) { var tt = utc(p); if (tt > e - H && tt <= e) sum += p[1]; }); meas.push({ a: e - H, b: e, v: sum }); } }
-  var fc = [], E = R && R.creeks && R.creeks[c.id], stp = R && R.products && R.products["60"] && R.products["60"].steps;
-  if (E && E.p60 && stp) E.p60.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
+  var fc = [], E = R && R.creeks && R.creeks[c.id], nh = newest(E), stp = nh && nh.steps;
+  if (E && nh) nh.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
     lv: (E.heavy || []).reduce(function (m, q) { return Date.parse(q.start) < b2 && Date.parse(q.end) > a2 ? Math.max(m, q.level) : m; }, 0) }); });
   // Heavy / Very heavy / Intense for 1 hour at this gauge (Atlas 14), drawn as lines; rarer hours colored; brackets for the
   // rarest measured window in the last day and for AQPI's heavy bursts, with the storm size and AEP (staff 2026-12-26)
@@ -537,12 +537,30 @@ function span6(a, b) { var f = function (t) { var d = new Date(t), h = +d.toLoca
     return { n: h % 12 || 12, ap: h < 12 ? "AM" : "PM" }; }, x = f(a), y = f(b);
   return x.ap === y.ap ? x.n + "–" + y.n + " " + y.ap : x.n + " " + x.ap + "–" + y.n + " " + y.ap; }
 function hiCell(d) { return d.hi > 0.004 && d.hiT != null ? "<span class='sm'>wettest 6 hr: up to " + inch(d.hi) + "</span><span class='sm'>" + span6(d.hiT, d.hiT + 216e5) + "</span>" : "<span class='sm'>wettest 6 hr: 0</span>"; }
+/* The newest AQPI forecast, hour by hour (staff 2026-12-29, as on the rain forecast page): when the 15-minute run is newer
+   than the hourly run, its whole hours as far as it reaches, then the hourly run's (the data job's rule for the ratings
+   and totals, rrfs.py hourly_best), so the bars and day totals match the Heavy brackets and totals. {steps (ISO), avg, q}
+   or null; q = the 15-minute run's time when it was used. */
+function newest(E) {
+  var P15 = R && R.products && R.products["15"], P60 = R && R.products && R.products["60"];
+  var hr = E && E.p60 && E.p60.avg && P60 ? { steps: P60.steps, avg: E.p60.avg, q: null } : null;
+  if (!E || !E.p15 || !E.p15.avg || !P15 || (P60 && !(Date.parse(P15.run) > Date.parse(P60.run)))) return hr;
+  var qs = P15.steps.map(function (s) { return Date.parse(s); }), out = { steps: [], avg: [], q: P15.run }, last = 0;
+  for (var j = 3; j < qs.length; j++) {
+    if (qs[j] % 36e5 || qs[j] - qs[j - 3] !== 27e5) continue;
+    var a = E.p15.avg.slice(j - 3, j + 1); if (a.some(function (v) { return v == null; })) continue;
+    out.steps.push(P15.steps[j]); out.avg.push(+a.reduce(function (x, y) { return x + y; }, 0).toFixed(3)); last = qs[j];
+  }
+  if (!out.steps.length) return hr;
+  if (hr) hr.steps.forEach(function (s, k) { if (Date.parse(s) > last) { out.steps.push(s); out.avg.push(hr.avg[k]); } });
+  return out;
+}
 function days(c) {
-  var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, st = R && R.products && R.products["60"] && R.products["60"].steps;
+  var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, nh = newest(E), st = nh && nh.steps;
   var D = {}, order = [], now = Date.now(), mk = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, hiT: null, tide: null, op: null, flag: "", hv: null }; order.push(k); } return D[k]; };
   for (var i = 0; i < 11; i++) mk(dayKeyOf(now + i * 864e5));
   var rrEnd = 0;
-  if (E && E.p60 && st) E.p60.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
+  if (E && nh) nh.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
   if (E && E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
     if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
     var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts (2026-12-28)

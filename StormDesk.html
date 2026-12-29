@@ -408,8 +408,26 @@ function nextLines(c) {
   if (tr) h.push(ruleForecast(e, tr));
   return h.join("");
 }
+/* The newest AQPI forecast, hour by hour (staff 2026-12-29, as on the rain forecast page): when the 15-minute run is newer
+   than the hourly run, its whole hours as far as it reaches, then the hourly run's (the data job's rule for the ratings
+   and totals, rrfs.py hourly_best), so the bars and day totals match the Heavy brackets and totals. {steps (ISO), avg, q}
+   or null; q = the 15-minute run's time when it was used. */
+function newest(E) {
+  var P15 = R && R.products && R.products["15"], P60 = R && R.products && R.products["60"];
+  var hr = E && E.p60 && E.p60.avg && P60 ? { steps: P60.steps, avg: E.p60.avg, q: null } : null;
+  if (!E || !E.p15 || !E.p15.avg || !P15 || (P60 && !(Date.parse(P15.run) > Date.parse(P60.run)))) return hr;
+  var qs = P15.steps.map(function (s) { return Date.parse(s); }), out = { steps: [], avg: [], q: P15.run }, last = 0;
+  for (var j = 3; j < qs.length; j++) {
+    if (qs[j] % 36e5 || qs[j] - qs[j - 3] !== 27e5) continue;
+    var a = E.p15.avg.slice(j - 3, j + 1); if (a.some(function (v) { return v == null; })) continue;
+    out.steps.push(P15.steps[j]); out.avg.push(+a.reduce(function (x, y) { return x + y; }, 0).toFixed(3)); last = qs[j];
+  }
+  if (!out.steps.length) return hr;
+  if (hr) hr.steps.forEach(function (s, k) { if (Date.parse(s) > last) { out.steps.push(s); out.avg.push(hr.avg[k]); } });
+  return out;
+}
 function ruleForecast(e, tr) {   // Belmont #34 on the forecast: the 4-hour forecast total and the predicted Redwood City tide, the same hour
-  var st = R.products && R.products["60"] && R.products["60"].steps, av = e.p60 && e.p60.avg;
+  var nh = newest(e), st = nh && nh.steps, av = nh && nh.avg;
   if (!st || !av || !TIDE.rwcH) return "<div class='ln sm'>Rain + tide alarm forecast: waiting for tides.</div>";
   var n = Math.round(tr.minutes / 60), hit = [];
   for (var i = n - 1; i < av.length; i++) {
@@ -509,8 +527,8 @@ function graph(c) {
   var meas = [];
   if (best) { var ps = (sens(best.k).points || []);
     for (var e = now; e > t0; e -= H) { var sum = 0; ps.forEach(function (p) { var tt = utc(p); if (tt > e - H && tt <= e) sum += p[1]; }); meas.push({ a: e - H, b: e, v: sum }); } }
-  var fc = [], E = R && R.creeks && R.creeks[c.id], stp = R && R.products && R.products["60"] && R.products["60"].steps;
-  if (E && E.p60 && stp) E.p60.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
+  var fc = [], E = R && R.creeks && R.creeks[c.id], nh = newest(E), stp = nh && nh.steps;
+  if (E && nh) nh.avg.forEach(function (v, i) { var b2 = Date.parse(stp[i]), a2 = b2 - H; if (b2 > now && a2 < t1) fc.push({ a: Math.max(a2, now), b: b2, v: v || 0,
     lv: (E.heavy || []).reduce(function (m, q) { return Date.parse(q.start) < b2 && Date.parse(q.end) > a2 ? Math.max(m, q.level) : m; }, 0) }); });
   // Heavy / Very heavy / Intense for 1 hour (NOAA Atlas 14 at the measured gauge, else AQPI's for the watershed) as dashed
   // lines with their AEPs; measured hours colored when they reach one; brackets for the wettest measured hour in the last
@@ -571,12 +589,12 @@ function span6(a, b) { var f = function (t) { var d = new Date(t), h = +d.toLoca
 function hiCell(d) { return d.hi > 0.004 && d.hiT != null ? "<span class='sm'>wettest 6 hr: up to " + inch(d.hi) + "</span><span class='sm'>" + span6(d.hiT, d.hiT + 216e5) + "</span>" : "<span class='sm'>wettest 6 hr: 0</span>"; }
 function dayKeyOf(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
 function dayData(c) {
-  var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, st = R && R.products && R.products["60"] && R.products["60"].steps;
+  var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, nh = newest(E), st = nh && nh.steps;
   if (!E) return null;
   var D = {}, order = [], now = Date.now(), H = 36e5, get = function (k) { if (!D[k]) { D[k] = { k: k, mid: 0, hi: 0, hiT: null, tide: null, flag: "", hv: null }; order.push(k); } return D[k]; };
   for (var i = 0; i < 11; i++) get(dayKeyOf(now + i * 864e5));
   var rrEnd = 0;
-  if (E.p60 && st) E.p60.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
+  if (nh) nh.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
   if (E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
     if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
     var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts
