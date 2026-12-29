@@ -661,7 +661,7 @@ function miniSet(boxId, C, P, top, E6) {
     var hot = both;
     if ($("k_" + id)) $("k_" + id).innerHTML = miniKey(hasT(id), TIDE_OF[id] === "sb", T);
     $("n_" + id).innerHTML = E6 ? ensStory(e, eb, tot, rrEnd, highs, x1, T, id) : story(e, heavy, highs, both, T, wet, P, now, rrEnd, avg, sm, fine, nh && nh.q) + (eb.length ? extNote(e, eb, rrEnd, highs, T) : "");
-    DT[id] = { e: e, pe: pe, steps: stp, sm: sm, now: now, rrEnd: rrEnd, eb: eb, heavy: heavy, T: T, P: P, E6: E6 };
+    DT[id] = { fine: fine, e: e, pe: pe, steps: stp, sm: sm, now: now, rrEnd: rrEnd, eb: eb, heavy: heavy, T: T, P: P, E6: E6 };
     $("dts_" + id).textContent = E6 || eb.length ? "See the forecast as a table (hour by hour, then 6-hour blocks)" : "See the forecast as a table (" + (P === "15" ? "every 15 minutes" : "hour by hour") + ")";
     if ($("dt_" + id).open) detailFill(id);
     $("c_" + id).setAttribute("aria-label", (ws ? wsLabel(e) : e.name) + ": forecast " + inch(tot) + " in over the period shown" + (T && T.ok ? ", with the tide" : ""));
@@ -879,13 +879,33 @@ var DT = {};
 function detailFill(id) {
   var o = DT[id], box = $("dtb_" + id); if (!o || !box) return;
   var e = o.e, pe = o.pe, T = o.T, tied = !!(T && T.ok && T.red != null), unit = o.P === "15" ? "15 min" : "hour", rows = [];
-  var lvlIn = function (a, b) { var l = 0, yr = null; o.heavy.forEach(function (h) { if (h.a < b && h.b > a && h.level > l) { l = h.level; yr = h; } }); return yr; };
+  /* How heavy, row by row (staff 2026-12-29: every 15 minutes from 3 to 11 PM said "Intense", 0.01 in rows too, because
+     the whole Heavy stretch carried its strongest rating). Now a row is rated by the wettest 1-hour window it's part of
+     (NOAA Atlas 14 one-hour depths, freq60), or by the stretch's wettest 6 hours (freq360) when the row has rain in them;
+     the amount and storm size go on the first row of each. Windows slide by 15 minutes where the 15-minute forecast is
+     there, as the data job rates them. */
+  var S = o.fine && o.fine.length ? o.fine : [], ss = 9e5;
+  if (!S.length) { ss = o.sm; o.steps.forEach(function (t, k) { if (t > o.now && pe.avg[k] != null) S.push({ x: t - ss / 2, y: pe.avg[k] }); }); }
+  var lvOf = function (v, F) { return !F ? 0 : v >= F["5"] - 0.0005 ? 3 : v >= F["2"] - 0.0005 ? 2 : v >= F["1"] - 0.0005 ? 1 : 0; };
+  var wins = function (m, F) { var n = Math.round(m * 6e4 / ss), out = []; if (n < 1 || !F) return out;
+    for (var i = 0; i + n <= S.length; i++) { if (S[i + n - 1].x - S[i].x > (n - 0.5) * ss) continue;
+      var v = 0; for (var k = i; k < i + n; k++) v += S[k].y; var l = lvOf(v, F); if (!l) continue;
+      var w0 = i, w1 = i + n - 1; while (w0 < w1 && S[w0].y < 0.01) w0++; while (w1 > w0 && S[w1].y < 0.01) w1--;   // its wet part
+      out.push({ a: S[w0].x - ss / 2, b: S[w1].x + ss / 2, v: v, l: l, m: m }); } return out; };
+  var W1 = wins(60, e.freq60), W6 = [];
+  o.heavy.forEach(function (h) { var b6 = null; wins(360, e.freq360).forEach(function (w) { if (w.a < h.b && w.b > h.a && (!b6 || w.v > b6.v)) b6 = w; }); if (b6) W6.push(b6); });
+  var best1 = null; W1.forEach(function (w) { if (!best1 || w.v > best1.v) best1 = w; });
+  var sizeOf = function (w) { var hit = null; o.heavy.forEach(function (h) { if (h.minutes === w.m && Math.abs((h.inch || 0) - w.v) < 0.02 && h.years) hit = h; }); return hit ? ", about a " + (hit.years >= 2 ? Math.round(hit.years) : hit.years) + "-year storm" : ""; };
+  var lvlIn = function (a, b, v) { var r = null;
+    W1.forEach(function (w) { if (w.a < b && w.b > a && (!r || w.l > r.level || (w.l === r.level && r.w.m === 60 && w.v > r.w.v))) r = { level: w.l, w: w }; });
+    if (v >= 0.005) W6.forEach(function (w) { if (w.a < b && w.b > a && (!r || w.l > r.level)) r = { level: w.l, w: w }; });
+    return r; };
   var tideAt = function (x) { if (!T || !T.ok) return null; var b = null; T.best.forEach(function (p) { if (!b || Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; }); return b && Math.abs(b.x - x) <= 9e5 ? b.y : null; };
   var flag = function (lvl, a, b) { if (tied && T.rule) return (T.met || []).some(function (m) { return m.a < b && m.b > a; }) ? "at" : ""; if (!tied || !lvl) return ""; var n = nearTide(T.highs, a, b); if (!n) return ""; return lvl >= 3 && n.w.v >= T.red - 0.005 ? "at" : n.w.v >= T.red - 0.5 ? "nr" : ""; };
   o.steps.forEach(function (t, k) {
     var a = t - o.sm; if (a < o.now - 60000 && t <= o.now) return; if (a < o.now - o.sm) return;
     var v = pe.avg[k], m = pe.max[k]; if (v == null) return;
-    var h = lvlIn(a, t), wet = v >= 0.005 || (m != null && m >= 0.01) || h, last = rows[rows.length - 1];
+    var h = lvlIn(a, t, v), wet = v >= 0.005 || (m != null && m >= 0.01) || h, last = rows[rows.length - 1];
     if (!wet) { if (last && last.dry && dayW(last.a) === dayW(a)) { last.b = t; return; } rows.push({ a: a, b: t, dry: true }); return; }
     rows.push({ a: a, b: t, v: v, m: m, h: h, tide: tideAt(a + o.sm / 2), fl: flag(h ? h.level : 0, a, t) });
   });
@@ -916,8 +936,10 @@ function detailFill(id) {
       return;
     }
     var rain = inch(r.v) + " in" + (r.m != null && r.m >= 0.01 && r.m >= r.v * 1.5 ? "<br><span class='m'>wettest spot " + inch(r.m) + "</span>" : "");
-    var first = r.h && seen.indexOf(r.h) < 0; if (first) seen.push(r.h);   // the storm size once, on the burst's first row
-    var how = r.h ? esc(HW[r.h.level]) + (first && r.h.years ? "<br><span class='m'>" + esc(r.h.years + "-year storm over " + minWord(r.h.minutes)) + "</span>" : "") : "<span class='m'>–</span>";
+    // the window's amount and storm size once, on its first row (the wettest hour's, or the stretch's wettest 6 hours)
+    var w = r.h && r.h.w, first = w && (w === best1 || w.m === 360) && seen.indexOf(w) < 0; if (first) seen.push(w);
+    var how = r.h ? esc(HW[r.h.level]) + " <span class='m'>· " + (w.m === 60 ? "1 hr" : "6 hr") + "</span>" +
+      (first ? "<br><span class='m'>" + esc(inch(w.v) + " in in " + (w.m === 60 ? "1 hour" : "6 hours") + ", " + span(w.a, w.b) + sizeOf(w)) + "</span>" : "") : "<span class='m'>–</span>";
     out.push("<tr" + (r.fl ? " class='" + r.fl + "'" : "") + "><td>" + esc(when) + "</td><td>" + rain + "</td><td>" + how + "</td>" + (hasT ? "<td>" + (r.tide != null ? "<span class='m'>" + r.tide.toFixed(1) + " ft</span>" : "") + "</td>" : "") + "</tr>");
   });
   out.push("</table></div>");
