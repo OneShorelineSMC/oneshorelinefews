@@ -384,20 +384,14 @@ function rainDays() {
   var P = D.products || {}, F = c.freq60 || {}, days = {}, order = [];
   var get = function (k) { if (!days[k]) { days[k] = { k: k, mid: 0, hi: 0, hourMax: 0, blockHi: 0, hourly: false, ens: false }; order.push(k); } return days[k]; };
   var end15 = -Infinity, rrEnd = -Infinity;
-  if (c.p15 && P["15"] && P["15"].steps) P["15"].steps.forEach(function (s, i) {
-    var e = Date.parse(s), v = c.p15.avg[i] || 0; if (e <= Date.now()) return;
-    var d = get(dayKey(e - 7.5 * 60000)); d.mid += v; d.hi += v; d.hourly = true; end15 = Math.max(end15, e);
+  // the newest forecast hour by hour (newestHours): the 15-minute run's whole hours while it's the newer run, then the
+  // hourly run's (staff 2026-12-29, AQPI audit: the wettest hour came from the hourly run only, even when it was older)
+  newestHours(c, P).forEach(function (q) {
+    var e = q.t, v = q.v; rrEnd = Math.max(rrEnd, e); if (e <= Date.now()) return;
+    var d = get(dayKey(e - 30 * 60000));
+    if (v > d.hourMax) { d.hourMax = v; d.hourAt = e; }   // the day's wettest hour (its end)
+    d.mid += v; d.hi += v; d.hourly = true;
   });
-  if (c.p60 && P["60"] && P["60"].steps) {
-    var a = c.p60.avg, st = P["60"].steps.map(Date.parse);
-    st.forEach(function (e, i) {
-      rrEnd = Math.max(rrEnd, e); if (e <= Date.now()) return;
-      var v = a[i] || 0, d = get(dayKey(e - 30 * 60000));
-      if (v > d.hourMax) { d.hourMax = v; d.hourAt = e; }   // the hourly run's wettest hour that day (its end)
-      if (e - H < end15) return;          // the 15-minute run already counted it
-      d.mid += v; d.hi += v; d.hourly = true;
-    });
-  }
   var E = D.ensemble, e6 = c.e6;
   if (E && e6 && E.steps) E.steps.forEach(function (s, i) {
     var e = Date.parse(s), a0 = e - 6 * H; if (a0 < rrEnd || e <= Date.now()) return;
@@ -436,8 +430,27 @@ function heavyOf(d, F) {   // 0 none, 1 Heavy, 2 Very heavy, 3 Intense (5-year o
   return Math.max(h, d.burst ? Math.min(3, d.burst.level) : 0);
 }
 function winWord(m) { return m < 60 ? m + " minutes" : m === 60 ? "1 hour" : m / 60 + " hours"; }
+/* The newest AQPI forecast as hours: [{t: hour end (ms), v: in}]. When the 15-minute run is newer than the hourly run,
+   its whole hours as far as it reaches, then the hourly run's: the data job's rule for ratings and totals (rrfs.py
+   hourly_best), as on the rain forecast page and the Storm Desk (2026-12-29). */
+function newestHours(c, P) {
+  var out = [], q = c.p15, h = c.p60, P15 = P["15"], P60 = P["60"], last = 0;
+  if (q && q.avg && P15 && P15.steps && (!P60 || Date.parse(P15.run) > Date.parse(P60.run))) {
+    var qs = P15.steps.map(Date.parse);
+    for (var j = 3; j < qs.length; j++) {
+      if (qs[j] % 36e5 || qs[j] - qs[j - 3] !== 27e5) continue;
+      var a = q.avg.slice(j - 3, j + 1); if (a.some(function (v) { return v == null; })) continue;
+      out.push({ t: qs[j], v: a.reduce(function (x, y) { return x + y; }, 0) }); last = qs[j];
+    }
+  }
+  if (h && h.avg && P60 && P60.steps) P60.steps.forEach(function (s2, i) { var t = Date.parse(s2); if (t > last) out.push({ t: t, v: h.avg[i] || 0 }); });
+  return out;
+}
+// a rated window of an hour or less is a burst (a cloudburst); a 3- or 6-hour one is heavy rain over those hours (2026-12-29)
+function isBurst(b) { return b && b.minutes <= 60; }
 function burstLine(b) {   // "0.35 in in 15 minutes around 3 PM, about a 2-year storm"
-  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + " around " + clk(b.a + (b.b - b.a) / 2) + (b.years && !document.documentElement.classList.contains("kiosk") ? ", about a " + (b.years >= 2 ? Math.round(b.years) : b.years) + "-year storm" : "");
+  // a burst (an hour or less) by its middle; a 3- or 6-hour window by its hours (2026-12-29)
+  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + (isBurst(b) ? " around " + clk(b.a + (b.b - b.a) / 2) : ", " + clk(b.a) + "\u2013" + clk(b.b)) + (b.years && !document.documentElement.classList.contains("kiosk") ? ", about a " + (b.years >= 2 ? Math.round(b.years) : b.years) + "-year storm" : "");
 }
 
 /* ---------- San Bruno's tide: three NOAA gauges blended by distance (same method as RainForecast.html) ---------- */
@@ -551,7 +564,7 @@ function render() {
     var big = Math.max(d.mid, d.ens ? d.blockHi : 0);
     rain += d.hi >= 0.01 ? '<div class="bar"><i class="hi" style="width:' + Math.min(100, big / maxHi * 100).toFixed(0) + '%"></i><i class="mid" style="width:' + Math.min(100, d.mid / maxHi * 100).toFixed(0) + '%"></i></div>' : "";
     if (r.cb && !r.hv) rain += '<span class="chip c2">Cloudburst possible</span>';
-    if (r.hv) rain += '<span class="chip c' + Math.min(3, r.hv) + '">' + (r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy") + (d.ens && !d.hourly ? " rain possible (6 hrs)" : d.burst ? " burst" : " rain") + "</span>" +
+    if (r.hv) rain += '<span class="chip c' + Math.min(3, r.hv) + '">' + (r.hv >= 3 ? "Intense" : r.hv === 2 ? "Very heavy" : "Heavy") + (d.ens && !d.hourly ? " rain possible (6 hrs)" : isBurst(d.burst) ? " burst" : d.burst ? " rain over " + winWord(d.burst.minutes) : " rain") + "</span>" +
       (d.burst ? '<span class="sub">' + esc(burstLine(d.burst)) + "</span>" : "");
     var tide = t ? '<span class="amt">' + t.v.toFixed(1) + " ft</span>" + '<span class="sub">' + esc(clk(t.t)) + "</span>" : '<span class="sub">' + (S.tidesDone ? "not available" : "loading…") + "</span>";
     if (t && r.tl >= 2) tide += '<span class="chip c' + r.tl + '">' + (r.tl === 3 ? "At flood-risk tide" : "Near flood-risk tide") + "</span>";
@@ -605,7 +618,7 @@ function ktable(rows, F, flood) {
     else if (r.worry && far) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide" + wn;
     else if (r.worry && r.cbOnly) nt = "<b>⚠︎ Keep an eye on it:</b> downpour possible near high tide";
     else if (r.worry) nt = "<b>⚠︎ Keep an eye on it:</b> heavy rain expected near high tide";
-    else if (r.hv) nt = "<b>⚠︎</b> " + (far ? "A downpour is possible" + wn : hvw + (d.burst ? " burst" : " rain") + " expected") + ", not near high tide";
+    else if (r.hv) nt = "<b>⚠︎</b> " + (far ? "A downpour is possible" + wn : hvw + (isBurst(d.burst) ? " burst" : " rain") + " expected") + ", not near high tide";
     else if (r.tl === 3) nt = "Flood-risk tide, no heavy rain expected";
     else if (r.tl === 2) nt = "Near flood-risk tide, no heavy rain expected";
     if (peak) nt = nt ? nt + '<br><span class="sub" style="margin:0">' + peak + "</span>" : peak;
@@ -630,7 +643,7 @@ var KT = { rows: [], F: null, flood: null, timer: 0 };
 function dayStart(k) { var t = Date.parse(k + "T08:00:00Z"); return pac(t, { hour: "numeric", hour12: false }) === "1" ? t - H : t; }   // local midnight
 function dayRain(k, a, b) {   // [{a, b, mid, hi}] for the day: hourly steps, else 6-hour blocks
   var D = S.rf, c = D && D.creeks && D.creeks[CREEK], out = [], P = D && D.products || {}, rrEnd = -Infinity;
-  if (c && c.p60 && P["60"]) P["60"].steps.forEach(function (s, i) { var e = Date.parse(s); rrEnd = Math.max(rrEnd, e); if (e > a && e - H < b) out.push({ a: e - H, b: e, mid: c.p60.avg[i] || 0, hi: c.p60.avg[i] || 0 }); });
+  if (c) newestHours(c, P).forEach(function (q) { var e = q.t; rrEnd = Math.max(rrEnd, e); if (e > a && e - H < b) out.push({ a: e - H, b: e, mid: q.v, hi: q.v }); });   // the newest run (2026-12-29)
   var E = D && D.ensemble;
   if (c && c.e6 && E) E.steps.forEach(function (s, i) { var e = Date.parse(s), a0 = e - 6 * H; if (a0 >= rrEnd - 60000 && e > a && a0 < b) out.push({ a: a0, b: e, mid: (c.e6.p50[i] || 0) / 6, hi: (c.e6.p90[i] || 0) / 6, six: true }); });
   return out;
@@ -820,7 +833,7 @@ function hero(rows, R, TD, flood) {
   var wet = rows.filter(function (r) { return r.d.mid >= 0.05; }), tot = rows.reduce(function (a, r) { return a + r.d.mid; }, 0);
   var heavy = rows.filter(function (r) { return r.hv >= 1; }), worry = rows.filter(function (r) { return r.worry; });
   var risk = rows.filter(function (r) { return r.worry === 3; }), nearT = rows.filter(function (r) { return r.tl >= 2; });
-  var bursts = rows.filter(function (r) { return r.d.burst; }).sort(function (a, b) { return b.d.burst.level - a.d.burst.level || (b.d.burst.years || 0) - (a.d.burst.years || 0); });
+  var bursts = rows.filter(function (r) { return isBurst(r.d.burst); }).sort(function (a, b) { return b.d.burst.level - a.d.burst.level || (b.d.burst.years || 0) - (a.d.burst.years || 0); });
   var top = rows.slice().sort(function (a, b) { return b.d.mid - a.d.mid; })[0];
   var V = creekView(), alerts = (S.nws || []);
   var floodAlert = alerts.filter(function (a) { return /flood/i.test(a.event); });
