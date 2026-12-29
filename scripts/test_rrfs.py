@@ -119,6 +119,8 @@ by_min = {60: {1.0: 0.5, 2.0: 0.7, 5.0: 1.0}, 15: {1.0: 0.25, 2.0: 0.35, 5.0: 0.
 hs = R.heavy_spans({60: (h_steps, [0.1, 0.6, 0.2, 0.0, 0.8, 0.0]), 15: (q_steps, [0.0] * 4 + [0.15] * 4 + [0.0] * 4)}, by_min, storm_years, T0)
 check("heavy: each stretch with its level, window and start/end; the 15-minute product up to 19:00, the hourly one after",
       [(h["start"][11:16], h["end"][11:16], h["level"]) for h in hs] == [("17:00", "18:00", 1), ("20:00", "21:00", 2)] and hs[1]["minutes"] == 60)
+check("heavy: each stretch carries its strongest window's own hours, inside the stretch",
+      all(h["start"] <= h["win_start"] < h["win_end"] <= h["end"] for h in hs) and (hs[1]["win_start"][11:16], hs[1]["win_end"][11:16]) == ("20:00", "21:00"))
 check("heavy: nothing below the 1-year storm", R.heavy_spans({60: (h_steps, [0.2] * 6)}, by_min, storm_years, T0) == [])
 check("heavy: past steps are left out", R.heavy_spans({60: (h_steps, [0.0, 0.6, 0, 0, 0, 0])}, by_min, storm_years, T0 + dt.timedelta(hours=3)) == [])
 

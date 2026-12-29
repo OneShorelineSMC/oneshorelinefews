@@ -251,7 +251,8 @@ SHADE_MIN = (15, 30, 60, 180, 360)       # shaded windows: up to 6 hours (a 24-h
 
 def heavy_spans(series_by_step, by_min, years_fn, now, max_min=None):
     """Stretches where the forecast reaches Heavy or more at the creek's main rain gauge (NOAA Atlas 14), over any window of
-    SHADE_MIN: [{"start", "end", "level", "minutes", "in", "years"}], merged where they overlap, the strongest window kept.
+    SHADE_MIN: [{"start", "end", "level", "minutes", "in", "years", "win_start", "win_end"}], merged where they overlap, the
+    strongest window kept (win_start / win_end: its hours; start / end: the whole stretch).
     series_by_step: {step_min: (steps, values)}; windows up to 60 min use the 15-minute product, longer ones the hourly."""
     hits = []
     q_end = series_by_step[15][0][-1] if series_by_step.get(15) and series_by_step[15][0] else None
@@ -274,7 +275,8 @@ def heavy_spans(series_by_step, by_min, years_fn, now, max_min=None):
                 if lvl:   # shade the wet part of the window only (a 6-hour window may be mostly dry around a burst)
                     wet = [i for i, x in enumerate(v) if x >= 0.01]
                     a0, a1 = (wet[0], wet[-1]) if wet else (0, len(v) - 1)
-                    hits.append([span[a0] - dt.timedelta(minutes=sm), span[a1], lvl, m, round(sum(v), 2), y])
+                    w0, w1 = span[a0] - dt.timedelta(minutes=sm), span[a1]
+                    hits.append([w0, w1, lvl, m, round(sum(v), 2), y, w0, w1])
     hits.sort()
     out = []
     for h in hits:
@@ -285,7 +287,10 @@ def heavy_spans(series_by_step, by_min, years_fn, now, max_min=None):
                 o[2:] = h[2:]
         else:
             out.append(list(h))
-    return [{"start": iso(a), "end": iso(b), "level": l, "minutes": m, "in": d, "years": y} for a, b, l, m, d, y in out]
+    # win_start / win_end: the strongest window's own (wet) hours, for its amount and rating (staff 2026-12-29: pages printed
+    # "Intense 3:00-11:00 PM: 1.01 in in 1 hr" for the whole stretch when the 1.01 in fell 7:45-8:45 PM)
+    return [{"start": iso(a), "end": iso(b), "level": l, "minutes": m, "in": d, "years": y, "win_start": iso(wa), "win_end": iso(wb)}
+            for a, b, l, m, d, y, wa, wb in out]
 
 
 def storm_size(windows, by_min, years_fn, max_min=None):
