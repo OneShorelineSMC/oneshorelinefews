@@ -880,7 +880,7 @@ function hero(rows, R, TD, flood) {
     if (hE.length) line += " Heavy rain over 6 hours is possible " + days(hE) + " at the high end of the forecast.";
     li.push(["\uD83C\uDF27\uFE0F", line]);
     if (bursts.length) { var B = bursts[0].d.burst;
-      li.push(["\u26A1", (B.level >= 3 ? "Intense" : B.level === 2 ? "Very heavy" : "Heavy") + " cloudburst forecast " + when(bursts[0].d.k) + ": " + burstLine(B) +
+      li.push(['<span style="color:var(--w' + (B.level >= 3 ? 3 : 2) + ');font-weight:700">\u26A0\uFE0E</span>', (B.level >= 3 ? "Intense" : B.level === 2 ? "Very heavy" : "Heavy") + " cloudburst forecast " + when(bursts[0].d.k) + ": " + burstLine(B) +
         ". Short bursts like this make the creek rise fast." + (bursts.length > 1 ? " " + (bursts.length - 1) + " more day" + (bursts.length > 2 ? "s" : "") + " with heavy bursts." : "")]); }
   }
   // tides
