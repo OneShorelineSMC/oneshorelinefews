@@ -235,6 +235,22 @@ var ARI = [1, 2, 5, 10, 25, 50, 100];
 var A14 = { 1: [0.472, 0.577, 0.717, 0.834, 0.998, 1.13, 1.26], 3: [0.868, 1.05, 1.30, 1.51, 1.80, 2.03, 2.26], 6: [1.23, 1.50, 1.87, 2.18, 2.60, 2.94, 3.29],
   12: [1.61, 2.00, 2.53, 2.98, 3.60, 4.09, 4.60], 24: [1.97, 2.50, 3.21, 3.80, 4.63, 5.29, 5.97], 48: [2.49, 3.16, 4.06, 4.80, 5.84, 6.65, 7.50] };
 
+/* The newest AQPI forecast as hours, [{t: hour end (ms), v: in}]: when the 15-minute run is newer than the hourly run, its
+   whole hours as far as it reaches, then the hourly run's (the data job's rule for ratings and totals, rrfs.py
+   hourly_best; the same on the rain forecast page, the desks and the San Bruno outlook; AQPI audit, 2026-12-30). */
+function newestHrs(D, e) {
+  var P15 = D && D.products && D.products["15"], P60 = D && D.products && D.products["60"], out = [], last = 0;
+  if (e && e.p15 && e.p15.avg && P15 && P15.steps && (!P60 || Date.parse(P15.run) > Date.parse(P60.run))) {
+    var qs = P15.steps.map(Date.parse);
+    for (var j = 3; j < qs.length; j++) {
+      if (qs[j] % 36e5 || qs[j] - qs[j - 3] !== 27e5) continue;
+      var a = e.p15.avg.slice(j - 3, j + 1); if (a.some(function (v) { return v == null; })) continue;
+      out.push({ t: qs[j], v: a.reduce(function (x, y) { return x + y; }, 0) }); last = qs[j];
+    }
+  }
+  if (e && e.p60 && e.p60.avg && P60 && P60.steps) P60.steps.forEach(function (s, i) { var t = Date.parse(s); if (t > last && e.p60.avg[i] != null) out.push({ t: t, v: e.p60.avg[i] }); });
+  return out;
+}
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function inch(v) { return v < 0.005 ? "0" : v.toFixed(2); }
@@ -295,7 +311,7 @@ function render(st, rf) {
   MEAS_LABEL = both ? "Belmont and Pulgas rain gauges, averaged" : "Belmont rain gauge";
   // forecast: RRFS hourly over the watershed, steps after now (each step's value is the hour ending at its time)
   var W = rf && rf.watersheds && rf.watersheds[WS], P = rf && rf.products && rf.products["60"], fx = [], fv = [];
-  if (W && W.p60 && P) P.steps.forEach(function (s, k) { var e = Date.parse(s); if (e > now && W.p60.avg[k] != null) { fx.push(e - H); fv.push(+W.p60.avg[k] || 0); } });
+  if (W && W.p60 && P) newestHrs(rf, W).forEach(function (q) { if (q.t > now) { fx.push(q.t - H); fv.push(+q.v || 0); } });   // the newest run (2026-12-30)
   // together: measured (scaled to the watershed) then the forecast
   var tog = mv.concat(fv);
   var rows = HOURS.map(function (h) {

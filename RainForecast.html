@@ -331,7 +331,7 @@ function render() {
         "<td>" + (e.peak60 && e.peak60.in > 0 ? inch(e.peak60.in) + " in, " + esc(when(e.peak60.end, { weekday: "short", hour: "numeric" })) : "–") + "</td>" +
         "<td>" + (e.peak15 && e.peak15.in > 0 ? inch(e.peak15.in) + " in, " + esc(when(e.peak15.end)) : "–") + "</td>" +
         "<td>" + (hv || "<span class='sm' style='display:inline'>none</span>") +
-          (e.size && e.size.years ? "<span class='sm'>about a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + win(e.size.minutes) + " at " + esc(e.size.gauge) + "</span>" : "") + "</td></tr>";
+          (e.size && e.size.years ? "<span class='sm'>" + szW(e.size.years) + " over " + win(e.size.minutes) + " at " + esc(e.size.gauge) + "</span>" : "") + "</td></tr>";
     }).join("");
   renderMinis();
   renderWs();
@@ -381,7 +381,7 @@ function renderWs() {
           "<td class='n'>" + inch(t["6"]) + "</td><td class='n'>" + inch(t["24"]) + "</td><td class='n'>" + inch(t["72"]) + "</td>" +
           "<td>" + (e.peak60 && e.peak60.in > 0 ? inch(e.peak60.in) + " in, " + esc(when(e.peak60.end, { weekday: "short", hour: "numeric" })) : "–") + "</td>" +
           "<td>" + (hv || (e.heavy ? "<span class='sm' style='display:inline'>none</span>" : "<span class='sm' style='display:inline'>not rated yet</span>")) +
-            (e.size && e.size.years ? "<span class='sm'>about a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + win(e.size.minutes) + "</span>" : "") + "</td></tr>";
+            (e.size && e.size.years ? "<span class='sm'>" + szW(e.size.years) + " over " + win(e.size.minutes) + "</span>" : "") + "</td></tr>";
       }).join("");
   }).join("");
   $("wsTable").innerHTML = "<tr><th>Watershed</th><th class='n'>Area</th><th>Grid points</th><th class='n'>6 hr</th><th class='n'>24 hr</th><th class='n'>3 days</th><th>Wettest hour</th><th>Forecast Heavy or more</th></tr>" + rows;
@@ -591,6 +591,9 @@ var ensPlugin = { id: "ens", beforeDatasetsDraw: function (ch) {
     if (flagged(b)) { c.strokeStyle = "#d9661f"; c.lineWidth = 1.5; c.strokeRect(l + 0.75, ys.getPixelForValue(b.hi / 6) + 0.75, w - 1.5, y0 - ys.getPixelForValue(b.hi / 6) - 0.75); }
   });
   c.restore(); } };
+// a storm size in words; the rain tables stop at the 100-year storm, so a larger amount reads "a 100-year storm or rarer" (2026-12-30)
+function szW(y) { return y >= 99.95 ? "a 100-year storm or rarer" : "about a " + (y >= 2 ? Math.round(y) : y) + "-year storm"; }
+function szWc(y) { var t = szW(y); return t.charAt(0).toUpperCase() + t.slice(1); }
 /* The newest forecast, hour by hour (staff 2026-12-29: San Bruno's table said 1.01 in in 1 hour, from the 10 AM 15-minute
    run, under bars and a "Most intense" line from the 4 AM hourly run, which had 0.35). When the 15-minute run is newer
    than the hourly one, its whole hours are used as far as it reaches, then the hourly run's: the same rule the data job
@@ -754,7 +757,7 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
   if (top && F1) Object.keys(F1).map(Number).sort(function (a, b) { return a - b; }).forEach(function (yy) { if (top.hi >= F1[String(yy)]) y1 = yy; });
   if (top && top.hi >= 0.05) out.push("<b>High end:</b> up to " + top.hi.toFixed(2) + " in of rain in 6 hours, " + esc(spanD(top.a, top.b)) +
     " (a 1 in 10 chance of more)." +
-    (y1 ? " <span class='m'>If most of it fell in one hour, it would be " + (y1 >= 5 ? "Intense" : y1 >= 2 ? "Very heavy" : "Heavy") + " (about a " + y1 + "-year storm).</span>" : ""));
+    (y1 ? " <span class='m'>If most of it fell in one hour, it would be " + (y1 >= 5 ? "Intense" : y1 >= 2 ? "Very heavy" : "Heavy") + " (" + szW(y1) + ").</span>" : ""));
   else if (eb.length) out.push("<b>High end:</b> under 0.05 in in any 6 hours.");
   var F = e.freq60, F6 = e.freq360;   // the creek's one-hour and 6-hour storm depths (NOAA Atlas 14)
   // days to keep an eye on: each flagged stretch, with the high tide in it or nearest to it (within 6 hours)
@@ -769,7 +772,7 @@ function ensStory(e, eb, tot, rrEnd, highs, x1, T, id) {
         how: "Could meet the rain + tide alarm<br><span class='m'>if " + T.rule.value.toFixed(2) + " in fell within " + minWord(T.rule.min) + " while the tide is at or above " + T.rule.tide.toFixed(2) + " ft</span>" };
       return { a: w.a, b: w.b, level: y >= 5 ? 3 : y >= 2 ? 2 : 1, rain: "up to <span class='nw'>" + w.hi.toFixed(2) + " in</span> in 6 hours<br><span class='m'>" +
           (y6 ? "a " + y6 + "-year 6-hour storm" : F6 && F6["1"] != null ? "less than a 1-year 6-hour storm (" + F6["1"].toFixed(2) + " in)" : "") + "</span>",
-        how: (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + y + "-year storm " + (w.kind === "6h" ? "over 6 hours" : "if in one hour") + "</span>" };
+        how: (y >= 5 ? "Intense" : y >= 2 ? "Very heavy" : "Heavy") + "<br><span class='m'>" + (y >= 99.95 ? "100-year or rarer" : y + "-year") + " storm " + (w.kind === "6h" ? "over 6 hours" : "if in one hour") + "</span>" };
     });
     out.push("<b>Days to keep an eye on</b> (amber bands): 6-hour stretches where the high end is Heavy rain over 6 hours" +
       (tied && T.rule ? ", or where the high end could meet the rain + tide alarm (" + T.rule.value.toFixed(2) + " in in " + minWord(T.rule.min) + " while the tide is at or above " + T.rule.tide.toFixed(2) + " ft)" : tied ? ", or where a cloudburst can\u2019t be ruled out within 6 hours of a high tide within half a foot of the flood-risk tide: it would be Heavy or worse if most of it fell in one hour" : "") + ". " +
@@ -819,7 +822,7 @@ function rainLine(e, avg, sm, P, fine, q) {
   });
   var out = "<b>Most intense:</b> " + parts.map(function (x) { return x.txt; }).join("; ") + ". ";
   out += "<b>Total</b> " + inch(tot) + " in" + (wet.length ? ", falling " + esc(span(wet[0].x - sm / 2, wet[wet.length - 1].x + sm / 2)) : "") + ".";
-  if (e.size && e.size.years) out += " About a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + win(e.size.minutes) + ".";
+  if (e.size && e.size.years) out += " " + szWc(e.size.years) + " over " + win(e.size.minutes) + ".";
   if (q) out += ' <span class="m">From the ' + esc(clk(q.run)) + " 15-minute run to " + esc(dayClk(q.end)) + ", then the hourly run.</span>";
   return out;
 }
@@ -900,7 +903,7 @@ function detailFill(id) {
   var W1 = wins(60, e.freq60), W6 = [];
   o.heavy.forEach(function (h) { var b6 = null; wins(360, e.freq360).forEach(function (w) { if (w.a < h.b && w.b > h.a && (!b6 || w.v > b6.v)) b6 = w; }); if (b6) W6.push(b6); });
   var best1 = null; W1.forEach(function (w) { if (!best1 || w.v > best1.v) best1 = w; });
-  var sizeOf = function (w) { var hit = null; o.heavy.forEach(function (h) { if (h.minutes === w.m && Math.abs((h.inch || 0) - w.v) < 0.02 && h.years) hit = h; }); return hit ? ", about a " + (hit.years >= 2 ? Math.round(hit.years) : hit.years) + "-year storm" : ""; };
+  var sizeOf = function (w) { var hit = null; o.heavy.forEach(function (h) { if (h.minutes === w.m && Math.abs((h.inch || 0) - w.v) < 0.02 && h.years) hit = h; }); return hit ? ", " + szW(hit.years) + "" : ""; };
   var lvlIn = function (a, b, v) { var r = null;
     W1.forEach(function (w) { if (w.a < b && w.b > a && (!r || w.l > r.level || (w.l === r.level && r.w.m === 60 && w.v > r.w.v))) r = { level: w.l, w: w }; });
     if (v >= 0.005) W6.forEach(function (w) { if (w.a < b && w.b > a && (!r || w.l > r.level)) r = { level: w.l, w: w }; });
@@ -972,7 +975,7 @@ function story(e, heavy, highs, both, T, wet, P, now, x1, avg, sm, fine, q) {
     : "hourly forecast, " + clk(Date.parse(q && h.a < q.end ? P15.run : P60 ? P60.run : P15.run)) + " run"; };
   if (heavy.length) out.push("<b>Heavy rain in the forecast:</b>" + rainTable(heavy.map(function (h) {
     return { a: Math.max(h.a, now), b: h.b, level: h.level, rain: h.inch != null ? "<span class='nw'>" + h.inch.toFixed(2) + " in</span> in " + esc(minWord(h.minutes)) : "\u2013",
-      how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>about a " + (h.years >= 2 ? Math.round(h.years) : h.years) + "-year storm</span>" : "") +
+      how: (HW[Math.min(3, h.level)] || "Heavy") + (h.years ? "<br><span class='m'>" + szW(h.years) + "</span>" : "") +
         "<br><span class='m'>" + esc(srcOf(h)) + "</span>" };
   }), T));
   else if (!e.freq60) out.push("Heavy rain can't be flagged here: this creek's gauge has no NOAA Atlas 14 storm sizes.");   // Pilarcitos (2026-12-29)

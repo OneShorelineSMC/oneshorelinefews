@@ -269,7 +269,7 @@ function yearsFor(tab, v) { if (!tab || !tab.length || v == null || v < tab[0].v
   for (var i = 0; i + 1 < tab.length; i++) { var a = tab[i], b = tab[i + 1]; if (v <= b.v) return { y: Math.exp(Math.log(a.y) + (Math.log(v) - Math.log(a.v)) / (Math.log(b.v) - Math.log(a.v)) * (Math.log(b.y) - Math.log(a.y))) }; }
   return { y: tab[tab.length - 1].y, over: true }; }
 function lvOf(y) { return y >= 5 ? 3 : y >= 2 ? 2 : y >= 1 ? 1 : 0; }
-function rateTxt(q) { return (q.over ? "over " : "") + yr(q.y) + ", " + (q.over ? "under " : "") + aep(q.y) + " AEP"; }
+function rateTxt(q) { return q.over || q.y >= 99.95 ? "100-year or rarer, 1% AEP or less" : yr(q.y) + ", " + aep(q.y) + " AEP"; }
 function winTxt(m) { m = +m; return m < 60 ? m + " min" : m / 60 + " hr"; }
 // the rarest window in a gauge's readings between a and b: {min, v, end, q}
 function rarestWindow(gk, a, b) { var s = sens(gk); if (!s) return null; var ps = (s.points || []).map(function (p) { return { t: utc(p), v: p[1] }; }).filter(function (p) { return p.t > a && p.t <= b; }), best = null;
@@ -410,8 +410,10 @@ function rainLines(c) {
     var a = total(g.key, 60); if (a == null) return "";
     return "<div class='ln'>Rain, " + esc(g.label) + ": <b>" + inch(a) + "</b> in last hr · " + inch(total(g.key, 180)) + " in 3 hr · " + inch(total(g.key, 360)) + " in 6 hr · " + inch(total(g.key, 1440)) + " in 24 hr</div>"; }).join("");
 }
-function yr(y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
-function aep(y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
+// a storm size in words; the rain tables stop at the 100-year storm, so a larger amount reads "a 100-year storm or rarer" (2026-12-30)
+function szW(y) { return y >= 99.95 ? "a 100-year storm or rarer" : "about a " + (y >= 2 ? Math.round(y) : y) + "-year storm"; }
+function yr(y) { return y >= 99.95 ? "100-year or rarer" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }   // Atlas 14 here stops at 100 years (2026-12-30)
+function aep(y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
 function stormLines(c) {
   var o = ST && (ST.open || []).filter(function (x) { return x.creek === c.id; })[0]; if (!o) return "";
   var win = function (m) { m = +m; return m < 60 ? m + " min" : m / 60 + " hr"; };
@@ -444,7 +446,7 @@ function nextLines(c) {
     h.push("<div class='ln'>AQPI rain: <b>" + inch(t["6"]) + "</b> in next 6 hr · " + inch(t["24"]) + " in 24 hr · " + inch(t["72"]) + " in 3 days</div>");
     (e.heavy || []).forEach(function (b) { if (Date.parse(b.end) < Date.now()) return; var a = winA(b), z = winZ(b);
       h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
-        (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + yr(b.years) + " storm)</span>" : "") + "</div>"); });
+        (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(" + szW(b.years) + ")</span>" : "") + "</div>"); });
     if (!(e.heavy || []).some(function (b) { return Date.parse(b.end) >= Date.now(); })) h.push("<div class='ln sm'>No heavy rain in the hourly forecast." + outlookHeavy(c) + " Heavy here: " + (e.freq60 ? inch(e.freq60["1"]) + " in in an hour or " : "") + (e.freq360 ? inch(e.freq360["1"]) + " in in 6 hr" : "") + " (the 1-year storm).</div>"); }
   var f = c.forecast;
   if (f && !f.error && f.next72 != null) h.push("<div class='ln'>NWS rain: " + inch(f.next24) + " in 24 hr · " + inch(f.next72) + " in 3 days" + (f.peak_in ? " <span class='sm'>(wettest 6 hr " + inch(f.peak_in) + " in from " + dclk(Date.parse(f.peak_start)) + ")</span>" : "") + "</div>");

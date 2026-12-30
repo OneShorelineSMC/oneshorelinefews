@@ -649,8 +649,8 @@ function rrfsRun(RF) { var p = RF.R.products["15"] || RF.R.products["60"]; retur
 function rrfsBars(RF, now, x1) {
   var bin = rainBinMin(), bm = bin * 60000, H = function (t) { return (t - now) / 3600000; }, avg = [], upto = Math.ceil(now / bm) * bm;
   function put(t, a) { if (t - bm >= upto - 1 && t - bm <= x1) avg.push({ x: H(t) - bin / 120, y: a }); }
-  var q = RF.R.products["15"], qe = RF.e.p15;
-  if (q && qe) {
+  var q = RF.R.products["15"], qe = RF.e.p15, h0 = RF.R.products["60"];
+  if (q && qe && !(h0 && Date.parse(h0.run) >= Date.parse(q.run))) {   // the 15-minute run only while it's the newer one (AQPI audit, 2026-12-30)
     var bins = {};
     q.steps.forEach(function (s, k) { var t = utcToPage(s), a = qe.avg[k]; if (a == null) return;
       var e = Math.ceil(t / bm) * bm; bins[e] = bins[e] || { n: 0, y: 0 }; bins[e].n++; bins[e].y += a; });

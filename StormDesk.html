@@ -409,7 +409,7 @@ function nextLines(c) {
   (e.heavy || []).forEach(function (b) {
     if (Date.parse(b.end) < Date.now()) return; var a = winA(b), z = winZ(b);
     h.push("<div class='ln'><span class='" + (b.level >= 3 ? "hot" : "warn") + "'>" + (LV[b.level] || "Heavy") + "</span> " + dclk(a) + "–" + clk(z) + ": " + inch(b.in) + " in in " +
-      (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(about a " + (b.years < 10 ? b.years.toFixed(1) : Math.round(b.years)) + "-year storm)</span>" : "") + "</div>");
+      (b.minutes < 60 ? b.minutes + " min" : b.minutes / 60 + " hr") + (b.years ? " <span class='sm'>(" + szW(b.years) + ")</span>" : "") + "</div>");
   });
   // a creek with no NOAA Atlas 14 depths can't be rated: say so, not "no heavy rain" (Pilarcitos; staff 2026-12-29, AQPI audit)
   if (!e.freq60 && !(e.heavy || []).length) h.push("<div class='ln sm'>Heavy rain can't be flagged here: this creek's gauge has no NOAA Atlas 14 storm sizes.</div>");
@@ -479,7 +479,7 @@ function yearsFor(tab, v) { if (!tab || !tab.length || v == null || v < tab[0].v
   for (var i = 0; i + 1 < tab.length; i++) { var a = tab[i], b = tab[i + 1]; if (v <= b.v) return { y: Math.exp(Math.log(a.y) + (Math.log(v) - Math.log(a.v)) / (Math.log(b.v) - Math.log(a.v)) * (Math.log(b.y) - Math.log(a.y))) }; }
   return { y: tab[tab.length - 1].y, over: true }; }
 function lvOf(y) { return y >= 5 ? 3 : y >= 2 ? 2 : y >= 1 ? 1 : 0; }
-function rateTxt(q) { return (q.over ? "over " : "") + yr(q.y) + ", " + (q.over ? "under " : "") + aep(q.y) + " AEP"; }
+function rateTxt(q) { return q.over || q.y >= 99.95 ? "100-year or rarer, 1% AEP or less" : yr(q.y) + ", " + aep(q.y) + " AEP"; }
 // creeks whose graph shows more than one creek level panel (staff 2026-12-28: "pilarcitos quarry rd and hwy 1 both into the graphs")
 var GRAPH_STAGES = { pilarcitos: ["pil_stage_41301", "pil_stage_11162630"] };
 var BACK = 24, AHEAD = 72;   // a day measured, then the hourly forecast's three days (staff 2026-12-26: "recent + current PLUS the rain/tide forecasts")
@@ -634,8 +634,10 @@ function days(c) {
 /* The active storm at this creek (staff 2026-12-26: "add the AEPs"): from the Storm Tracker's open storm. For each rain
    gauge: the total so far and every window that reached the 1-year storm, with its size and AEP (annual exceedance
    probability, 1 - e^(-1/years), as on the Storm Tracker); the rarest first. */
-function yr(y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
-function aep(y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
+// a storm size in words; the rain tables stop at the 100-year storm, so a larger amount reads "a 100-year storm or rarer" (2026-12-30)
+function szW(y) { return y >= 99.95 ? "a 100-year storm or rarer" : "about a " + (y >= 2 ? Math.round(y) : y) + "-year storm"; }
+function yr(y) { return y >= 99.95 ? "100-year or rarer" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }   // Atlas 14 here stops at 100 years (2026-12-30)
+function aep(y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
 function stormLines(c) {
   var o = ST && (ST.open || []).filter(function (x) { return x.creek === c.id; })[0]; if (!o) return "";
   var win = function (m) { m = +m; return m < 60 ? m + " min" : m / 60 + " hr"; };

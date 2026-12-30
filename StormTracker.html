@@ -360,8 +360,8 @@ function when(s) { var t = pt(s); return t == null ? "–" : fmt(t, { weekday: "
 function day(s) { var t = pt(s + (s.length === 10 ? " 00:00" : "")); return fmt(t, { month: "short", day: "numeric" }); }
 function inch(v) { return v == null ? "–" : v.toFixed(2); }
 // storm size in years (Atlas 14 partial-duration) and its annual exceedance probability
-function yr(y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
-function aep(y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
+function yr(y) { return y >= 99.95 ? "100-year or rarer" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }   // Atlas 14 here stops at 100 years (2026-12-30)
+function aep(y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
 function chip(l, yrs) { return l == null ? '<span class="empty">no Atlas 14</span>' : '<span class="chip l' + l + '">' + (l ? WORD[l] : "below Heavy") + "</span>" +
   (l && yrs ? '<span class="sm">about a ' + yr(yrs) + " storm · " + aep(yrs) + " AEP</span>" : ""); }
 // the creek's main rain gauge (staff, 2026-11-16): the creek's own rain gauge at its creek level gauge (San Bruno Creek: First
