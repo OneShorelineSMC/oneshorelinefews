@@ -81,7 +81,7 @@
   .ocard b.big { font-size: 22px; color: var(--ink); }
   .gd { display: grid; grid-template-columns: 1fr; gap: 6px 20px; }
   @media (min-width: 820px) { .gd { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); } }
-  .gbox { position: relative; height: 220px; } .gbox.g2 { height: 190px; } .gname { margin: 0 0 2px; font-size: 13.5px; color: var(--muted); } .gname b { color: var(--ink); }
+  .gbox { position: relative; height: 220px; } .gbox.gc { height: 170px; } .gbox.g2 { height: 190px; } .gname { margin: 0 0 2px; font-size: 13.5px; color: var(--muted); } .gname b { color: var(--ink); }
   .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
   .key i { display: inline-block; width: 16px; vertical-align: middle; margin-right: 5px; }
   .empty { color: var(--muted); }
@@ -1016,7 +1016,23 @@ function showRest(s, d, tbl, lvt, quiet) {
   $("expBtn").onclick = function () { exportEvent(s); };
   if (!quiet) d.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function graphBoxes(s) {
+/* Rain since the storm began (staff 2026-12-29: "that cumulative rainfall graph is sure nice"): a running total for each of
+   the creek's rain gauges, from the storm's start, over the same hours as the graph below it. From each report while the
+   storm was open (rain "tips", storms from Dec 30, 2026 on; ticks along the bottom), else in hourly steps from the hourly
+   record. Its own panel, not a second axis on the hourly graph. */
+function cumOf(r, t0) {
+  var pts = [{ x: 0, y: 0 }], c = 0, from = r.tips && r.tips.length ? pt(r.tips_from || r.tips[0][0]) : Infinity;
+  (r.series || []).forEach(function (p) { var e = pt(p[0]) + 36e5; if (e <= from) { c += p[1] || 0; pts.push({ x: (e - t0) / 36e5, y: +c.toFixed(2) }); } });
+  (r.tips || []).forEach(function (p) { var t = pt(p[0]); if (t <= from && r.series && r.series.length) return; c += p[1] || 0; pts.push({ x: (t - t0) / 36e5, y: +c.toFixed(2) }); });
+  return pts;
+}
+function cumBox(s) {
+  if (!(s.rain || []).some(function (r) { return r.total > 0; })) return "";
+  return '<p class="gname"><b>Rain since the storm began</b>' + ((s.rain || []).some(function (r) { return r.tips && r.tips.length; }) ? " · each tick is one report from the gauge" : " · in hourly steps") + '</p>' +
+    '<div class="gbox gc"><canvas id="chC" role="img" aria-label="Rain since the storm began, at each rain gauge"></canvas></div><div class="key" id="kC"></div>';
+}
+function graphBoxes(s) { return cumBox(s) + graphBoxes2(s); }
+function graphBoxes2(s) {
   var li = levelIdx(s);
   if (li.length < 2) return '<div class="gbox"><canvas id="chS" role="img" aria-label="Rain each hour and creek level during the storm"></canvas></div><div class="key" id="kS"></div>';
   return li.map(function (i, n) { return '<p class="gname"' + (n ? ' style="margin-top:10px"' : "") + "><b>" + esc(s.levels[i].label) + "</b> · its own flood levels</p>" +
@@ -1026,18 +1042,23 @@ function draw(s) {
   if (!window.Chart) return;
   (charts.list || []).forEach(function (c) { c.destroy(); }); charts.list = [];
   var li = levelIdx(s);
+  if ($("chC")) charts.list.push(drawCum(s, $("chC"), $("kC")));
   if (li.length < 2) charts.list.push(drawTo(s, $("chS"), $("kS")));
   else li.forEach(function (i) { charts.list.push(drawTo(s, $("chS" + i), $("kS" + i), false, i)); });
+  alignCum(charts.list); requestAnimationFrame(function () { alignCum(charts.list); });
 }
 // the export's graph: one picture; a creek with two gauges gets one panel per gauge, each with a title, stacked
 function exportPng(s) {
-  var li = levelIdx(s), parts = li.length < 2 ? [null] : li, W = 1100, Hh = li.length < 2 ? 520 : 400, imgs = [];
+  var li = levelIdx(s), parts = (cumBox(s) ? ["cum"] : []).concat(li.length < 2 ? [null] : li), W = 1100, Hh = li.length < 2 ? 520 : 400, imgs = [];
   CSSO = LIGHT;
   try {
     parts.forEach(function (i) {
       var box = document.createElement("div"); box.style.cssText = "position:fixed;left:-99999px;top:0;width:" + W + "px;height:" + Hh + "px";
-      var cv = document.createElement("canvas"); cv.width = W; cv.height = Hh; box.appendChild(cv); document.body.appendChild(box);
-      var ch = null; try { ch = drawTo(s, cv, null, true, i == null ? undefined : i); imgs.push({ c: ch.canvas, t: i == null ? "" : s.levels[i].label + " · its own flood levels", ch: ch, box: box }); } catch (e) { box.remove(); }
+      var hh = i === "cum" ? 340 : Hh; box.style.height = hh + "px";
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = hh; box.appendChild(cv); document.body.appendChild(box);
+      var ch = null; try { ch = i === "cum" ? drawCum(s, cv, null, true) : drawTo(s, cv, null, true, i == null ? undefined : i);
+        if (i !== "cum" && imgs.length && imgs[0].t === "Rain since the storm began") alignCum([imgs[0].ch, ch]);
+        imgs.push({ c: ch.canvas, t: i === "cum" ? "Rain since the storm began" : i == null ? (parts.length > 1 ? "Rain each hour and creek level" : "") : s.levels[i].label + " · its own flood levels", ch: ch, box: box }); } catch (e) { box.remove(); }
     });
     if (!imgs.length) return "";
     if (imgs.length === 1) { var u = imgs[0].ch.toBase64Image("image/png"); return u; }
@@ -1089,6 +1110,52 @@ function drawTo(s, cv, keyEl, exp, only) {
         title: { display: true, text: "creek level (ft)", color: muted } },
       y3: { display: hasTide, position: "right", grace: "10%", ticks: { color: tc }, grid: { display: false }, title: { display: true, text: "tide (ft NAVD88)", color: tc } } } } });
   if (keyEl) keyEl.innerHTML = sets.map(function (x) { return "<span><i style='" + (x.type === "bar" ? "height:10px;background:" + x.backgroundColor : "border-top:2px " + (x.borderDash ? "dashed " : "solid ") + x.borderColor) + "'></i>" + esc(x.label) + "</span>"; }).join("");
+  return chart;
+}
+window.addEventListener("resize", function () { setTimeout(function () { alignCum(charts.list || []); }, 50); });
+// line the cumulative panel's plot area up with the storm graph's (its right-hand axes take room the panel doesn't need)
+function alignCum(list) {
+  var c = list[0], m = list[1]; if (!c || !m || !c.chartArea || !m.chartArea || !c.$cum) return;
+  var P = c.config.options.layout.padding;
+  for (var k = 0; k < 4; k++) {   // the axes' own label room counts inside the padding, so close the gap in a few passes
+    var dl = m.chartArea.left - c.chartArea.left, dr = (m.width - m.chartArea.right) - (c.width - c.chartArea.right);
+    if (Math.abs(dl) < 1 && Math.abs(dr) < 1) break;
+    P.left = Math.max(0, (P.left || 0) + dl); P.right = Math.max(0, (P.right || 0) + dr); c.update();
+  }
+  // the bar graph pads its time axis by half a bar at each end: give the panel the same hours edge to edge
+  var mx = m.scales.x, X = c.config.options.scales.x;
+  X.min = mx.getValueForPixel(m.chartArea.left); X.max = mx.getValueForPixel(m.chartArea.right);
+  X.afterBuildTicks = function (ax) { ax.ticks = mx.ticks.map(function (t) { return { value: t.value }; }); }; X.ticks.autoSkip = false;   // the same time labels
+  c.update();
+}
+// the hours the storm graph spans (drawTo's x range), so the panels line up
+function spanOf(s) {
+  var t0 = pt(s.start), H = function (t) { return (pt(t) - t0) / 36e5; }, xs = [0];
+  (s.levels || []).forEach(function (l) { if (l.series && l.series.length) xs.push(H(l.series[0][0]), H(l.series[l.series.length - 1][0])); });
+  if (s.tide && s.tide.series && s.tide.series.length) xs.push(H(s.tide.series[0][0]), H(s.tide.series[s.tide.series.length - 1][0]));
+  (s.rain || []).forEach(function (r) { (r.series || []).forEach(function (p) { xs.push(H(p[0]) + 1); }); });
+  return [Math.min.apply(null, xs), Math.max.apply(null, xs)];
+}
+function drawCum(s, cv, keyEl, exp) {
+  var t0 = pt(s.start), cols = [css("--rain"), css("--rain2")], sets = [], sp = spanOf(s), muted = css("--muted"), line = css("--line");
+  (s.rain || []).forEach(function (r, i) {
+    if (!(r.total > 0)) return;
+    var d = cumOf(r, t0); d.push({ x: sp[1], y: d[d.length - 1].y });
+    sets.push({ type: "line", label: r.label + " (" + (+r.total).toFixed(2) + " in)", data: d, borderColor: cols[i % 2], borderWidth: 2, pointRadius: 0, stepped: "after", order: 1 });
+  });
+  var m = (s.rain || []).filter(function (r) { return r.tips && r.tips.length; })[0];
+  if (m) sets.push({ type: "scatter", label: m.label + ": one report", data: m.tips.map(function (p) { return { x: (pt(p[0]) - t0) / 36e5, y: 0 }; }),
+    pointStyle: "line", rotation: 90, radius: 5, borderColor: css("--ink"), borderWidth: 1, tick: true, order: 0 });
+  var chart = new Chart(cv, { data: { datasets: sets }, plugins: exp ? [{ id: "bg", beforeDraw: function (c) { var x = c.ctx; x.save(); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.restore(); } }] : [],
+    options: { responsive: !exp, maintainAspectRatio: false, animation: false, parsing: false, devicePixelRatio: exp ? 2 : undefined, layout: { padding: { left: 0, right: 0 } },
+      plugins: { legend: { display: !!exp, position: "bottom", labels: { color: css("--text"), boxWidth: 14, boxHeight: 8, font: { size: 11 } } },
+        tooltip: { filter: function (it) { return !it.dataset.tick; }, callbacks: { title: function (it) { return fmt(t0 + it[0].parsed.x * 36e5, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); },
+          label: function (it) { return it.dataset.label.replace(/ \(.*$/, "") + ": " + it.parsed.y.toFixed(2) + " in so far"; } } } },
+      scales: { x: { type: "linear", min: sp[0], max: sp[1], ticks: { includeBounds: false, color: muted, maxRotation: 0, stepSize: sp[1] - sp[0] > 30 ? 6 : 3,
+          callback: function (v) { var t = t0 + v * 36e5; return new Date(t).getUTCHours() === 0 ? fmt(t, { month: "short", day: "numeric" }) : fmt(t, { hour: "numeric" }); } }, grid: { color: line } },
+        y: { beginAtZero: true, grace: "8%", ticks: { color: muted }, grid: { color: line }, title: { display: true, text: "rain so far (in)", color: muted } } } } });
+  chart.$cum = true;
+  if (keyEl) keyEl.innerHTML = sets.filter(function (x) { return !x.tick; }).map(function (x) { return "<span><i style='border-top:2px solid " + x.borderColor + "'></i>" + esc(x.label) + "</span>"; }).join("");
   return chart;
 }
 // ---- Export event (staff 2026-11-19): a report to print or save as PDF, plus the graph, the tables, the hourly record and
