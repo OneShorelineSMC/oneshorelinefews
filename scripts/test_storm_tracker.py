@@ -113,6 +113,13 @@ for hr in range(0, 100):
         if hr == 40 and mm == 0:
             at40 = copy.deepcopy(state)
 
+# minute to minute (2026-12-29): a burst across the hour (6:47-7:02 PM) counts whole in the 1-hour peak
+import datetime as _dt
+_pts = [["2026-12-29 18:%02d" % m, 0.04] for m in range(47, 60)] + [["2026-12-29 19:%02d" % m, 0.04] for m in (0, 1, 2)] + [["2026-12-29 19:40", 0.1]]
+_sp = T.sliding_peaks(_pts, _dt.datetime(2026, 12, 29, 18), _dt.datetime(2026, 12, 29, 19))
+check("minute to minute: a burst across the hour counts whole (15 min 0.60, 60 min 0.74)", _sp.get("15") == 0.6 and _sp.get("60") == 0.74)
+check("minute to minute: reports outside the storm's hours left out",
+      T.sliding_peaks(_pts, _dt.datetime(2026, 12, 29, 19), _dt.datetime(2026, 12, 29, 19)).get("60") == 0.18)
 check("storm shows as open while it rains, total growing", any(t for h, t in seen_open if h == 12) and
       max(t for h, t in seen_open if h <= 17) > min(t for h, t in seen_open if h <= 17))
 s1 = [s for s in at40["storms"]]

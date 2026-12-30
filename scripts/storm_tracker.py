@@ -62,6 +62,29 @@ PEAK_MIN_FT = 0.5                       # a creek peak within a storm stands out
 PEAK_MIN_SHARE = 0.25                   # ...and this share of the storm's range (see creek_peaks)
 PEAK_MAX = 4                            # most peaks listed per gauge
 SUB_HOURLY = ["15", "30"]               # and from the data job's rolling totals (minutes)
+# every window, also read minute to minute from the gauge's own reports while the storm is open (staff 2026-12-29: Dec 29's
+# 0.56 in in 15 minutes fell 6:47-7:02 PM, across the hour, so the wettest clock hour was 0.72 in and the wettest 60
+# minutes 1.08 in); a storm's peak is the larger of the two. creeks.json keeps 50 hours, so this is kept between runs.
+SLIDE_MIN = [15, 30, 60, 180, 360, 720, 1440, 2880]
+
+
+def sliding_peaks(points, start, end, minutes=SLIDE_MIN):
+    """{str(m): the most rain in any m minutes} from one rain gauge's reports (creeks.json points: [local time, inches,
+    ...]; a report is the rain since the one before) that fall in the storm's hours (a report at 10:00 is the 9:00
+    hour's, so start < t <= end + 1 hour)."""
+    pts = sorted((parse_t(p[0]), float(p[1])) for p in points or [] if p and p[1] is not None and float(p[1]) > 0)
+    pts = [(t, v) for t, v in pts if start < t <= end + dt.timedelta(hours=1)]
+    out = {}
+    for m in minutes:
+        w, best, lo, run = dt.timedelta(minutes=m), 0.0, 0, 0.0
+        for t, v in pts:
+            run += v
+            while pts[lo][0] <= t - w:
+                run -= pts[lo][1]; lo += 1
+            best = max(best, run)
+        if best > 0:
+            out[str(m)] = round(best, 3)
+    return out
 STATUS_RANK = {"none": 0, "alert": 1, "ready": 2, "likely": 3}   # offline / delayed don't count
 HFMT = "%Y-%m-%d %H:00"
 TIDE_EVERY_MIN = 55                     # NOAA tide read at most this often (the record is hourly)
@@ -458,12 +481,15 @@ def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
         total = round(sum(v for h, v in s.items() if start <= h <= end), 2)
         f = freq.get(str(g.get("number"))) if freq else None
         peaks, best = {}, None
+        sl = (track.get("slide") or {}).get(g["key"], {})   # minute to minute, kept while the storm was open
         for m in SUB_HOURLY:   # sampled every run while the storm was open
             v = (track.get("sub") or {}).get(g["key"], {}).get(m)
+            vals = [x for x in (v, sl.get(m)) if x is not None]; v = max(vals) if vals else None
             if v is not None:
                 peaks[m] = {"in": round(v, 2), "rate": rate(f, int(m), v)}
         for hrs in PEAK_HOURS:
             v, at = window_peak(s, start, end, hrs)
+            v = round(max(v, sl.get(str(hrs * 60), 0)), 2)   # the wettest clock hours, or minute to minute if more
             peaks[str(hrs * 60)] = {"in": v, "rate": rate(f, hrs * 60, v)}
             if hrs == 1 and v > 0 and not g["support"] and (peak_hour is None or v > peak_hour[1]):
                 peak_hour = (at, v)
@@ -745,6 +771,9 @@ def run(creeks_json, previous, now, S=None, freq=None, tide_tracker=None, fetch=
                     for m in SUB_HOURLY:
                         if tot.get(m) is not None:
                             sub[m] = max(sub.get(m, 0), tot[m])
+                    sl = tk.setdefault("slide", {}).setdefault(g["key"], {})
+                    for m, v in sliding_peaks((sensors.get(g["key"]) or {}).get("points"), start, end).items():
+                        sl[m] = max(sl.get(m, 0), v)
                 for g in rain_g + stage_g:
                     sig = (sensors.get(g["key"]) or {}).get("signals") or {}
                     if sig.get("rising_fast"):
