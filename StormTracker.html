@@ -381,6 +381,13 @@ function sLevel(s) {
 }
 function sAt(s) { var own = (s.rain || []).filter(function (r) { return !r.support; }), m = mainOf(s); return m && own.length > 1 ? " at " + esc(m.label) : ""; }
 // one line on how rare the rain was: the rarest window, then the 1-hour and 24-hour at the same gauge
+// a storm closed before Dec 29, 2026 whose rain peaks were recounted later from the gauge's own reports (storm_tracker.py
+// recount_storm): said once, after the How rare line
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function recountNote(g) {
+  var r = g && g.recounted; if (!r || !/^\d{4}-\d\d-\d\d$/.test(r.on || "")) return "";
+  return ' <span class="sm">(Rain peaks recounted minute to minute from the gauge\u2019s own reports on ' + MON[+r.on.slice(5, 7) - 1] + " " + (+r.on.slice(8)) + ", " + r.on.slice(0, 4) + ".)</span>";
+}
 function rareText(s) {
   var gs = (s.rain || []).filter(function (r) { return !r.support && r.peaks && Object.keys(r.peaks).some(function (m) { return r.peaks[m].rate; }); });
   if (!gs.length) return "";
@@ -389,14 +396,14 @@ function rareText(s) {
     return word + " " + inch(p.in) + " in (" + (p.rate.years ? yr(p.rate.years) + ", " + aep(p.rate.years) + " AEP" : "below 1-year, AEP over 63%") + ")"; };
   if (!g.rarest || !g.rarest.years) {
     return "<p class='note'><b>How rare:</b> every rain window at " + esc(g.label) + " was below the 1-year storm (AEP over 63%)" +
-      (g.peaks["60"] && g.peaks["60"].in > 0 ? "; heaviest hour " + inch(g.peaks["60"].in) + " in" : "") + ".</p>";
+      (g.peaks["60"] && g.peaks["60"].in > 0 ? "; heaviest hour " + inch(g.peaks["60"].in) + " in" : "") + "." + recountNote(g) + "</p>";
   }
   var r = g.rarest, p = g.peaks[String(r.minutes)], more = [];
   if (String(r.minutes) !== "60") more.push(part("60", "heaviest hour"));
   if (String(r.minutes) !== "1440") more.push(part("1440", "24-hour total"));
   more = more.filter(Boolean);
   return "<p class='note'><b>How rare:</b> " + inch(p.in) + " in over " + mins(r.minutes) + " at " + esc(g.label) + ", about a <b>" + yr(r.years) +
-    " storm (" + aep(r.years) + " AEP)</b>" + (more.length ? "; " + more.join("; ") : "") + ".</p>";
+    " storm (" + aep(r.years) + " AEP)</b>" + (more.length ? "; " + more.join("; ") : "") + "." + recountNote(g) + "</p>";
 }
 function mins(m) { return m < 60 ? m + " min" : m / 60 + " hr"; }
 function reached(l) { return l ? '<span class="chip l' + l + '">' + LEVEL[l] + "</span>" : '<span class="empty">below Flood Monitoring</span>'; }
