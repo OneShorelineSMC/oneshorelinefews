@@ -475,6 +475,31 @@ def month_waves(waves, month):
             "days": len(days), "days_15ft": sum(1 for v in days.values() if v["ft"] >= 15), "daily": [[k, days[k]["ft"]] for k in sorted(days)]}
 
 
+def refresh_recounted(month, tracker):
+    """A kept month (no longer rebuilt) whose storms were recounted in the storm tracker afterwards (storm_tracker.py
+    recount_storm, Dec 30, 2026): each creek's rarest rain in those storms is taken again from the tracker. Only "rarest"
+    changes. True if anything changed."""
+    recounted = [s for s in tracker.get("storms") or [] if s.get("recounted")]
+    changed = False
+    for ev in month.get("storms") or []:
+        a, b = ev["start"], ev["end"]
+        for row in ev.get("creeks") or []:
+            mine = [s for s in drop_repeats(tracker.get("storms") or []) if s["creek"] == row["creek"] and s["start"] <= b and s["end"] >= a]
+            if not any(s in recounted for s in mine):
+                continue
+            best = None
+            for st in mine:
+                for rr in st.get("rain") or []:
+                    x = rr.get("rarest")
+                    if x and not rr.get("support") and not rr.get("out_of_service") and (best is None or (x["level"], x.get("years") or 0) > (best["level"], best.get("years") or 0)):
+                        best = dict(x, gauge=rr.get("label"))
+            if best:
+                best["label"] = RAIN_NAME.get(best["level"])
+            if best != row.get("rarest"):
+                row["rarest"], changed = best, True
+    return changed
+
+
 def months_to_build(now):
     m = now.strftime("%Y-%m")
     if now.day <= REDO_DAYS:
@@ -492,8 +517,12 @@ def run(folder, now):
     waves = read_json(p("waves.json"), {})
     rows = read_csv(p("status_log.csv"))
     months = dict(prev.get("months") or {})
-    for m in months_to_build(now):
+    build = months_to_build(now)
+    for m in build:
         months[m] = build_month(m, now, tt, hist, tracker, rows, roads, reports, waves=waves)
+    for m in months:   # kept months: storm sizes recounted in the tracker after the month was built
+        if m not in build:
+            refresh_recounted(months[m], tracker)
     places = load_places()[0]
     impacts = read_impacts()
     for m in months:   # staff-entered impacts go on every kept month, so a row added late still shows

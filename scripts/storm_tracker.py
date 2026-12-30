@@ -485,6 +485,75 @@ def creek_peaks(series, min_ft=PEAK_MIN_FT, share=PEAK_MIN_SHARE, most=PEAK_MAX)
     return sorted(sorted(out, key=lambda x: -v[x[0]])[:most])
 
 
+def rarest_of(peaks, f):
+    """The window that stands out most above its Atlas 14 1-year depth, at the highest level: {level, minutes, years}."""
+    best = None
+    for m, p in peaks.items():
+        r = p["rate"]
+        if r and r["level"] and (best is None or (r["level"], p["in"] / max(f["levels"][int(m)][0], 1e-6)) >
+                                 (best[0], best[2])):
+            best = (r["level"], m, p["in"] / max(f["levels"][int(m)][0], 1e-6), r["years"])
+    return {"level": best[0], "minutes": int(best[1]), "years": best[3]} if best else None
+
+
+# --------------------------------------------------------------------------------------------- recounts
+# Storms that closed before the minute-to-minute peaks (Dec 29, 2026) keep peaks read from clock hours and the data job's
+# sampled 15- and 30-minute totals, which can miss a burst that crosses the hour. lookups/storm_recounts.csv holds a
+# gauge's own reports for such a storm (OneRain, to the second); each closed storm listed there gets its rain peaks and
+# storm sizes recounted once with sliding_peaks and rate, the larger of the old and new figure kept (as build_storm does),
+# and is marked "recounted". Nothing else in the record changes.
+RECOUNTS = os.path.join(LOOKUPS, "storm_recounts.csv")
+
+
+def load_recounts(path=RECOUNTS):
+    """{(creek, storm start, gauge): {"points": [[local time, inches]], "on": date, "source": text}}"""
+    out = {}
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                try:
+                    k = (r["creek"].strip(), r["storm_start"].strip(), r["gauge"].strip())
+                    t, v = r["time"].strip(), float(r["inches"])
+                    parse_t(t)
+                except (KeyError, ValueError, AttributeError):
+                    continue
+                if v <= 0:
+                    continue
+                e = out.setdefault(k, {"points": [], "on": (r.get("checked_on") or "").strip(), "source": (r.get("source") or "").strip()[:200]})
+                e["points"].append([t, v])
+    except OSError:
+        pass
+    return out
+
+
+def recount_storm(st, recs, freq):
+    """Recount a closed storm's rain peaks from a gauge's own reports (see RECOUNTS). True if anything changed."""
+    start, end, changed = parse_t(st["start"]), parse_t(st["end"]), False
+    for r in st.get("rain") or []:
+        e = recs.get((st["creek"], st["start"], r["key"]))
+        if not e or (r.get("recounted") or {}).get("on") == e["on"]:
+            continue
+        f = freq.get(str(r.get("number"))) if freq else None
+        sl, total = sliding_peaks(e["points"], start, end), r.get("total") or 0
+        peaks, was = dict(r.get("peaks") or {}), {}
+        for m in SUB_HOURLY + [str(h * 60) for h in PEAK_HOURS]:
+            old = (peaks.get(m) or {}).get("in")
+            v = round(max(old or 0, min(sl.get(m, 0), total)), 2)
+            if v <= 0:
+                continue
+            if old != v:
+                was[m] = old
+            peaks[m] = {"in": v, "rate": rate(f, int(m), v)}   # storm sizes from today's Atlas 14 table
+        r["peaks"], r["rarest"] = peaks, rarest_of(peaks, f) if f else r.get("rarest")
+        r["recounted"] = {"on": e["on"], "source": e["source"], "reports": len(e["points"]), "was": was}
+        changed = True
+    if changed:
+        tops = [x["rarest"]["level"] for x in st["rain"] if x.get("rarest")]
+        st["rain_level"] = max(tops) if tops else st.get("rain_level")
+        st["recounted"] = max((x.get("recounted") or {}).get("on") or "" for x in st["rain"])
+    return changed
+
+
 def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
     rain_g, stage_g = creek_gauges(c)
     resp_end = min(end + dt.timedelta(hours=S["STORM_RESPONSE_HOURS"]), now.replace(minute=0, second=0))
@@ -499,7 +568,7 @@ def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
         s = hours_of(ledger, g["key"])
         total = round(sum(v for h, v in s.items() if start <= h <= end), 2)
         f = freq.get(str(g.get("number"))) if freq else None
-        peaks, best = {}, None
+        peaks = {}
         sl = dict((track.get("slide") or {}).get(g["key"], {}))   # minute to minute, kept while the storm was open
         # no peak can hold more rain than the whole storm: once the storm's last wet hour is in the hourly record, the
         # kept peaks are held to the storm's total (clears peaks a storm took over from the one before it, Dec 30, 2026)
@@ -519,14 +588,9 @@ def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
             peaks[str(hrs * 60)] = {"in": v, "rate": rate(f, hrs * 60, v)}
             if hrs == 1 and v > 0 and not g["support"] and (peak_hour is None or v > peak_hour[1]):
                 peak_hour = (at, v)
-        for m, p in peaks.items():
-            r = p["rate"]
-            if r and r["level"] and (best is None or (r["level"], p["in"] / max(f["levels"][int(m)][0], 1e-6)) >
-                                     (best[0], best[2])):
-                best = (r["level"], m, p["in"] / max(f["levels"][int(m)][0], 1e-6), r["years"])
         st["rain"].append({"key": g["key"], "label": g.get("label"), "number": g.get("number"), "support": g["support"],
                            "total": total, "peaks": peaks,
-                           "rarest": {"level": best[0], "minutes": int(best[1]), "years": best[3]} if best else None,
+                           "rarest": rarest_of(peaks, f) if f else None,
                            "series": [[hkey(h), round(v, 2)] for h, v in sorted(s.items()) if start <= h <= end]})
         tips = (track.get("tips") or {}).get(g["key"])
         if tips:   # each report, for the storm record's cumulative rain graph (storms from Dec 30, 2026 on)
@@ -772,6 +836,9 @@ def run(creeks_json, previous, now, S=None, freq=None, tide_tracker=None, fetch=
     update_days(out["days"], out["ledger"], creeks, sensors, now)
     set_aside(out, outages, out["storms"])   # out-of-service gauges: before storms are found, so they don't make one
     out["storms"] = drop_repeats(out["storms"])   # repeats written before 2026-11-25 are taken out
+    recs = load_recounts()
+    for st in out["storms"]:   # closed storms with a recount in lookups/storm_recounts.csv (once each)
+        recount_storm(st, recs, freq)
     done = {(s["creek"], s["start"]) for s in out["storms"]}
     closed_at = {}
     for s in out["storms"]:

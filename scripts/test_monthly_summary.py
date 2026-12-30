@@ -129,5 +129,18 @@ with tempfile.TemporaryDirectory() as d:
     out = M.run(d, now)
     check("run: past months kept as they were, this month added", out["months"]["2026-10"] == {"month": "2026-10", "kept": True} and "2026-11" in out["months"])
 
+# a kept month picks up a storm recounted in the tracker later (only "rarest" changes)
+_mo = {"storms": [{"start": "2026-11-18 02:00", "end": "2026-11-19 12:00", "creeks": [
+    {"creek": "sanbruno", "rain": 4.36, "rarest": {"level": 3, "minutes": 1440, "years": 15.7, "gauge": "First Avenue", "label": "Intense"}},
+    {"creek": "colma", "rain": 2.0, "rarest": None}]}]}
+_tr = {"storms": [{"creek": "sanbruno", "start": "2026-11-18 03:00", "end": "2026-11-19 12:00", "recounted": "2026-12-30",
+                   "rain": [{"label": "First Avenue", "support": False, "rarest": {"level": 3, "minutes": 1440, "years": 16.5}}]},
+                  {"creek": "colma", "start": "2026-11-18 03:00", "end": "2026-11-19 10:00",
+                   "rain": [{"label": "Orange Memorial Park", "support": False, "rarest": {"level": 2, "minutes": 60, "years": 3.0}}]}]}
+check("kept month: a recounted storm's rarest is taken again", M.refresh_recounted(_mo, _tr)
+      and _mo["storms"][0]["creeks"][0]["rarest"] == {"level": 3, "minutes": 1440, "years": 16.5, "gauge": "First Avenue", "label": "Intense"})
+check("kept month: storms not recounted are left as built, and a second pass changes nothing",
+      _mo["storms"][0]["creeks"][1]["rarest"] is None and not M.refresh_recounted(_mo, _tr))
+
 print("monthly_summary: %d checks, %d failed" % (checks, fails))
 sys.exit(1 if fails else 0)

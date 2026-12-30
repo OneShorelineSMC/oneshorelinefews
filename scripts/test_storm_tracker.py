@@ -1,6 +1,7 @@
 """Checks for scripts/storm_tracker.py: a made-up storm at one creek, run hour by hour as the data job would."""
 import copy
 import datetime as dt
+import json
 import os
 import sys
 
@@ -305,6 +306,31 @@ _p2 = _op[-1]["rain"][0]["peaks"] if len(_op) == 2 else {}
 check("a storm right after another keeps its own peaks (two open; the second's 15 min to 1 hr no more than its 0.12 in)",
       len(_op) == 2 and _op[0]["rain"][0]["peaks"]["60"]["in"] == 0.8
       and all(_p2.get(m, {}).get("in", 0) <= 0.12 for m in ("15", "30", "60")))
+
+# a closed storm recounted from the gauge's own reports (lookups/storm_recounts.csv; Nov 18 and Dec 26, 2026): only the rain
+# peaks, storm sizes and the recount mark change, the larger of the old and new figure is kept, and it happens once
+_st = {"creek": "colma", "start": "2026-11-03 10:00", "end": "2026-11-03 13:00", "rain_level": 1, "total": 1.0, "levels": [{"peak": 3.2}],
+       "rain": [{"key": "col_rain", "label": "Orange Memorial Park", "number": "41101", "support": False, "total": 1.0,
+                 "peaks": {"15": {"in": 0.2, "rate": T.rate(FREQ["41101"], 15, 0.2)}, "60": {"in": 0.5, "rate": T.rate(FREQ["41101"], 60, 0.5)},
+                           "180": {"in": 0.9, "rate": T.rate(FREQ["41101"], 180, 0.9)}}, "rarest": None, "series": [["2026-11-03 10:00", 0.2]]}]}
+_rc = {("colma", "2026-11-03 10:00", "col_rain"): {"on": "2026-12-30", "source": "test", "points":
+       [["2026-11-03 10:58:10", 0.04]] * 0 + [["2026-11-03 11:%02d:00" % m, 0.04] for m in range(50, 60)] + [["2026-11-03 12:%02d:00" % m, 0.04] for m in range(0, 5)]
+       + [["2026-11-03 09:30:00", 0.4]]}}   # 15 tips across 11:50-12:04 (0.60 in in 15 min); the 9:30 report is before the storm
+_before = json.dumps({k: v for k, v in _st.items() if k != "rain"}, sort_keys=True)
+_ch = T.recount_storm(_st, _rc, FREQ)
+_r = _st["rain"][0]
+check("recount: 15-min peak from the reports across the hour (0.60 in), level and size from the table", _ch and _r["peaks"]["15"]["in"] == 0.6 and _r["peaks"]["15"]["rate"]["level"] == 3)
+check("recount: the larger figure kept (1-hr 0.60 > 0.50; 3-hr old 0.90 stays), the report before the storm left out",
+      _r["peaks"]["60"]["in"] == 0.6 and _r["peaks"]["180"]["in"] == 0.9)
+check("recount: marked, old figures kept, rarest and rain level redone", _r["recounted"]["on"] == "2026-12-30" and _r["recounted"]["was"].get("15") == 0.2
+      and _r["rarest"]["minutes"] == 15 and _st["recounted"] == "2026-12-30" and _st["rain_level"] == 3)
+check("recount: nothing else in the record changed", json.dumps({k: v for k, v in _st.items() if k not in ("rain", "rain_level", "recounted")}, sort_keys=True)
+      == json.dumps({k: v for k, v in json.loads(_before).items() if k != "rain_level"}, sort_keys=True) and _r["series"] == [["2026-11-03 10:00", 0.2]])
+check("recount: once only", not T.recount_storm(_st, _rc, FREQ))
+_live = T.load_recounts()
+check("storm_recounts.csv: San Bruno Nov 18 (120 reports) and Dec 26 (48)",
+      len(_live.get(("sanbruno", "2026-11-18 03:00", "rain_first_ave"), {}).get("points", [])) == 120
+      and len(_live.get(("sanbruno", "2026-12-26 00:00", "rain_first_ave"), {}).get("points", [])) == 48)
 
 print("storm_tracker: %d checks, %d failed" % (checks, fails))
 sys.exit(1 if fails else 0)
