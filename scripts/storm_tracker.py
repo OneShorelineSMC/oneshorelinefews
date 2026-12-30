@@ -68,6 +68,25 @@ SUB_HOURLY = ["15", "30"]               # and from the data job's rolling totals
 SLIDE_MIN = [15, 30, 60, 180, 360, 720, 1440, 2880]
 
 
+TIPS_MAX = 3000   # reports kept per gauge per storm (a 6-inch storm is 150 tips of 0.04 in)
+
+
+def merge_tips(old, points, start, end):
+    """A rain gauge's own reports through an open storm, kept between runs (staff 2026-12-29: a cumulative rain graph on
+    the storm record). creeks.json holds 50 hours, so reports from before its first reading are kept from earlier runs;
+    from that time on this run's copy wins (OneRain can revise a reading, as it did for First Avenue on Dec 29).
+    [[local time, inches], ...], only reports with rain, in the storm's hours (start < t <= end + 1 hour)."""
+    pts = [p for p in points or [] if p and p[0]]
+    if not pts:
+        return old or []
+    first = min(p[0] for p in pts)
+    hi = end + dt.timedelta(hours=1)
+    new = [[p[0], round(float(p[1]), 3)] for p in sorted(pts, key=lambda p: p[0])
+           if p[1] is not None and float(p[1]) > 0 and start < parse_t(p[0]) <= hi]
+    keep = [t for t in (old or []) if t[0] < first and start < parse_t(t[0]) <= hi]
+    return (keep + new)[-TIPS_MAX:]
+
+
 def sliding_peaks(points, start, end, minutes=SLIDE_MIN):
     """{str(m): the most rain in any m minutes} from one rain gauge's reports (creeks.json points: [local time, inches,
     ...]; a report is the rain since the one before) that fall in the storm's hours (a report at 10:00 is the 9:00
@@ -502,6 +521,10 @@ def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
                            "total": total, "peaks": peaks,
                            "rarest": {"level": best[0], "minutes": int(best[1]), "years": best[3]} if best else None,
                            "series": [[hkey(h), round(v, 2)] for h, v in sorted(s.items()) if start <= h <= end]})
+        tips = (track.get("tips") or {}).get(g["key"])
+        if tips:   # each report, for the storm record's cumulative rain graph (storms from Dec 30, 2026 on)
+            st["rain"][-1]["tips"] = tips
+            st["rain"][-1]["tips_from"] = (track.get("tips_from") or {}).get(g["key"])
     for g in stage_g:
         s = {h: v for h, v in hours_of(ledger, g["key"]).items() if start - dt.timedelta(hours=6) <= h <= resp_end}
         inside = {h: v for h, v in s.items() if start <= h <= resp_end}
@@ -774,6 +797,12 @@ def run(creeks_json, previous, now, S=None, freq=None, tide_tracker=None, fetch=
                     sl = tk.setdefault("slide", {}).setdefault(g["key"], {})
                     for m, v in sliding_peaks((sensors.get(g["key"]) or {}).get("points"), start, end).items():
                         sl[m] = max(sl.get(m, 0), v)
+                    tips = tk.setdefault("tips", {})
+                    gp = (sensors.get(g["key"]) or {}).get("points") or []
+                    tips[g["key"]] = merge_tips(tips.get(g["key"]), gp, start, end)
+                    if gp:   # from when the reports are complete (the earliest reading any run saw); before it, the hourly record
+                        tf = tk.setdefault("tips_from", {})
+                        tf[g["key"]] = min([x for x in (tf.get(g["key"]), min(p[0] for p in gp if p and p[0])) if x])
                 for g in rain_g + stage_g:
                     sig = (sensors.get(g["key"]) or {}).get("signals") or {}
                     if sig.get("rising_fast"):

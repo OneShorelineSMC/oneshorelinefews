@@ -120,6 +120,12 @@ _sp = T.sliding_peaks(_pts, _dt.datetime(2026, 12, 29, 18), _dt.datetime(2026, 1
 check("minute to minute: a burst across the hour counts whole (15 min 0.60, 60 min 0.74)", _sp.get("15") == 0.6 and _sp.get("60") == 0.74)
 check("minute to minute: reports outside the storm's hours left out",
       T.sliding_peaks(_pts, _dt.datetime(2026, 12, 29, 19), _dt.datetime(2026, 12, 29, 19)).get("60") == 0.18)
+# reports kept for the cumulative graph (2026-12-30): older ones kept from earlier runs, this run's copy wins from its first reading
+_old = [["2026-12-29 17:10", 0.04], ["2026-12-29 18:50", 0.04]]
+_new = [["2026-12-29 18:00", 0.0], ["2026-12-29 18:31", 0.04], ["2026-12-29 18:31", 0.04], ["2026-12-29 21:00", 0.04]]
+_m = T.merge_tips(_old, _new, _dt.datetime(2026, 12, 29, 17), _dt.datetime(2026, 12, 29, 19))
+check("tips: earlier reports kept, this run's copy wins after its first reading, two in one minute both kept, outside the storm left out",
+      _m == [["2026-12-29 17:10", 0.04], ["2026-12-29 18:31", 0.04], ["2026-12-29 18:31", 0.04]])
 check("storm shows as open while it rains, total growing", any(t for h, t in seen_open if h == 12) and
       max(t for h, t in seen_open if h <= 17) > min(t for h, t in seen_open if h <= 17))
 s1 = [s for s in at40["storms"]]
