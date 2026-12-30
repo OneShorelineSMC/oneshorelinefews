@@ -293,5 +293,18 @@ check("out of service: marked in storms from out_since (same site, old key too),
       _ss[0]["rain"][0]["out_of_service"]["since"] == "2026-11-13" and _ss[0]["total"] == 0.5 and _ss[0]["rain_level"] == 1
       and "out_of_service" not in _ss[1]["rain"][0] and _ss[1]["total"] == 0.2)
 
+# a new storm 6 dry hours after one still open (San Bruno, Dec 30, 2026): it keeps its own peaks, not the first storm's
+RAIN, SUPPORT = {10: 0.20, 11: 0.80, 12: 0.20, 18: 0.12}, {}
+_st = {}
+for hr in range(0, 24):
+    for mm in (0, 30):
+        _now = T0 + dt.timedelta(hours=hr, minutes=mm)
+        _st = T.run(snapshot(_now), copy.deepcopy(_st), _now, S, FREQ, tide_tracker=TT_LEVELS, fetch=fake_noaa)
+_op = sorted(_st["open"], key=lambda s: s["start"])
+_p2 = _op[-1]["rain"][0]["peaks"] if len(_op) == 2 else {}
+check("a storm right after another keeps its own peaks (two open; the second's 15 min to 1 hr no more than its 0.12 in)",
+      len(_op) == 2 and _op[0]["rain"][0]["peaks"]["60"]["in"] == 0.8
+      and all(_p2.get(m, {}).get("in", 0) <= 0.12 for m in ("15", "30", "60")))
+
 print("storm_tracker: %d checks, %d failed" % (checks, fails))
 sys.exit(1 if fails else 0)

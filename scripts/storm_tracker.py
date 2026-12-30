@@ -500,10 +500,17 @@ def build_storm(c, start, end, ledger, S, freq, now, track, tlevels=None):
         total = round(sum(v for h, v in s.items() if start <= h <= end), 2)
         f = freq.get(str(g.get("number"))) if freq else None
         peaks, best = {}, None
-        sl = (track.get("slide") or {}).get(g["key"], {})   # minute to minute, kept while the storm was open
+        sl = dict((track.get("slide") or {}).get(g["key"], {}))   # minute to minute, kept while the storm was open
+        # no peak can hold more rain than the whole storm: once the storm's last wet hour is in the hourly record, the
+        # kept peaks are held to the storm's total (clears peaks a storm took over from the one before it, Dec 30, 2026)
+        cap = total if now >= end + dt.timedelta(hours=2) else None
+        if cap is not None:
+            sl = {m: min(v, cap) for m, v in sl.items() if v is not None}
         for m in SUB_HOURLY:   # sampled every run while the storm was open
             v = (track.get("sub") or {}).get(g["key"], {}).get(m)
             vals = [x for x in (v, sl.get(m)) if x is not None]; v = max(vals) if vals else None
+            if v is not None and cap is not None:
+                v = min(v, cap)
             if v is not None:
                 peaks[m] = {"in": round(v, 2), "rate": rate(f, int(m), v)}
         for hrs in PEAK_HOURS:
@@ -784,8 +791,13 @@ def run(creeks_json, previous, now, S=None, freq=None, tide_tracker=None, fetch=
                 continue
             # what this run sees for the storm (kept between runs while it is open): the 15- and 30-minute peaks,
             # rising fast, the creek's highest status and gauges that went quiet
-            tk = next((v for k, v in track.items() if v.get("creek") == c["id"] and v.get("start", "") <= hkey(end)
-                       and v.get("end", "") >= hkey(start - dt.timedelta(hours=S["STORM_DRY_HOURS"]))), None)
+            # this storm's own record first; else one that overlaps it. Strictly after start - STORM_DRY_HOURS: a storm that
+            # ended right at that line is the storm before (a new storm 6 dry hours after one kept the first one's peaks,
+            # San Bruno, Dec 30, 2026)
+            tk = track.get(c["id"] + "|" + hkey(start))
+            if tk is None:
+                tk = next((v for k, v in track.items() if v.get("creek") == c["id"] and v.get("start", "") <= hkey(end)
+                           and v.get("end", "") > hkey(start - dt.timedelta(hours=S["STORM_DRY_HOURS"]))), None)
             tk = dict(tk or {}, creek=c["id"])
             if now - end < hold + dt.timedelta(hours=1):   # still open: sample this run
                 for g in rain_g:
