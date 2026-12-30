@@ -1003,7 +1003,7 @@ function levelText(s) {
 }
 function showRest(s, d, tbl, lvt, quiet) {
   d.innerHTML = '<button type="button" class="exp" id="expBtn">Export event</button>' +
-    "<h2>" + esc(s.name) + " · " + esc(when(s.start)) + " to " + esc(when(s.end).replace(/^\w+, \w+ \d+, /, "")) + (s.live ? liveChip(s) : "") + "</h2>" +
+    "<h2>" + esc(s.name) + " · " + esc(when(s.start)) + " to " + esc(s.end.slice(0, 10) === s.start.slice(0, 10) ? when(s.end).replace(/^\w+, \w+ \d+, /, "") : when(s.end)) + (s.live ? liveChip(s) : "") + "</h2>" +
     '<div class="gd"><div>' + graphBoxes(s) + "</div>" +
     "<div><p style='margin:0'><b style='font-size:22px;color:var(--ink)'>" + inch(sTotal(s)) + " in</b>" + sAt(s) + " in " + s.hours + " hours " + chip(sLevel(s)) + "</p>" + rareText(s) + notesHTML(s) + lvt +
     (s.tide ? tideText(s.tide) : "") +
