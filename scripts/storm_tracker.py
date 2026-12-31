@@ -57,7 +57,8 @@ LOOKUPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lookup
 SETTINGS = {"STORM_DRY_HOURS": [6, 1, 48], "STORM_MIN_IN": [0.1, 0.01, 2], "STORM_WET_IN": [0.01, 0.01, 0.2],
             "STORM_RESPONSE_HOURS": [12, 0, 48]}
 KEEP_DAYS = 10                          # hourly record kept (a storm can't be longer than this and still be found)
-PEAK_HOURS = [1, 3, 6, 12, 24, 48]      # peak rain windows read from the hourly record (48 h: staff 2026-11-19)
+PEAK_HOURS = [1, 2, 3, 6, 12, 24, 48]   # peak rain windows read from the hourly record (48 h: staff 2026-11-19; 2 h: 2026-12-30,
+                                        # the Atlas 14 window the live readings rate, so the storm record has it too)
 PEAK_MIN_FT = 0.5                       # a creek peak within a storm stands out by at least this much...
 PEAK_MIN_SHARE = 0.25                   # ...and this share of the storm's range (see creek_peaks)
 PEAK_MAX = 4                            # most peaks listed per gauge
@@ -65,7 +66,7 @@ SUB_HOURLY = ["15", "30"]               # and from the data job's rolling totals
 # every window, also read minute to minute from the gauge's own reports while the storm is open (staff 2026-12-29: Dec 29's
 # 0.56 in in 15 minutes fell 6:47-7:02 PM, across the hour, so the wettest clock hour was 0.72 in and the wettest 60
 # minutes 1.08 in); a storm's peak is the larger of the two. creeks.json keeps 50 hours, so this is kept between runs.
-SLIDE_MIN = [15, 30, 60, 180, 360, 720, 1440, 2880]
+SLIDE_MIN = [15, 30, 60, 120, 180, 360, 720, 1440, 2880]
 
 
 TIPS_MAX = 3000   # reports kept per gauge per storm (a 6-inch storm is 150 tips of 0.04 in)
@@ -486,14 +487,18 @@ def creek_peaks(series, min_ft=PEAK_MIN_FT, share=PEAK_MIN_SHARE, most=PEAK_MAX)
 
 
 def rarest_of(peaks, f):
-    """The window that stands out most above its Atlas 14 1-year depth, at the highest level: {level, minutes, years}."""
+    """The rarest window: the highest level, then the largest storm size in years (the order the Storm Desk and the
+    monthly summary use; 2026-12-30), then the most above its Atlas 14 1-year depth (windows tied at the 100-year cap),
+    then the shorter window. {level, minutes, years}."""
     best = None
     for m, p in peaks.items():
         r = p["rate"]
-        if r and r["level"] and (best is None or (r["level"], p["in"] / max(f["levels"][int(m)][0], 1e-6)) >
-                                 (best[0], best[2])):
-            best = (r["level"], m, p["in"] / max(f["levels"][int(m)][0], 1e-6), r["years"])
-    return {"level": best[0], "minutes": int(best[1]), "years": best[3]} if best else None
+        if not (r and r["level"]):
+            continue
+        key = (r["level"], r.get("years") or 0, p["in"] / max(f["levels"][int(m)][0], 1e-6), -int(m))
+        if best is None or key > best[0]:
+            best = (key, m, r)
+    return {"level": best[2]["level"], "minutes": int(best[1]), "years": best[2].get("years")} if best else None
 
 
 # --------------------------------------------------------------------------------------------- recounts
@@ -551,6 +556,70 @@ def recount_storm(st, recs, freq):
         tops = [x["rarest"]["level"] for x in st["rain"] if x.get("rarest")]
         st["rain_level"] = max(tops) if tops else st.get("rain_level")
         st["recounted"] = max((x.get("recounted") or {}).get("on") or "" for x in st["rain"])
+    return changed
+
+
+def storm_reports(st, r, recs):
+    """A gauge's own reports for a storm: those kept while it was open (tips), else a recount's (RECOUNTS)."""
+    if r.get("tips"):
+        return r["tips"]
+    e = recs.get((st["creek"], st["start"], r["key"])) if recs else None
+    return e["points"] if e else None
+
+
+def harmonize(st, freq, recs=None):
+    """One way of counting rain windows in every storm record, open or closed (staff 2026-12-30, "I want everything
+    consistent"): each window is the larger of the wettest clock hours and the wettest minutes from the gauge's own
+    reports, never more than the storm total; the 2-hour window is added where it's missing; storm sizes and the rarest
+    window are read again from them. A creek's separate peaks get the same count for the rain that led up to each.
+    Values only ever go up to the minute-to-minute count, so running it again changes nothing. True if anything changed."""
+    start, end, changed = parse_t(st["start"]), parse_t(st["end"]), False
+    for r in st.get("rain") or []:
+        f = freq.get(str(r.get("number"))) if freq else None
+        hourly = {parse_t(h): v for h, v in r.get("series") or []}
+        pts = storm_reports(st, r, recs)
+        sl = sliding_peaks(pts, start, end) if pts else {}
+        total = r.get("total") or 0
+        peaks = dict(r.get("peaks") or {})
+        for m in SUB_HOURLY + [str(h * 60) for h in PEAK_HOURS]:
+            old = (peaks.get(m) or {}).get("in")
+            v = old or 0
+            if int(m) >= 60 and int(m) % 60 == 0:
+                v = max(v, window_peak(hourly, start, end, int(m) // 60)[0])
+            v = round(min(max(v, sl.get(m, 0)), total) if total else max(v, sl.get(m, 0)), 2)
+            if old is None and v <= 0:
+                continue
+            new = {"in": v, "rate": rate(f, int(m), v)}
+            if peaks.get(m) != new:
+                peaks[m], changed = new, True
+        run = 0.0   # a longer window holds at least what a shorter one inside it does
+        for m in sorted(peaks, key=int):
+            if peaks[m]["in"] < run - 1e-9:
+                peaks[m], changed = {"in": round(run, 2), "rate": rate(f, int(m), round(run, 2))}, True
+            run = max(run, peaks[m]["in"])
+        r["peaks"] = dict(sorted(peaks.items(), key=lambda kv: int(kv[0])))
+        rr = rarest_of(r["peaks"], f) if f else r.get("rarest")
+        if rr != r.get("rarest"):
+            r["rarest"], changed = rr, True
+    main = next((x for x in st.get("rain") or [] if not x.get("support")), None)
+    pts = storm_reports(st, main, recs) if main else None
+    f = freq.get(str(main.get("number"))) if (freq and main) else None
+    for lv in st.get("levels") or []:
+        for p in lv.get("peaks") or []:
+            b = p.get("rain")
+            if not b or not pts:
+                continue
+            sl = sliding_peaks(pts, parse_t(b["from"]), parse_t(p["at"]), [60, 120, 180, 360])
+            for m in ("60", "180", "360"):
+                old = (b.get(m) or {}).get("in") or 0
+                v = round(max(old, min(sl.get(m, 0), b.get("total") or sl.get(m, 0))), 2)
+                new = {"in": v, "rate": rate(f, int(m), v)}
+                if b.get(m) != new:
+                    b[m], changed = new, True
+    tops = [x["rarest"]["level"] for x in st.get("rain") or [] if x.get("rarest")]
+    lvl = max(tops) if tops else st.get("rain_level")
+    if lvl != st.get("rain_level"):
+        st["rain_level"], changed = lvl, True
     return changed
 
 
@@ -928,6 +997,8 @@ def run(creeks_json, previous, now, S=None, freq=None, tide_tracker=None, fetch=
             s0, e0 = parse_t(st["start"]), parse_t(st["end"])
             if now - s0 <= dt.timedelta(days=6):
                 st["sfo"] = dict(sfo_for(s0, e0, out["ledger"]) or {}, added_later=True) if out["ledger"].get("sfo:" + SFO_STATION) else None
+    for st in out["storms"] + opened:   # every storm counted the same way (2026-12-30)
+        harmonize(st, freq, recs)
     set_aside(out, outages, out["storms"] + opened)
     out["storms"].sort(key=lambda s: (s["start"], s["creek"]))
     out["summary"] = [season_summary(c, out["days"], out["storms"] + opened, wy0) for c in creeks]

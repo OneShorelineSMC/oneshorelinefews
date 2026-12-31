@@ -207,11 +207,14 @@ def rain_signals(points, latest, freq, now, quiet_hours, now_min=60, now_in=0.01
         depth = out["totals"][str(m)]
         lvl = 3 if depth >= cut[2] else 2 if depth >= cut[1] else 1 if depth >= cut[0] else 0
         ratio = depth / cut[0] if cut[0] else 0
-        if lvl and (not best or (lvl, ratio) > (best[0], best[1])):
-            best = (lvl, ratio, m, depth)
+        yrs = storm_years(freq["minutes"][m], depth) if lvl and freq.get("minutes", {}).get(m) else None
+        # the rarest window: level, then storm size in years, then the most above its 1-year depth (the order the storm
+        # tracker, the Storm Desk and the forecasts use; 2026-12-30)
+        if lvl and (not best or (lvl, yrs or 0, ratio) > (best[0], best[4] or 0, best[1])):
+            best = (lvl, ratio, m, depth, yrs)
     if best:
         out["level"] = best[0]
-        out["driver"] = {"minutes": best[2], "inches": best[3], "storm_years": storm_years(freq["minutes"][best[2]], best[3])}
+        out["driver"] = {"minutes": best[2], "inches": best[3], "storm_years": best[4]}
     return out
 
 

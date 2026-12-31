@@ -332,5 +332,32 @@ check("storm_recounts.csv: San Bruno Nov 18 (120 reports) and Dec 26 (48)",
       len(_live.get(("sanbruno", "2026-11-18 03:00", "rain_first_ave"), {}).get("points", [])) == 120
       and len(_live.get(("sanbruno", "2026-12-26 00:00", "rain_first_ave"), {}).get("points", [])) == 48)
 
+# one way of counting every storm's windows (2026-12-30): clock hours or minute to minute, whichever is more, capped at the
+# total, longer windows never less than shorter ones; separate peaks counted the same way; rarest by storm size in years
+_F2 = {"41101": {"levels": dict(FREQ["41101"]["levels"]), "minutes": dict(FREQ["41101"]["minutes"])}}
+_F2["41101"]["levels"][120] = [0.6, 0.7, 0.9]
+_F2["41101"]["minutes"][120] = {1.0: 0.6, 2.0: 0.7, 5.0: 0.9, 10.0: 1.08}
+_tips = [["2026-12-29 18:50:00", 0.2], ["2026-12-29 18:58:00", 0.2], ["2026-12-29 19:04:00", 0.2], ["2026-12-29 19:20:00", 0.1]]
+_h = {"start": "2026-12-29 17:00", "end": "2026-12-29 19:00", "creek": "sanbruno", "rain_level": 1,
+      "rain": [{"key": "rain_first_ave", "number": 41101, "support": False, "total": 0.7, "tips": _tips,
+                "series": [["2026-12-29 17:00", 0.0], ["2026-12-29 18:00", 0.4], ["2026-12-29 19:00", 0.3]],
+                "peaks": {"15": {"in": 0.4, "rate": None}, "60": {"in": 0.4, "rate": None}, "180": {"in": 0.7, "rate": None}},
+                "rarest": None}],
+      "levels": [{"key": "stage", "peaks": [{"at": "2026-12-29 19:00", "ft": 5.0,
+                  "rain": {"from": "2026-12-29 17:00", "total": 0.7, "60": {"in": 0.4, "rate": None},
+                           "180": {"in": 0.7, "rate": None}, "360": {"in": 0.7, "rate": None}}}]}]}
+check("harmonize: changes the record the first time", T.harmonize(_h, _F2))
+_p = _h["rain"][0]["peaks"]
+check("harmonize: 15 and 60 min from the tips across the hour (0.6, 0.7 > clock hour 0.4), 2 hours added, 30 min = 15 min",
+      _p["15"]["in"] == 0.6 and _p["60"]["in"] == 0.7 and _p["120"]["in"] == 0.7 and _p["30"]["in"] == 0.6
+      and _p["120"]["rate"]["years"] == 2.0)
+check("harmonize: nothing over the storm total", all(p["in"] <= 0.7 for p in _p.values()))
+check("harmonize: a separate peak's hour counted minute to minute too",
+      _h["levels"][0]["peaks"][0]["rain"]["60"]["in"] == 0.7)
+check("harmonize: running it again changes nothing", not T.harmonize(_h, _F2))
+_rp = {"15": {"in": 0.35, "rate": {"level": 3, "years": 5.0}}, "60": {"in": 1.0, "rate": {"level": 3, "years": 40.0}}}
+check("rarest: the largest storm size wins over the most above its 1-year depth",
+      T.rarest_of(_rp, {"levels": {15: [0.1, 0.2, 0.3], 60: [0.46, 0.55, 0.67]}})["minutes"] == 60)
+
 print("storm_tracker: %d checks, %d failed" % (checks, fails))
 sys.exit(1 if fails else 0)

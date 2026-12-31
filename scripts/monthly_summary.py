@@ -259,8 +259,11 @@ def storm_events(tracker, month, spans, creek_side, tide_days, public=None):
             row = creeks.setdefault(s["creek"], {"creek": s["creek"], "name": s["name"], "side": creek_side.get(s["creek"]),
                                                  "public": public is None or s["creek"] in public, "levels": [],
                                                  "rain": 0, "gauge": None, "rarest": None, "reached": 0, "peak": None, "status": None})
-            if r and (r.get("total") or 0) > row["rain"]:
-                row["rain"], row["gauge"] = r["total"], r.get("label")
+            if r:   # a creek's rain over the whole event: every one of its storms added up (2026-12-30; Dec 24-30 at San
+                # Bruno was three storms, 6.28 in, not the largest one's 4.00), named for the gauge of its largest storm
+                row["rain"] = round(row["rain"] + (r.get("total") or 0), 2)
+                if (r.get("total") or 0) > row.get("_big", -1):
+                    row["_big"], row["gauge"] = r.get("total") or 0, r.get("label")
             for rr in s.get("rain") or []:
                 x = rr.get("rarest")
                 if x and not rr.get("support") and not rr.get("out_of_service") and (row["rarest"] is None or (x["level"], x.get("years") or 0) > (row["rarest"]["level"], row["rarest"].get("years") or 0)):
@@ -269,6 +272,7 @@ def storm_events(tracker, month, spans, creek_side, tide_days, public=None):
             if s.get("tide") and s["tide"].get("above_mhhw") is not None:
                 row["tide_above_mhhw"] = max(row.get("tide_above_mhhw", -9), s["tide"]["above_mhhw"])
         for c, row in creeks.items():
+            row.pop("_big", None)
             lvs = row.pop("levels")
             if not row["public"]:
                 continue   # staff-preview creek: its rain only (no public flood levels or status yet)
@@ -475,29 +479,49 @@ def month_waves(waves, month):
             "days": len(days), "days_15ft": sum(1 for v in days.values() if v["ft"] >= 15), "daily": [[k, days[k]["ft"]] for k in sorted(days)]}
 
 
-def refresh_recounted(month, tracker):
-    """A kept month (no longer rebuilt) whose storms were recounted in the storm tracker afterwards (storm_tracker.py
-    recount_storm, Dec 30, 2026): each creek's rarest rain in those storms is taken again from the tracker. Only "rarest"
-    changes. True if anything changed."""
-    recounted = [s for s in tracker.get("storms") or [] if s.get("recounted")]
+def refresh_kept(month, tracker):
+    """A kept month (no longer rebuilt): each creek's rain and rarest rain in its events are taken again from the storm
+    tracker, counted as a rebuilt month counts them (storm_events: the creek's storms added up; the rarest window by
+    level, then years). The tracker's records change after a month is built (recounts and one way of counting windows,
+    Dec 30, 2026). Rain, gauge, rarest and what follows from them (wettest, order, small, notable) change; nothing else.
+    True if anything changed."""
+    storms = drop_repeats((tracker.get("storms") or []) + (tracker.get("open") or []))
     changed = False
     for ev in month.get("storms") or []:
         a, b = ev["start"], ev["end"]
         for row in ev.get("creeks") or []:
-            mine = [s for s in drop_repeats(tracker.get("storms") or []) if s["creek"] == row["creek"] and s["start"] <= b and s["end"] >= a]
-            if not any(s in recounted for s in mine):
+            mine = [s for s in storms if s["creek"] == row["creek"] and s["start"] <= b and s["end"] >= a]
+            if not mine:
                 continue
-            best = None
+            rain, big, gauge, best = 0.0, -1, row.get("gauge"), None
             for st in mine:
+                r = main_rain(st)
+                if r:
+                    rain += r.get("total") or 0
+                    if (r.get("total") or 0) > big:
+                        big, gauge = r.get("total") or 0, r.get("label")
                 for rr in st.get("rain") or []:
                     x = rr.get("rarest")
                     if x and not rr.get("support") and not rr.get("out_of_service") and (best is None or (x["level"], x.get("years") or 0) > (best["level"], best.get("years") or 0)):
                         best = dict(x, gauge=rr.get("label"))
             if best:
                 best["label"] = RAIN_NAME.get(best["level"])
-            if best != row.get("rarest"):
-                row["rarest"], changed = best, True
+            new = {"rain": round(rain, 2), "gauge": gauge, "rarest": best}
+            for k, v in new.items():
+                if row.get(k) != v:
+                    row[k], changed = v, True
+        cl = sorted(ev.get("creeks") or [], key=lambda r: -r["rain"])
+        ev["creeks"] = cl
+        wet = {"creek": cl[0]["name"], "gauge": cl[0]["gauge"], "in": cl[0]["rain"]} if cl else None
+        small = max([r["rain"] for r in cl] or [0]) < MIN_STORM_IN
+        notable = bool(ev.get("notable")) or any(r["rain"] >= NOTABLE_IN for r in cl)
+        for k, v in (("wettest", wet), ("small", small), ("notable", notable)):
+            if ev.get(k) != v:
+                ev[k], changed = v, True
     return changed
+
+
+refresh_recounted = refresh_kept   # the name before Dec 30, 2026
 
 
 def months_to_build(now):
@@ -520,9 +544,9 @@ def run(folder, now):
     build = months_to_build(now)
     for m in build:
         months[m] = build_month(m, now, tt, hist, tracker, rows, roads, reports, waves=waves)
-    for m in months:   # kept months: storm sizes recounted in the tracker after the month was built
+    for m in months:   # kept months: rain and storm sizes taken again from the tracker, counted the same way
         if m not in build:
-            refresh_recounted(months[m], tracker)
+            refresh_kept(months[m], tracker)
     places = load_places()[0]
     impacts = read_impacts()
     for m in months:   # staff-entered impacts go on every kept month, so a row added late still shows

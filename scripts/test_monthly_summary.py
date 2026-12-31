@@ -129,18 +129,27 @@ with tempfile.TemporaryDirectory() as d:
     out = M.run(d, now)
     check("run: past months kept as they were, this month added", out["months"]["2026-10"] == {"month": "2026-10", "kept": True} and "2026-11" in out["months"])
 
-# a kept month picks up a storm recounted in the tracker later (only "rarest" changes)
-_mo = {"storms": [{"start": "2026-11-18 02:00", "end": "2026-11-19 12:00", "creeks": [
-    {"creek": "sanbruno", "rain": 4.36, "rarest": {"level": 3, "minutes": 1440, "years": 15.7, "gauge": "First Avenue", "label": "Intense"}},
-    {"creek": "colma", "rain": 2.0, "rarest": None}]}]}
+# a kept month is counted again from the tracker the way a rebuilt month is (2026-12-30): a creek's storms in the event
+# added up, its rarest window by level then years, the wettest creek and order following
+_mo = {"storms": [{"start": "2026-11-18 02:00", "end": "2026-11-21 02:00", "notable": True, "small": False,
+                   "wettest": {"creek": "San Bruno Creek", "gauge": "First Avenue", "in": 4.36}, "creeks": [
+    {"creek": "sanbruno", "name": "San Bruno Creek", "rain": 4.36, "gauge": "First Avenue",
+     "rarest": {"level": 3, "minutes": 1440, "years": 15.7, "gauge": "First Avenue", "label": "Intense"}},
+    {"creek": "colma", "name": "Colma Creek", "rain": 2.0, "gauge": "Orange Memorial Park", "rarest": None}]}]}
 _tr = {"storms": [{"creek": "sanbruno", "start": "2026-11-18 03:00", "end": "2026-11-19 12:00", "recounted": "2026-12-30",
-                   "rain": [{"label": "First Avenue", "support": False, "rarest": {"level": 3, "minutes": 1440, "years": 16.5}}]},
+                   "rain": [{"label": "First Avenue", "support": False, "total": 4.36, "rarest": {"level": 3, "minutes": 1440, "years": 16.5}}]},
+                  {"creek": "sanbruno", "start": "2026-11-19 20:00", "end": "2026-11-20 20:00",
+                   "rain": [{"label": "First Avenue", "support": False, "total": 0.44, "rarest": None}]},
                   {"creek": "colma", "start": "2026-11-18 03:00", "end": "2026-11-19 10:00",
-                   "rain": [{"label": "Orange Memorial Park", "support": False, "rarest": {"level": 2, "minutes": 60, "years": 3.0}}]}]}
-check("kept month: a recounted storm's rarest is taken again", M.refresh_recounted(_mo, _tr)
+                   "rain": [{"label": "Orange Memorial Park", "support": False, "total": 2.0, "rarest": {"level": 2, "minutes": 60, "years": 3.0}}]}]}
+check("kept month: rain added up over the creek's storms (4.36 + 0.44), rarest taken again", M.refresh_kept(_mo, _tr)
+      and _mo["storms"][0]["creeks"][0]["rain"] == 4.8 and _mo["storms"][0]["wettest"]["in"] == 4.8
       and _mo["storms"][0]["creeks"][0]["rarest"] == {"level": 3, "minutes": 1440, "years": 16.5, "gauge": "First Avenue", "label": "Intense"})
-check("kept month: storms not recounted are left as built, and a second pass changes nothing",
-      _mo["storms"][0]["creeks"][1]["rarest"] is None and not M.refresh_recounted(_mo, _tr))
+check("kept month: every creek counted the same way (Colma's rarest filled in), and a second pass changes nothing",
+      _mo["storms"][0]["creeks"][1]["rarest"]["years"] == 3.0 and not M.refresh_kept(_mo, _tr) and M.refresh_recounted is M.refresh_kept)
+_ev = M.storm_events({"storms": [dict(x, name=x["creek"]) for x in _tr["storms"]]}, "2026-11", {}, {"sanbruno": "bay", "colma": "bay"}, set())
+check("rebuilt month: the same event adds up San Bruno's two storms too",
+      [(r["creek"], r["rain"], r["gauge"]) for r in _ev[0]["creeks"]] == [("sanbruno", 4.8, "First Avenue"), ("colma", 2.0, "Orange Memorial Park")])
 
 print("monthly_summary: %d checks, %d failed" % (checks, fails))
 sys.exit(1 if fails else 0)
