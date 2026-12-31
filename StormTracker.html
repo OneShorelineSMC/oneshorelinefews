@@ -523,13 +523,13 @@ function renderRoads() {
     (all.length ? "<details style='margin-top:10px'><summary style='cursor:pointer;font-weight:600;color:var(--ink)'>This season since " + esc(day((RC && RC.water_year_start) || (J && J.wy_start) || "")) + ": " + counts.join(", ") + "</summary><ul class='rcl'>" +
       all.map(function (x) { return x.h; }).join("") + "</ul></details>" : "<p class='note'>Nothing logged yet this season.</p>") +
     "<p class='note'><b>Caltrans</b> covers state highways only. City streets come from <b>city posts</b> (San Bruno and South San Francisco so far) and SMC Alert, once its mailbox is set up. " +
-      "<b>Staff log</b> is what no feed reports (damage, flooding, closures; the Pacifica Pier, for one): add a row to <code>lookups/impacts.csv</code> with the date, place, what happened, the source and its link. " +
+      "<b>Staff log</b> is what no feed reports (damage, flooding, closures; the Pacifica Pier, for one): add a row to <code>lookups/impacts.csv</code> with the date, place, what happened, the source and its link, and the FEWS creek it's near (its id, such as <code>sanmateo</code>) to show it on that creek's storm record and export. " +
       "It shows here once the file is uploaded, under Now for today and yesterday, then in the season log." +
       (log.some(function (c) { return c.gone; }) ? " * reopened when it left Caltrans' feed (within 10 minutes)." : "") + "</p>" +
     (bad.length ? "<div class='warn'>Couldn't read " + esc(bad.join(" or ")) + " on the last try; the list may be missing closures since then.</div>" : "");
 }
 // what staff logged on the ground (lookups/impacts.csv), newest first, from the start of the water year
-var IMPACT_LABEL = { flooding: "Flooding", damage: "Damage", road: "Road closed", evacuation: "Evacuation" };
+var IMPACT_LABEL = { flooding: "Flooding", damage: "Damage", road: "Road closed", evacuation: "Evacuation", rescue: "Rescue", emergency: "Emergency order" };
 function csvRows(t) {   // a small CSV reader (quoted fields, "" inside quotes); the header row gives the names
   var rows = [], row = [], f = "", q = false;
   t = String(t).replace(/^\ufeff/, "");
@@ -575,9 +575,33 @@ function notesHTML(s, plain) {
       (noteImg(n) && plain ? "<figure style='margin:8px 0 12px'><img src='" + esc(noteImg(n)) + "' alt='" + esc(n.image_caption || "Figure for this note") + "'>" +
         (n.image_caption ? "<figcaption class='note'>" + esc(n.image_caption) + "</figcaption>" : "") + "</figure>" : ""); }).join("");
 }
+/* Reported impacts on a storm's record and in its export (staff 2026-12-31: "add this to the storm tracker export report"):
+   rows of lookups/impacts.csv whose creek column names the storm's creek. A row with a time matches from the storm's start to
+   12 hours after its end (flooding often outlasts the rain); a row with only a date matches the storm's days. */
+function impactsFor(s) {
+  if (!IMP) return [];
+  var a = String(s.start || "").slice(0, 16), b = String(s.end || s.start || "").slice(0, 16), b12 = pt(b) + 12 * 36e5;
+  return IMP.filter(function (x) {
+    if (!x.creek || x.creek !== s.creek) return false;
+    if (/^\d{2}:\d{2}$/.test(x.time || "")) { var t = pt(x.date + " " + x.time); return t >= pt(a) && t <= b12; }
+    return x.date >= a.slice(0, 10) && x.date <= b.slice(0, 10); })
+    .sort(function (p, q) { return (p.date + " " + (p.time || "99:99")) < (q.date + " " + (q.time || "99:99")) ? -1 : 1; });
+}
+function impactsHTML(s, plain) {
+  var L = impactsFor(s); if (!L.length) return "";
+  var line = function (x) {
+    var lk = /^https:\/\/[^\s"'<>]+$/.test(x.link || "") ? x.link : "", k = (x.kind || "").toLowerCase();
+    var hm = /^(\d{2}):(\d{2})$/.exec(x.time || ""), clock = hm ? ((+hm[1] % 12) || 12) + ":" + hm[2] + (+hm[1] < 12 ? " AM" : " PM") : "";   // to the minute, as reported
+    return "<li style='margin:3px 0'><b>" + esc(x.place || "Place not given") + "</b>, " + esc(day(x.date) + (clock ? ", " + clock : "")) +
+      " · " + esc(IMPACT_LABEL[k] || "Reported") + ": " + esc(x.what) +
+      (x.source ? " <span class='sm' style='display:inline'>(" + (lk ? "<a href='" + esc(lk) + "' target='_blank' rel='noopener'>" + esc(x.source) + "</a>" : esc(x.source)) + ")</span>" : "") + "</li>"; };
+  return (plain ? "<h2>Reported impacts</h2>" : "<h3>Reported impacts <span class='sm' style='display:inline;font-weight:400'>news, city and county reports near this creek</span></h3>") +
+    "<ul style='margin:4px 0 8px;padding-left:18px'>" + L.map(line).join("") + "</ul>" +
+    "<p class='note' style='margin:0 0 8px'>From <code>lookups/impacts.csv</code>. Times are as reported; a row without a time is listed by its day. Rows marked unconfirmed come from dispatch or crowd feeds.</p>";
+}
 function impactItem(x) {
   var lk = /^https:\/\/[^\s"'<>]+$/.test(x.link || "") ? x.link : "", k = (x.kind || "").toLowerCase();
-  return "<li><b>" + esc(x.place || "Place not given") + "</b>" + ' <span class="chip ' + (k === "damage" || k === "evacuation" ? "kf" : "ks") + '">' + esc(IMPACT_LABEL[k] || "Reported") + "</span>" +
+  return "<li><b>" + esc(x.place || "Place not given") + "</b>" + ' <span class="chip ' + (k === "damage" || k === "evacuation" || k === "rescue" || k === "emergency" ? "kf" : "ks") + '">' + esc(IMPACT_LABEL[k] || "Reported") + "</span>" +
     '<span class="sm">' + esc(x.what) + "</span>" +
     '<span class="sm">' + esc(x.time ? when(x.date + " " + x.time) : day(x.date)) + " · " + (x.source ? (lk ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + esc(x.source) + "</a>" : esc(x.source)) + " · " : "") + "staff log</span></li>";
 }
@@ -585,7 +609,7 @@ function loadImpacts() {
   fetch("lookups/impacts.csv?v=" + Math.floor(Date.now() / 600000), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(csvRows).then(function (rows) {
     var wy = J && J.wy_start ? J.wy_start.slice(0, 10) : "0000";
     IMP = rows.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.what && x.date >= wy; });
-    renderRoads();
+    renderRoads(); if (J && SEL && find(SEL)) show(SEL, true);
   }).catch(function () {});
 }
 function loadRoads() {
@@ -1020,7 +1044,7 @@ function showRest(s, d, tbl, lvt, quiet) {
   d.innerHTML = '<button type="button" class="exp" id="expBtn">Export event</button>' +
     "<h2>" + esc(s.name) + " · " + esc(when(s.start)) + " to " + esc(s.end.slice(0, 10) === s.start.slice(0, 10) ? when(s.end).replace(/^\w+, \w+ \d+, /, "") : when(s.end)) + (s.live ? liveChip(s) : "") + "</h2>" +
     '<div class="gd"><div>' + graphBoxes(s) + "</div>" +
-    "<div><p style='margin:0'><b style='font-size:22px;color:var(--ink)'>" + inch(sTotal(s)) + " in</b>" + sAt(s) + " in " + s.hours + " hours " + chip(sLevel(s)) + "</p>" + rareText(s) + notesHTML(s) + lvt +
+    "<div><p style='margin:0'><b style='font-size:22px;color:var(--ink)'>" + inch(sTotal(s)) + " in</b>" + sAt(s) + " in " + s.hours + " hours " + chip(sLevel(s)) + "</p>" + rareText(s) + notesHTML(s) + impactsHTML(s) + lvt +
     (s.tide ? tideText(s.tide) : "") +
     (s.status ? "<p class='note'>Highest status: <b>" + esc(STATUS[s.status]) + "</b>" + (s.rising_fast ? " · rising fast" : "") + "</p>" : "") +
     (s.quiet && s.quiet.length ? "<p class='note'>⚠ Went quiet during the storm: " + esc(s.quiet.join(", ")) + ". Its rain may be missing." +
@@ -1370,7 +1394,7 @@ function reportHtml(s, png, dl, raw, zipUrl, base) {
     (zipUrl ? "<a href='" + zipUrl + "' download='" + esc(base) + ".zip'>Download everything (.zip)</a>" : "") +
     dl.map(function (x) { return x[1] ? "<a href='" + x[1] + "' download='" + esc(x[2]) + "'>" + esc(x[0]) + "</a>" : ""; }).join("") + "</div>" +
     (raw && raw.missing && raw.missing.length ? "<p class='note noprint'>Not in the data archive yet: " + esc(raw.missing.join(", ")) + ". Raw readings for those days come from the live 7-day file where it still has them.</p>" : "") +
-    "<h2>Summary</h2>" + nar + notesHTML(s, true) +
+    "<h2>Summary</h2>" + nar + notesHTML(s, true) + impactsHTML(s, true) +
     (png ? "<h2>Rain, creek and tide</h2><img src='" + png + "' alt='Hourly rain, creek level and tide during the storm'>" : "") +
     "<h2>Creek</h2>" + lvt + (s.tide ? "<h2>Tide</h2>" + tideText(s.tide) : "") +
     "<h2>Largest rain in each window</h2><p class='note' style='margin:0 0 4px'>With storm size and annual exceedance probability (AEP) from NOAA Atlas 14.</p>" + rainTable(s) +
