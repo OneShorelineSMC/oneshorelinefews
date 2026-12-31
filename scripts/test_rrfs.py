@@ -261,5 +261,17 @@ check("newest run: the 15-minute run's 3 hours, then the hourly run's hours afte
 _prod2 = {"15": (_t0 - dt.timedelta(hours=9), _q, []), "60": (_t0 - dt.timedelta(hours=3), _h, [])}
 check("newest run: the hourly run alone when it's the newer one", R.hourly_best(_prod2, {15: (_q, _qv), 60: (_h, _hv)})[2] == "hourly")
 
+# AQPI posts the three outlook files separately (2026-12-30: the 18Z p90 wasn't up yet, and the pages broke on it):
+# the run's p50 still loads, the missing case is named in the notes
+import tempfile as _tf
+def _f90(u):
+    if "p90" in u:
+        raise OSError("not posted")
+    return ENS[u]
+_pr, _no = [], []
+_e = R.load_ensemble(_f90, _tf.mkdtemp(), {}, ENSRUN + dt.timedelta(hours=3), _pr, _no)
+check("11-day outlook: a missing p90 file leaves p10 and p50, with a note and no problem",
+      sorted(_e) == ["p10", "p50"] and not _pr and any("high case (qpf06p90)" in n for n in _no))
+
 print("\nAll passed" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

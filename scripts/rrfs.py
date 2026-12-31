@@ -570,6 +570,9 @@ def load_ensemble(fetch, folder, previous, now, problems, notes):
             problems.append("The 11-day outlook (AQPI qpf06p50) isn't available: no run in the last 36 hours")
         return {}
     run = ens["p50"][0]
+    for q in ENSEMBLE:   # AQPI posts the three files separately: say which case is missing this check (pages fall back to p50)
+        if q != "p50" and (q not in ens or ens[q][0] != run):
+            notes.append(f"The 11-day outlook's {'high' if q == 'p90' else 'low'} case (qpf06{q}) isn't posted yet for the {iso(run)} run; the most likely amount stands in")
     return {q: v for q, v in ens.items() if v[0] == run}   # the low and high case only from the same run
 
 
