@@ -457,8 +457,10 @@ function rainRow() {
   var sz = (C.data.creeks || []).concat(C.data.creeks_preview || []).filter(function (c) { return c.forecast && c.forecast.size && fs.indexOf(c.forecast) >= 0; })
     .map(function (c) { return { c: c, z: c.forecast.size }; })
     .sort(function (a, b) { return ((b.z.years || 0) - (a.z.years || 0)) || (b.z.in / b.z.one_year_in - a.z.in / a.z.one_year_in); })[0];
-  var yrs = function (y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; };
-  var aep = function (y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p.toFixed(1).replace(/\.0$/, "")) + "%"; };
+  // worded as on the Storm Tracker and Storm Desk (2026-12-30: one rounding everywhere; the tables stop at 100 years, so a larger
+  // forecast reads "about a 100-year storm (1% or less chance in any year)")
+  var yrs = function (y) { return y >= 99.95 ? "100-year" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; };
+  var aep = function (y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; };
   // only when the forecast reaches a 1-year storm (staff, 2026-11-16): below that, nothing; "a common storm" read as reassurance,
   // and 6-hour forecast blocks can hide a heavy hour (Nov 13: an 8.8-year 3 hours at First Avenue)
   var sizeText = sz && sz.z.years ? LK.text("home_rain_size", { hours: sz.z.hours, inches: amt(sz.z.in), size: yrs(sz.z.years), aep: aep(sz.z.years), gauge: sz.z.gauge || "", creek: sz.c.name }) : "";

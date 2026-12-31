@@ -522,7 +522,7 @@ function graph(c) {
   L60.slice().reverse().forEach(function (q) { if (q.v > rmax) return; var yy = Y3(q.v), cls = { 1: "lvH", 2: "lvV", 5: "lvI" }[q.y];
     g.push('<line class="lv ' + cls + '" x1="' + L + '" x2="' + (W - Rp) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>');
     if (Math.abs(yy - lyPrev) < 10) return; lyPrev = yy;
-    g.push('<text x="' + (L + 3) + '" y="' + (yy - 2).toFixed(1) + '">' + { 1: "Heavy", 2: "Very heavy", 5: "Intense" }[q.y] + " " + q.v.toFixed(2) + " in/hr (" + yr(q.y) + ", " + aep(q.y) + ")</text>"); });
+    g.push('<text x="' + (L + 3) + '" y="' + (yy - 2).toFixed(1) + '">' + { 1: "Heavy", 2: "Very heavy", 5: "Intense" }[q.y] + " " + q.v.toFixed(2) + " in/hr (" + yr(q.y) + ", " + aep(q.y) + " AEP)</text>"); });
   var lastEnd = -1e9;
   ann.sort(function (p, q) { return p.a - q.a; }).forEach(function (q) { var xa = x(q.a), xb = Math.max(x(q.b), xa + 3), yb = y - 4;
     g.push('<path class="brk" d="M' + xa.toFixed(1) + "," + (yb + 4) + " V" + yb + " H" + xb.toFixed(1) + " V" + (yb + 4) + '"/>');

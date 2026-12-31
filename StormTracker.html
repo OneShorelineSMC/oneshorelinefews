@@ -275,12 +275,15 @@
         <li><b>Data:</b> the creek gauges' readings the data job downloads from OneRain and USGS every few minutes (creeks.json covers the last 50 hours).
           The storm tracker keeps its own hourly record of the last 10 days and day totals for the season (<code>scripts/storm_tracker.py</code>,
           <code>storm_tracker.json</code> on the data branch).</li>
-        <li><b>How rare:</b> the storm's largest amount over 15 min, 30 min and 1, 3, 6, 12 and 24 hours, against NOAA Atlas 14 at that gauge
+        <li><b>How rare:</b> the storm's largest amount over 15 min, 30 min and 1, 2, 3, 6, 12, 24 and 48 hours, against NOAA Atlas 14 at that gauge
           (<code>lookups/rain_frequency.csv</code>): Heavy = 1-year storm, Very heavy = 2-year, Intense = 5-year, with a rough size in years
           and its AEP (annual exceedance probability, the chance of that much rain in that window in any one year): AEP = 1 − e<sup>−1/years</sup>,
           since Atlas 14's partial-duration years count every storm, not only each year's largest (1-year ≈ 63%, 2-year ≈ 39%, 5-year ≈ 18%, 10-year ≈ 10%, 100-year ≈ 1%).
           Below the 1-year storm, the AEP is more than 63%.
-          15 and 30 minutes are sampled from the data job's rolling totals while the storm is going.</li>
+          Every window is counted the same way on every page: the larger of the wettest clock hours and the wettest minutes from the gauge's own
+          reports, never more than the storm total, and a longer window never less than a shorter one; the creek's separate peaks are counted the same way.
+          Storms that closed before the gauge's reports were kept (Nov 18 and Dec 26 at San Bruno) were recounted from OneRain's reports.
+          The "How rare" window is the one with the highest level, then the largest storm size in years.</li>
         <li><b>Creek response:</b> highest hourly reading from the storm's start to the end of the response window; hours at or above each flood level
           are hours whose highest reading reached it. Lag: from the hour with the most rain at the creek's own gauge to the creek's peak.
           Tidal gauges also move with the tide, so their peak can be the tide.</li>
@@ -363,7 +366,7 @@ function inch(v) { return v == null ? "–" : v.toFixed(2); }
 function yr(y) { return y >= 99.95 ? "100-year or rarer" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }   // Atlas 14 here stops at 100 years (2026-12-30)
 function aep(y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
 function chip(l, yrs) { return l == null ? '<span class="empty">no Atlas 14</span>' : '<span class="chip l' + l + '">' + (l ? WORD[l] : "below Heavy") + "</span>" +
-  (l && yrs ? '<span class="sm">about a ' + yr(yrs) + " storm · " + aep(yrs) + " AEP</span>" : ""); }
+  (l && yrs ? '<span class="sm">' + szTxt(yrs) + " · " + aep(yrs) + " AEP</span>" : ""); }
 // the creek's main rain gauge (staff, 2026-11-16): the creek's own rain gauge at its creek level gauge (San Bruno Creek: First
 // Avenue, not San Bruno Mountain), else its first own gauge. A storm's rain, how rare and the season's biggest storm use it;
 // the tables still list every gauge.
@@ -374,6 +377,11 @@ function mainGauge(rains, levels) {
 }
 function mainOf(s) { return mainGauge(s.rain, s.levels); }
 function sTotal(s) { var m = mainOf(s); return m ? m.total : s.total; }
+// a creek's rain over a whole weather system: its storms added up, as the monthly summary counts it (2026-12-30)
+function creekSum(g, id) { return Math.round(g.storms.filter(function (s) { return s.creek === id; }).reduce(function (t, s) { return t + (sTotal(s) || 0); }, 0) * 100) / 100; }
+function sysMax(g) { return Math.max.apply(null, g.storms.map(function (s) { return creekSum(g, s.creek); })); }
+// "about a 17-year storm"; the tables stop at 100 years, so "a 100-year storm or rarer"
+function szTxt(y) { return y >= 99.95 ? "a 100-year storm or rarer" : "about a " + yr(y) + " storm"; }
 function sLevel(s) {
   var m = mainOf(s); if (!m) return s.rain_level;
   if (m.rarest) return m.rarest.level;
@@ -939,11 +947,11 @@ function glance() {
   if (gs.length) {
     var big = gs.slice().sort(function (a, b) {
       var la = Math.max.apply(null, a.storms.map(function (s) { return sLevel(s) || 0; })), lb = Math.max.apply(null, b.storms.map(function (s) { return sLevel(s) || 0; }));
-      return (lb - la) || (sTotal(b.storms[0]) - sTotal(a.storms[0])); })[0];
+      return (lb - la) || (sysMax(b) - sysMax(a)); })[0];
     var bt = big.storms.slice().sort(function (a, b) { return ((sLevel(b) || 0) - (sLevel(a) || 0)) || (sTotal(b) - sTotal(a)); })[0], m = mainOf(bt);
     L.push("<b>This season</b> (since " + esc(day(J.wy_start || J.since || "")) + "): " + gs.length + " storms" + (gs.some(function (g) { return g.live; }) ? " counting the one still open" : "") + ", " + nb.length + " of the finished ones notable. The biggest, " + esc(day(big.start)) +
-      (day(big.end) !== day(big.start) ? " to " + esc(day(big.end)) : "") + ", put " + inch(sTotal(bt)) + " in at " + esc(bt.name) +
-      (m && m.rarest && m.rarest.years ? " (" + WORD[sLevel(bt)] + ", about a " + yr(m.rarest.years) + " storm)" : "") + ".");
+      (day(big.end) !== day(big.start) ? " to " + esc(day(big.end)) : "") + ", put " + inch(creekSum(big, bt.creek)) + " in at " + esc(bt.name) +
+      (m && m.rarest && m.rarest.years ? " (" + WORD[sLevel(bt)] + ", " + szTxt(m.rarest.years) + ")" : "") + ".");
   }
   var top3 = [3, 2, 1].map(function (k) {
     var cs = (J.summary || []).filter(function (c) { return Math.max.apply(null, (c.levels || []).map(function (l) { return l.max_reached || 0; }).concat([0])) === k; });
@@ -979,7 +987,7 @@ function show(k, quiet) {
   var d = $("detail"); d.hidden = false;
   showRest(s, d, rainTable(s), levelText(s), quiet);
 }
-var PEAKS = ["15", "30", "60", "180", "360", "720", "1440", "2880"];   // rain windows (48 hr: staff 2026-11-19)
+var PEAKS = ["15", "30", "60", "120", "180", "360", "720", "1440", "2880"];   // rain windows (48 hr: staff 2026-11-19; 2 hr: 2026-12-30)
 // a gauge staff marked out of service (lookups/gauge_outages.csv): from out_since its readings stay listed but don't count,
 // as if it were a supporting gauge with no rating (storm_tracker.py set_aside; staff 2026-11-26: San Bruno Mountain)
 function setAside(j) {
@@ -1209,7 +1217,7 @@ function narrative(s) {
       (lv.length ? " It was at " + lv.join(", ") + "." : ""));
     if (l.peaks && l.peaks.length > 1) out.push("It had " + l.peaks.length + " separate peaks: " + l.peaks.map(function (p) {
       var r = p.rain || {}, t = p.tide || {};
-      return p.ft.toFixed(2) + " ft on " + when(p.at) + (r.total != null ? " after " + inch(r.total) + " in of rain" + (r["60"] && r["60"].rate && r["60"].rate.years ? " (wettest hour about a " + yr(r["60"].rate.years) + " storm)" : "") : "") +
+      return p.ft.toFixed(2) + " ft on " + when(p.at) + (r.total != null ? " after " + inch(r.total) + " in of rain" + (r["60"] && r["60"].rate && r["60"].rate.years ? " (wettest hour " + szTxt(r["60"].rate.years) + ")" : "") : "") +
         (t.ft != null ? ", with the tide at " + t.ft.toFixed(2) + " ft NAVD88" : "");
     }).join("; ") + ".");
   });

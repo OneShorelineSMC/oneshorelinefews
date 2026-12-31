@@ -409,6 +409,9 @@ var PAST_HOURS = 36, AHEAD_HOURS = 12;
 // D.view is a zoomed or slid window {a, b} in clock ms, null when the graphs show the whole range and follow the clock.
 // [hours back, hours ahead, label]: short ranges look ahead less, so the window stays mostly on what happened (3 and 6 hr: staff 2026-11-19)
 var RANGES = [[3, 1, "3 hr"], [6, 2, "6 hr"], [12, 4, "12 hr"], [36, 12, "36 hr"], [72, 12, "3 days"], [168, 12, "7 days"]];
+// storm sizes and AEPs worded as on the Storm Tracker and Storm Desk (2026-12-30: one rounding everywhere; the Atlas 14 tables stop at 100 years)
+function stYr(y) { return (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
+function stAep(y) { var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
 function rainBinMin() { return PAST_HOURS <= 6 ? 15 : 60; }   // rain bars: 15-minute totals on the short ranges, hourly otherwise
 function rainUnit() { return rainBinMin() === 15 ? "rain per 15 min (in)" : "rain per hour (in)"; }
 var WEEK_URL = "https://raw.githubusercontent.com/OneShorelineSMC/oneshorelinefews/data/creeks_7day.json";
@@ -728,7 +731,7 @@ function rrfsRow(RF) {
   // the strongest window's own hours with its amount (win_start / win_end; staff 2026-12-29, AQPI audit); the stretch in older files
   (e.heavy || []).slice(0, 3).reverse().forEach(function (h) { pk.unshift("forecast " + HW[Math.min(3, h.level)] + " " + fmt(utcToPage(h.win_start || h.start), { weekday: "short", hour: "numeric", minute: "2-digit" }) +
     " to " + fmt(utcToPage(h.win_end || h.end), { hour: "numeric", minute: "2-digit" }) + " (" + h.in.toFixed(2) + " in in " + (h.minutes < 60 ? h.minutes + " min" : h.minutes / 60 + " hr") + ")"); });
-  var sz = e.size && e.size.years ? "about a " + (e.size.years >= 2 ? Math.round(e.size.years) : e.size.years) + "-year storm over " + (e.size.minutes < 60 ? e.size.minutes + " min" : e.size.minutes / 60 + " hr") + " if it holds" : "";
+  var sz = e.size && e.size.years ? (e.size.years >= 99.95 ? "a 100-year storm or rarer (1% AEP or less)" : "about a " + stYr(e.size.years) + " storm (" + stAep(e.size.years) + " AEP)") + " over " + (e.size.minutes < 60 ? e.size.minutes + " min" : e.size.minutes / 60 + " hr") + " if it holds" : "";
   var pts = (e.p60 || e.p15 || {}).points;
   return '<div class="cs-row cs-fc"><span class="cs-lbl">RRFS model <span class="cs-dim">(staff, beta)</span></span><span class="cs-val">' + esc(bits.join("") || "no hourly forecast") +
     '<span class="cs-sm">' + esc(pk.concat(sz ? [sz] : []).join(" · ")) + (pk.length || sz ? " · " : "") +
@@ -1101,7 +1104,7 @@ function staffReadings(c, st, now) {
     var lr = sig.last_report ? parseLocal(sig.last_report) : null;
     row("<b>Rain</b> · " + esc(r.g.label) + (r.sup ? ' <span class="sm" style="display:inline">(' + esc(r.g.where || "supporting") + ")</span>" : "") + srcLink(r.g), vals,
       lvl ? '<span class="l' + Math.min(3, lvl) + '">' + esc(lvl >= 3 ? LK.text("rain_severe") : lvl === 2 ? LK.text("rain_vheavy") : LK.text("rain_heavy")) + "</span>" +
-        (d ? '<span class="sm">' + d.inches.toFixed(2) + " in in " + esc(winLabel(d.minutes)) + (d.storm_years ? ", about a " + (d.storm_years >= 100 ? "100+" : Math.round(d.storm_years)) + "-year rain" : "") + "</span>" : "")
+        (d ? '<span class="sm">' + d.inches.toFixed(2) + " in in " + esc(winLabel(d.minutes)) + (d.storm_years ? (d.storm_years >= 99.95 ? ", a 100-year rain or rarer (1% AEP or less)" : ", about a " + stYr(d.storm_years) + " rain (" + stAep(d.storm_years) + " AEP)") : "") + "</span>" : "")
         : esc(LK.text(sig.raining ? "rain_now" : "rain_none")), "", lr ? "last report " + esc(when(lr)) : "no recent report");
   });
   // Bay tide

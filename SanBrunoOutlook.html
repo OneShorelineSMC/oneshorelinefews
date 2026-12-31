@@ -449,10 +449,13 @@ function newestHours(c, P) {
 // a rated window of an hour or less is a burst (a cloudburst); a 3- or 6-hour one is heavy rain over those hours (2026-12-29)
 function isBurst(b) { return b && b.minutes <= 60; }
 // a storm size in words; the rain tables stop at the 100-year storm, so a larger amount reads "a 100-year storm or rarer" (2026-12-30)
-function szW(y) { return y >= 99.95 ? "a 100-year storm or rarer" : "about a " + (y >= 2 ? Math.round(y) : y) + "-year storm"; }
-function burstLine(b) {   // "0.35 in in 15 minutes around 3 PM, about a 2-year storm"
+// storm sizes and AEPs worded as on the Storm Tracker, Storm Desk and Creeks pages (2026-12-30: one rounding everywhere)
+function yr(y) { return y >= 99.95 ? "100-year or rarer" : (y < 10 ? y.toFixed(1).replace(/\.0$/, "") : Math.round(y)) + "-year"; }
+function aep(y) { if (y >= 99.95) return "1% or less"; var p = 100 * (1 - Math.exp(-1 / y)); return (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)) + "%"; }
+function szW(y) { return y >= 99.95 ? "a 100-year storm or rarer (1% AEP or less)" : "about a " + yr(y) + " storm (" + aep(y) + " AEP)"; }
+function burstLine(b) {   // "0.35 in in 15 minutes around 3 PM, about a 2.1-year storm (38% AEP)"
   // a burst (an hour or less) by its middle; a 3- or 6-hour window by its hours (2026-12-29)
-  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + (isBurst(b) ? " around " + clk(b.a + (b.b - b.a) / 2) : ", " + clk(b.a) + "\u2013" + clk(b.b)) + (b.years && !document.documentElement.classList.contains("kiosk") ? ", " + szW(b.years).replace(/ storm$/, "") + " storm" : "");
+  return b.inch.toFixed(2) + " in in " + winWord(b.minutes) + (isBurst(b) ? " around " + clk(b.a + (b.b - b.a) / 2) : ", " + clk(b.a) + "\u2013" + clk(b.b)) + (b.years && !document.documentElement.classList.contains("kiosk") ? ", " + szW(b.years) : "");
 }
 
 /* ---------- San Bruno's tide: three NOAA gauges blended by distance (same method as RainForecast.html) ---------- */
