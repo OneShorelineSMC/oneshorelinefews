@@ -426,7 +426,8 @@ def build_month(month, now, tt, hist, tracker, status_rows, roads, reports, look
                                         "road_closures": (roads or {}).get("generated"), "status_log_rows": len(status_rows or [])}}
 
 
-IMPACT_KINDS = {"flooding": "Flooding", "damage": "Damage", "road": "Road closed", "evacuation": "Evacuation", "other": "Reported"}
+IMPACT_KINDS = {"flooding": "Flooding", "damage": "Damage", "road": "Road closed", "evacuation": "Evacuation", "rescue": "Rescue",
+                "emergency": "Emergency order", "other": "Reported"}
 
 
 def read_impacts(lookups=LOOKUPS):
