@@ -427,7 +427,7 @@ function stormLines(c) {
 // The day cards' "Heavy possible" days, named in the headline so the two agree (staff 2026-12-28); same rule as days()
 function outlookHeavy(c) { var E = R && R.creeks && R.creeks[c.id], EN = R && R.ensemble, F6 = E && E.freq360 && E.freq360["1"], now = Date.now();
   if (!E || !E.e6 || !EN || !EN.steps || !F6) return "";
-  var best = {}; EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, k = dayKeyOf(Math.max(a, now)), h = E.e6.p90[i] || 0;
+  var best = {}; EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H, k = dayKeyOf(Math.max(a, now)), h = (E.e6.p90 || E.e6.p50 || [])[i] || 0;
     if (e <= now || e > now + 11 * 864e5) return; if (!best[k] || h > best[k].h) best[k] = { h: h, a: a }; });
   var hot = Object.keys(best).sort().filter(function (k) { return best[k].h >= F6; }).map(function (k) { return (k === dayKeyOf(now) ? "later today" : new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })) + " " + span6(best[k].a, best[k].a + 216e5); });
   return hot.length ? " The 6-hour outlook's high end reaches Heavy: " + hot.join(", ") + " (day cards below)." : ""; }
@@ -572,8 +572,8 @@ function days(c) {
   var rrEnd = 0;
   if (E && nh) nh.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
   if (E && E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
-    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
-    var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts (2026-12-28)
+    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += (E.e6.p50 || [])[i] || 0; }   // expected: as before, by the block's middle
+    var d = D[dayKeyOf(Math.max(a, now))], h = (E.e6.p90 || E.e6.p50 || [])[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts (2026-12-28)
   // the hourly forecast's heavy spans on the day each starts, named as on the graph ("Intense"), in place of "Heavy possible" (staff 2026-12-28)
   if (E) (E.heavy || []).forEach(function (b) { var a = winA(b), z = winZ(b); if (!(Date.parse(b.end) >= now)) return;
     var d = D[dayKeyOf(Math.max(a, now))]; if (d && (!d.hv || (b.level || 1) > d.hv.lv)) d.hv = { lv: b.level || 1, a: a, z: z }; });

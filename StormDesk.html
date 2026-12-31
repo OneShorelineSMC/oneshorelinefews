@@ -606,8 +606,8 @@ function dayData(c) {
   var rrEnd = 0;
   if (nh) nh.avg.forEach(function (v, i) { var e = Date.parse(st[i]); if (e <= now) return; rrEnd = Math.max(rrEnd, e); var d = D[dayKeyOf(e - 1)]; if (d) d.mid += v || 0; });
   if (E.e6 && EN && EN.steps) EN.steps.forEach(function (s2, i) { var e = Date.parse(s2), a = e - 6 * H; if (e <= now) return;
-    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += E.e6.p50[i] || 0; }   // expected: as before, by the block's middle
-    var d = D[dayKeyOf(Math.max(a, now))], h = E.e6.p90[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts
+    if (a >= rrEnd - 60000) { var dm = D[dayKeyOf(e - 3 * H)]; if (dm) dm.mid += (E.e6.p50 || [])[i] || 0; }   // expected: as before, by the block's middle
+    var d = D[dayKeyOf(Math.max(a, now))], h = (E.e6.p90 || E.e6.p50 || [])[i] || 0; if (d && h > d.hi) { d.hi = h; d.hiT = a; } });   // high end: the day the block starts
   // the hourly forecast's heavy spans, on the day each starts: the card names the hourly level ("Intense"), the same word
   // as the graph and At a glance, in place of the outlook's "Heavy possible" (staff 2026-12-28: "intense on the graph but heavy in the chiclet")
   (E.heavy || []).forEach(function (b) { var a = winA(b), z = winZ(b); if (!(Date.parse(b.end) >= now)) return;

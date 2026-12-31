@@ -395,7 +395,7 @@ function rainDays() {
   var E = D.ensemble, e6 = c.e6;
   if (E && e6 && E.steps) E.steps.forEach(function (s, i) {
     var e = Date.parse(s), a0 = e - 6 * H; if (a0 < rrEnd || e <= Date.now()) return;
-    var d = get(dayKey(e - 3 * H)), m = e6.p50[i] || 0, h = e6.p90[i] || 0;
+    var d = get(dayKey(e - 3 * H)), m = (e6.p50 || [])[i] || 0, h = (e6.p90 || e6.p50 || [])[i] || 0;
     d.mid += m; d.hi += h; d.ens = true; if (h > d.blockHi) { d.blockHi = h; d.blockAt = e; }
     (d.blocks = d.blocks || []).push({ a: e - 6 * H, b: e, hi: h });   // every block, for the cloudburst test
   });
@@ -647,7 +647,7 @@ function dayRain(k, a, b) {   // [{a, b, mid, hi}] for the day: hourly steps, el
   var D = S.rf, c = D && D.creeks && D.creeks[CREEK], out = [], P = D && D.products || {}, rrEnd = -Infinity;
   if (c) newestHours(c, P).forEach(function (q) { var e = q.t; rrEnd = Math.max(rrEnd, e); if (e > a && e - H < b) out.push({ a: e - H, b: e, mid: q.v, hi: q.v }); });   // the newest run (2026-12-29)
   var E = D && D.ensemble;
-  if (c && c.e6 && E) E.steps.forEach(function (s, i) { var e = Date.parse(s), a0 = e - 6 * H; if (a0 >= rrEnd - 60000 && e > a && a0 < b) out.push({ a: a0, b: e, mid: (c.e6.p50[i] || 0) / 6, hi: (c.e6.p90[i] || 0) / 6, six: true }); });
+  if (c && c.e6 && E) E.steps.forEach(function (s, i) { var e = Date.parse(s), a0 = e - 6 * H; if (a0 >= rrEnd - 60000 && e > a && a0 < b) out.push({ a: a0, b: e, mid: ((c.e6.p50 || [])[i] || 0) / 6, hi: ((c.e6.p90 || c.e6.p50 || [])[i] || 0) / 6, six: true }); });
   return out;
 }
 function openDay(k, note, keep) {
