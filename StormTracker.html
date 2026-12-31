@@ -552,7 +552,9 @@ var IMP = null;
    "verified by radar" travels with the numbers into reports. image (staff 2026-12-27): a figure kept in the repo under
    img/storms/ (the radar frames from a rain burst check); the export shows it under the note and puts it in the zip,
    the storm record links to it. date (staff 2026-12-27): "YYYY-MM-DD" matches every storm of that creek running that
-   day; "YYYY-MM-DD HH:MM" (Pacific) matches only the storm running at that time, for days with two storms. */
+   day; "YYYY-MM-DD HH:MM" (Pacific) matches only the storm running at that time, for days with two storms. method (staff
+   2026-12-31): a methodology file kept in the repo under img/storms/methods/ (how a figure was made and what it can and
+   can't show); the storm record links to it and the export puts it in the zip. */
 var NOTES = [];
 function loadNotes() {
   fetch("lookups/storm_notes.csv?v=" + Math.floor(Date.now() / 600000), { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(csvRows).then(function (rows) {
@@ -564,6 +566,7 @@ function notesFor(s) {
   return NOTES.filter(function (n) { var k = n.date.length > 10 ? 16 : 10;   // a time narrows the match to the storm running then
     return (!n.creek || n.creek === s.creek) && n.date >= a.slice(0, k) && n.date <= b.slice(0, k); });
 }
+function noteMethod(n) { return /^img\/storms\/methods\/[A-Za-z0-9_.-]+\.md$/.test(n.method || "") ? new URL(n.method, location.href).href : ""; }
 function noteImg(n) { return /^img\/storms\/[A-Za-z0-9_.-]+\.(png|jpe?g)$/.test(n.image || "") ? new URL(n.image, location.href).href : ""; }
 function notesHTML(s, plain) {
   var L = notesFor(s); if (!L.length) return "";
@@ -571,9 +574,12 @@ function notesHTML(s, plain) {
     return "<p class='note' style='margin:4px 0'>" + esc(n.note) + (n.source ? " <span class='sm' style='display:inline'>Source: " + esc(n.source) + ".</span>" : "") +
       (n.link && /^https:\/\//.test(n.link) ? " <a href='" + esc(n.link) + "' target='_blank' rel='noopener'>Write-up ↗</a>" : "") +
       (n.checked_by ? " <span class='sm' style='display:inline'>(" + esc(n.checked_by) + (n.added_on ? ", " + esc(n.added_on) : "") + ")</span>" : "") +
-      (noteImg(n) && !plain ? " <a href='" + esc(noteImg(n)) + "' target='_blank' rel='noopener'>" + (/radar/.test(n.image) ? "Radar figure" : "Figure") + " ↗</a>" : "") + "</p>" +
+      (noteImg(n) && !plain ? " <a href='" + esc(noteImg(n)) + "' target='_blank' rel='noopener'>" + (/radar/.test(n.image) ? "Radar figure" : "Figure") + " ↗</a>" : "") +
+      (noteMethod(n) && !plain ? " <a href='" + esc(noteMethod(n)) + "' target='_blank' rel='noopener'>Method ↗</a>" : "") + "</p>" +
       (noteImg(n) && plain ? "<figure style='margin:8px 0 12px'><img src='" + esc(noteImg(n)) + "' alt='" + esc(n.image_caption || "Figure for this note") + "'>" +
-        (n.image_caption ? "<figcaption class='note'>" + esc(n.image_caption) + "</figcaption>" : "") + "</figure>" : ""); }).join("");
+        (n.image_caption ? "<figcaption class='note'>" + esc(n.image_caption) + "</figcaption>" : "") + "</figure>" : "") +
+      (noteMethod(n) && plain ? "<p class='note' style='margin:0 0 12px'>How this was made: <a href='" + esc(noteMethod(n)) + "'>" + esc(noteMethod(n).split("/").pop()) +
+        "</a> (in the zip as methodology_" + esc(noteMethod(n).split("/").pop()) + ").</p>" : ""); }).join("");
 }
 /* Reported impacts on a storm's record and in its export (staff 2026-12-31: "add this to the storm tracker export report"):
    rows of lookups/impacts.csv whose creek column names the storm's creek. A row with a time matches from the storm's start to
@@ -1365,7 +1371,9 @@ function exportEvent(s) {
       if (png) dir.file(base + "_graph.png", png.split(",")[1], { base64: true });
       // figures on this storm's notes (radar), so the zip has them even offline
       var figs = notesFor(s).map(noteImg).filter(Boolean);
-      return Promise.all(figs.map(function (u) { return fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) dir.file(base + "_" + u.split("/").pop(), b); }).catch(function () {}); }))
+      var meth = notesFor(s).map(noteMethod).filter(function (u, i, a) { return u && a.indexOf(u) === i; });   // their methodology files, once each
+      return Promise.all(figs.map(function (u) { return fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) dir.file(base + "_" + u.split("/").pop(), b); }).catch(function () {}); })
+        .concat(meth.map(function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { if (t) dir.file("methodology_" + u.split("/").pop(), t); }).catch(function () {}); })))
         .then(function () { return z.generateAsync({ type: "blob" }).then(function (b) { return rpt(raw, URL.createObjectURL(b)); }); });
     }).catch(function () { return html; });
   };
